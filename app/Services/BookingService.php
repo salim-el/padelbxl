@@ -21,6 +21,7 @@ use App\Models\WaitlistEntry;
 use App\Notifications\AccessPassLink;
 use App\Notifications\GuaranteeDeclined;
 use App\Notifications\MatchCancelled;
+use App\Notifications\MatchMoved;
 use App\Notifications\ShareDeclined;
 use App\Notifications\ShareInvitation;
 use App\Notifications\SlotFreed;
@@ -111,18 +112,20 @@ class BookingService
         return $share === null ? 0 : max(0, (int) $share - StoreCreditService::balance($user));
     }
 
-    /** F14 : supplément d'un déplacement permis, moins l'avoir ; 0 si le nouveau créneau ne coûte pas plus. */
+    /** F14 : supplément que l'organisateur paie pour un déplacement permis, moins son avoir ; 0 si sa part ne monte pas. */
     public function moveAmount(Booking $booking, User $user, Court $court, CarbonImmutable $startUtc): int
     {
         $rule = $this->slots->priceFor($startUtc, $court->sport);
         $movable = $booking->organizer_id === $user->id && $booking->walk_in_name === null && $booking->status === 'confirmed'
-            && now()->lte($booking->starts_at->subHours(self::FREE_CANCELLATION_HOURS)) && $booking->players()->count() < 2
-            && $booking->court->sport === $court->sport;
+            && now()->lte($booking->starts_at->subHours(self::FREE_CANCELLATION_HOURS)) && $booking->court->sport === $court->sport;
         if ($rule === null || ! $movable) {
             return 0;
         }
+        $players = $booking->players()->get();
+        $organizer = $players->firstWhere('is_organizer', true);
+        $share = self::movedShares($players, $this->slots->priceCents($rule, $startUtc))[$organizer->id];
 
-        return max(0, $this->slots->priceCents($rule, $startUtc) - $booking->price_cents - StoreCreditService::balance($user));
+        return max(0, $share - $organizer->share_cents - StoreCreditService::balance($user));
     }
 
     /** Sérialise ce qui touche au planning d'un terrain : réservations et fermetures. À appeler dans une transaction. */
@@ -751,7 +754,7 @@ class BookingService
 
     /**
      * F14 : l'organisateur déplace sa réservation vers un autre créneau libre, au plus tard 24 h avant le match.
-     * La même réservation change de créneau : l'ancien est libéré, le QR code ne vaut plus que pour le nouveau.
+     * La même réservation change de créneau : l'ancien est libéré, chaque QR code ne vaut plus que pour le nouveau.
      * La différence de prix est encaissée (l'avoir d'abord) ou remboursée avec une note de crédit.
      */
     public function move(Booking $booking, User $user, Court $court, CarbonImmutable $startUtc, ?string $reference = null, ?int $received = null): Booking
@@ -774,10 +777,6 @@ class BookingService
             }
             if (now()->gt($booking->starts_at->subHours(self::FREE_CANCELLATION_HOURS))) {
                 throw new BookingException(__('Une réservation se déplace au plus tard 24 h avant le match.'));
-            }
-            // Les partenaires ont payé ce créneau-là : on ne leur impose pas une autre heure.
-            if ($booking->players()->count() > 1) {
-                throw new BookingException(__('Une partie partagée ne se déplace pas : vos partenaires ont payé ce créneau.'));
             }
             if ($booking->court_id === $court->id && $booking->starts_at->equalTo($startUtc)) {
                 throw new BookingException(__('C’est déjà le créneau de votre réservation.'));
@@ -804,9 +803,11 @@ class BookingService
             }
             $from = $booking->court->name.' – '.Clock::local($booking->starts_at)->format('d/m/Y H:i');
             $price = $this->slots->priceCents($rule, $startUtc);
-            $diff = $price - $booking->price_cents;
+            $players = $booking->players()->with('user')->get();
+            $shares = self::movedShares($players, $price);
+            $organizer = $players->firstWhere('is_organizer', true);
             // F9 : un supplément payé chez Stripe pour un prix qui a baissé depuis (prix flash) n'est pas gardé : il est rendu.
-            if ($reference !== null && $diff <= 0) {
+            if ($reference !== null && $shares[$organizer->id] <= $organizer->share_cents) {
                 throw new BookingException(__('Le montant payé ne correspond plus à la commande.'));
             }
             try {
@@ -821,26 +822,55 @@ class BookingService
                 throw $e;
             }
             $booking->setRelation('court', $court);
-            $player = $booking->players()->firstOrFail();
-            $player->update(['share_cents' => $price]);
-            if ($diff > 0) {
-                $line = $this->courtLine($booking, $player);
-                $this->charge($booking, $player, $user, [[...$line, 'label' => 'Supplément de déplacement : '.$line['label'], 'unit' => $diff]], 'card', useCredit: true, reference: $reference, received: $received);
-            }
-            // Moins cher : la différence revient sur les derniers paiements de l'organisateur, avec une note de crédit.
-            $left = -$diff;
-            foreach ($this->openPayments($booking)->where('payer_id', $user->id)->sortByDesc('id') as $payment) {
-                $part = min($left, self::refundable($payment));
-                if ($part > 0) {
-                    $this->refund($payment, $part, 'Réservation déplacée sur un créneau moins cher.', 'cancellation_24h');
-                    $left -= $part;
+            foreach ($players as $player) {
+                $left = $player->share_cents - $shares[$player->id];
+                $back = $player->status === 'paid' ? max(0, $left) : 0;
+                $player->update(['share_cents' => $shares[$player->id]]);
+                // Plus cher : l'organisateur paie le supplément, l'avoir d'abord. Une part encore impayée attend son joueur.
+                if ($left < 0 && $player->is_organizer) {
+                    $line = $this->courtLine($booking, $player);
+                    $this->charge($booking, $player, $user, [[...$line, 'label' => 'Supplément de déplacement : '.$line['label'], 'unit' => -$left]], 'card', useCredit: true, reference: $reference, received: $received);
+                }
+                // Moins cher : chacun récupère sa différence sur ses derniers paiements, avec une note de crédit.
+                foreach ($this->openPayments($booking)->where('booking_player_id', $player->id)->sortByDesc('id') as $payment) {
+                    $part = min($left, self::refundable($payment));
+                    if ($part > 0) {
+                        $this->refund($payment, $part, 'Réservation déplacée sur un créneau moins cher.', 'cancellation_24h');
+                        $left -= $part;
+                    }
+                }
+                // Les partenaires apprennent le nouveau créneau et leur part ; l'organisateur, ce qui lui est remboursé (F16).
+                if ($player->is_organizer ? $back > 0 : ($player->user !== null || $player->guest_email !== null)) {
+                    self::mailAfterCommit(function () use ($booking, $player, $from, $back) {
+                        $mail = (new MatchMoved($booking, $player, $from, $back))->locale($player->user?->locale ?? app()->getLocale());
+                        $player->user ? $player->user->notify($mail) : Notification::route('mail', $player->guest_email)->notify($mail);
+                    });
                 }
             }
-            AccessPass::where('booking_player_id', $player->id)->update(['valid_from' => $startUtc->subMinutes(15), 'valid_until' => $end]);
+            AccessPass::whereIn('booking_player_id', $players->pluck('id'))->update(['valid_from' => $startUtc->subMinutes(15), 'valid_until' => $end]);
             $this->history($booking, 'confirmed', 'confirmed', 'Déplacée depuis '.$from.'.', $user->id);
 
             return $booking->fresh();
         });
+    }
+
+    /**
+     * F10 : après un déplacement, le nouveau prix se partage encore en parts égales, les centimes à l'organisateur.
+     * Une part déjà réglée ne monte pas : l'organisateur paie seul ce supplément.
+     *
+     * @param  Collection<int, BookingPlayer>  $players
+     * @return array<int, int> nouvelle part de chaque joueur, par id
+     */
+    private static function movedShares(Collection $players, int $price): array
+    {
+        $equal = intdiv($price, $players->count());
+        $shares = [];
+        foreach ($players->where('is_organizer', false) as $player) {
+            $shares[$player->id] = $player->status === 'invited' ? $equal : min($player->share_cents, $equal);
+        }
+        $shares[$players->firstWhere('is_organizer', true)->id] = $price - array_sum($shares);
+
+        return $shares;
     }
 
     public function cancel(Booking $booking, User $user): Booking

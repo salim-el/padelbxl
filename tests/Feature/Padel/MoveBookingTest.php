@@ -12,6 +12,7 @@ use App\Models\InvoiceLine;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\User;
+use App\Notifications\MatchMoved;
 use App\Services\BookingService;
 use App\Services\Clock;
 use Carbon\CarbonImmutable;
@@ -95,7 +96,7 @@ class MoveBookingTest extends TestCase
         $this->assertSame(4800, $booking->fresh()->price_cents);
     }
 
-    public function test_a_move_is_refused_within_24_hours_for_a_shared_match_and_on_a_taken_slot(): void
+    public function test_a_move_is_refused_within_24_hours_and_on_a_taken_slot(): void
     {
         $booking = $this->book('19:30');
         $ines = User::where('email', 'ines.laurent@example.test')->firstOrFail();
@@ -112,8 +113,6 @@ class MoveBookingTest extends TestCase
         };
         $refused(fn () => $this->bookings->move($booking, $this->lucas, $this->court(1), $taken), 'quelqu’un d’autre');
         $refused(fn () => $this->bookings->move($booking, $ines, $this->court(2), Clock::slotStart('2026-10-24', '19:30')), 'ne peut plus être déplacée');
-        $shared = $this->book('21:00', [$ines->email]);
-        $refused(fn () => $this->bookings->move($shared, $this->lucas, $this->court(2), Clock::slotStart('2026-10-24', '19:30')), 'partie partagée');
 
         $this->travelTo(CarbonImmutable::parse('2026-10-22 20:00', Clock::ZONE));
         $refused(fn () => $this->bookings->move($booking, $this->lucas, $this->court(2), Clock::slotStart('2026-10-24', '19:30')), '24 h avant');
@@ -147,5 +146,43 @@ class MoveBookingTest extends TestCase
 
         $this->actingAs($this->lucas)->post($url, $to)->assertRedirect("/bookings/{$booking->getRouteKey()}")->assertSessionHas('success');
         $this->assertSame($this->court(2)->id, $booking->fresh()->court_id);
+    }
+
+    public function test_a_shared_match_moves_and_its_price_is_shared_again_in_equal_parts(): void
+    {
+        $ines = User::where('email', 'ines.laurent@example.test')->firstOrFail();
+        $shared = $this->book('19:30', [$ines->email]);
+        $this->bookings->payShare($shared, $ines);
+        $to = Clock::slotStart('2026-10-23', '10:30');
+
+        $this->bookings->move($shared, $this->lucas, $this->court(1), $to);
+
+        // F10 : 33,60 € en deux parts de 16,80 €. Chacun récupère 7,20 € avec une note de crédit.
+        $this->assertSame([1680, 1680], $shared->players()->orderBy('id')->pluck('share_cents')->all());
+        $this->assertSame([720, 720], CreditNote::orderBy('id')->pluck('total_cents')->all());
+        // Les deux QR codes suivent la partie, et Inès est prévenue.
+        $passes = AccessPass::whereIn('booking_player_id', $shared->players()->pluck('id'))->get();
+        $this->assertCount(2, $passes);
+        $this->assertTrue($passes->every(fn (AccessPass $p) => $p->valid_from->equalTo($to->subMinutes(15))));
+        Notification::assertSentTo($ines, MatchMoved::class, fn (MatchMoved $mail) => array_slice($mail->toMail($ines)->introLines, 1, 2)
+            === ['Votre part : 16,80 €.', 'Vous êtes remboursé de 7,20 €.']);
+        Notification::assertSentTo($this->lucas, MatchMoved::class);
+    }
+
+    public function test_a_dearer_slot_never_raises_a_share_already_paid(): void
+    {
+        $ines = User::where('email', 'ines.laurent@example.test')->firstOrFail();
+        $shared = $this->book('10:30', [$ines->email, 'nouveau.joueur@example.test']);
+        $this->bookings->payShare($shared, $ines);
+        $to = Clock::slotStart('2026-10-23', '19:30');
+
+        // 48 € en trois parts de 16 €. Inès a déjà payé 11,20 € : sa part ne monte pas et l'organisateur paie la différence.
+        $this->assertSame(960, $this->bookings->moveAmount($shared, $this->lucas, $this->court(1), $to));
+        $this->bookings->move($shared, $this->lucas, $this->court(1), $to);
+
+        $this->assertSame([2080, 1120, 1600], $shared->players()->orderBy('id')->pluck('share_cents')->all());
+        $this->assertSame(960, Payment::where('booking_id', $shared->id)->latest('id')->value('amount_cents'));
+        Notification::assertSentOnDemand(MatchMoved::class);
+        Notification::assertNotSentTo($this->lucas, MatchMoved::class);
     }
 }
