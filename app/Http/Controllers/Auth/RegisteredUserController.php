@@ -62,7 +62,7 @@ class RegisteredUserController extends Controller
             'company_name' => ['exclude_unless:account_type,company', 'required', 'string', 'max:120'],
             'vat_number' => ['exclude_unless:account_type,company', 'required', function (string $attribute, mixed $value, \Closure $fail) {
                 if (! self::isValidBelgianVat($value)) {
-                    $fail('Ce numéro de TVA belge n’est pas valide (format BE0123456789).');
+                    $fail(__('Ce numéro de TVA belge n’est pas valide (format BE0123456789).'));
                 }
             }],
         ]);
@@ -79,6 +79,8 @@ class RegisteredUserController extends Controller
             'level' => $request->level,
             'guardian_email' => self::isUnder13($request->birth_date) ? $request->guardian_email : null,
         ]);
+        // F23 : la langue choisie avant l'inscription reste celle du compte et de ses e-mails.
+        $user->forceFill(['locale' => app()->getLocale()])->save();
         // F1 : la version acceptée des conditions et de la vie privée est enregistrée avec la date.
         app(LegalConsents::class)->accept($user, $request->ip());
 

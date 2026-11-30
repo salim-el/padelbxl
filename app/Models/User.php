@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -15,7 +16,7 @@ use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 use PragmaRX\Google2FA\Google2FA;
 
-class User extends Authenticatable implements MustVerifyEmail
+class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
@@ -91,6 +92,12 @@ class User extends Authenticatable implements MustVerifyEmail
      * La boîte aux lettres derrière l'adresse : la casse, un « +alias » et, chez Gmail, les points n'y changent rien.
      * shortcut: le « + » est retiré chez tous les fournisseurs ; un fournisseur où « a+b » est une autre boîte verrait deux adresses confondues.
      */
+    /** F23 : un e-mail part dans la langue du compte, pas dans celle de la personne qui agit. */
+    public function preferredLocale(): ?string
+    {
+        return $this->locale;
+    }
+
     public static function canonicalEmail(string $email): string
     {
         $email = mb_strtolower(trim($email));

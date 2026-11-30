@@ -44,7 +44,7 @@ class CounterController extends Controller
             // Un e-mail ou un numéro de téléphone, pour prévenir le client en cas de fermeture du terrain.
             'contact' => ['required', 'string', 'max:190', 'regex:/^([^@\s]+@[^@\s]+\.[^@\s]+|\+?[0-9 .\/-]{8,20})$/'],
             'method' => ['required', 'in:cash,terminal'],
-        ], ['contact.regex' => 'Indiquez un e-mail ou un numéro de téléphone.']);
+        ], ['contact.regex' => __('Indiquez un e-mail ou un numéro de téléphone.')]);
         try {
             $booking = $this->bookings->counter(
                 $request->user(), Court::findOrFail($data['court_id']), Clock::slotStart($data['date'], $data['time']),

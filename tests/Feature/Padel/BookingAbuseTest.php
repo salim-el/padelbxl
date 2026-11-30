@@ -69,7 +69,7 @@ class BookingAbuseTest extends TestCase
         $this->assertSame('pending_payment', $this->service->hold($this->lucas, $this->court(), $this->slot('18:00'))->status);
     }
 
-    public function test_partners_who_paid_hear_of_a_cancellation_made_24_hours_before(): void
+    public function test_everyone_who_paid_hears_of_a_cancellation_made_24_hours_before(): void
     {
         $ines = User::where('email', 'ines.laurent@example.test')->firstOrFail();
         $booking = $this->service->confirmPayment($this->service->hold($this->lucas, $this->court(), $this->slot()), $this->lucas, [], 'card', [$ines->email]);
@@ -78,7 +78,7 @@ class BookingAbuseTest extends TestCase
         $this->service->cancel($booking, $this->lucas);
 
         Notification::assertSentTo($ines, MatchCancelled::class, fn (MatchCancelled $n) => str_contains(implode(' ', $n->toMail($ines)->introLines), '24,00 €'));
-        Notification::assertNotSentTo($this->lucas, MatchCancelled::class);
+        Notification::assertSentTo($this->lucas, MatchCancelled::class, fn (MatchCancelled $n) => in_array('Motif : Annulation à votre demande.', $n->toMail($this->lucas)->introLines, true));
     }
 
     public function test_a_staff_member_cannot_cancel_for_the_club_a_match_he_plays(): void
