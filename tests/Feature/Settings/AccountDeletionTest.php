@@ -9,12 +9,14 @@ use App\Models\Consent;
 use App\Models\Court;
 use App\Models\Dispute;
 use App\Models\User;
+use App\Notifications\ShareDeclined;
 use App\Services\BookingService;
 use App\Services\Clock;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -151,5 +153,22 @@ class AccountDeletionTest extends TestCase
         $this->assertSame(['Supprimé à l’anonymisation.', null], [Dispute::sole()->reason, Dispute::sole()->attachment_path]);
         Storage::disk('local')->assertMissing('disputes/certificat.pdf');
         $this->assertDatabaseMissing('password_reset_tokens', ['email' => 'lucas.martin@example.test']);
+    }
+
+    public function test_an_invited_partner_who_deletes_his_account_frees_his_spot_and_the_organizer_is_told(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        Notification::fake();
+        $this->travelTo(CarbonImmutable::parse('2026-10-20 10:00', Clock::ZONE));
+        $lucas = User::where('email', 'lucas.martin@example.test')->firstOrFail();
+        $ines = User::where('email', 'ines.laurent@example.test')->firstOrFail();
+        $service = app(BookingService::class);
+        $booking = $service->confirmPayment($service->hold($lucas, Court::where('name', 'Terrain 1')->firstOrFail(), Clock::slotStart('2026-10-23', '19:30')), $lucas, guests: [$ines->email]);
+
+        $this->actingAs($ines)->delete('/settings/profile', ['password' => DatabaseSeeder::DEMO_PASSWORD])->assertRedirect('/');
+
+        $share = $booking->players()->where('is_organizer', false)->sole();
+        $this->assertSame(['invited', null, null], [$share->status, $share->user_id, $share->guest_email]);
+        Notification::assertSentTo($lucas, ShareDeclined::class);
     }
 }

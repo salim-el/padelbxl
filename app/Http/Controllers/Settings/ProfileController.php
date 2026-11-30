@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use App\Models\AccountStatusHistory;
 use App\Models\Booking;
+use App\Models\BookingPlayer;
 use App\Models\User;
+use App\Services\BookingService;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -51,7 +53,7 @@ class ProfileController extends Controller
     /**
      * Delete the user's account.
      */
-    public function destroy(Request $request): RedirectResponse
+    public function destroy(Request $request, BookingService $bookings): RedirectResponse
     {
         $request->validate([
             'password' => ['required', 'current_password'],
@@ -72,6 +74,14 @@ class ProfileController extends Controller
         // Le dernier administrateur reste : sans lui, plus personne ne gère les comptes du personnel.
         if ($user->isAdmin() && ! User::where('role', 'admin')->whereKeyNot($user->id)->exists()) {
             return back()->withErrors(['password' => __('Le dernier administrateur ne peut pas supprimer son compte.')]);
+        }
+
+        // Une invitation encore ouverte se refuse : la place se libère et l'organisateur est prévenu.
+        $invitations = BookingService::invitationsOf(BookingPlayer::query(), $user)->where('status', 'invited')
+            ->whereHas('booking', fn ($q) => $q->where('status', 'confirmed')->where('starts_at', '>', now()->addHours(BookingService::FREE_CANCELLATION_HOURS)))
+            ->with('booking')->get();
+        foreach ($invitations as $player) {
+            $bookings->declineShare($player->booking, $user);
         }
 
         Auth::logout();
