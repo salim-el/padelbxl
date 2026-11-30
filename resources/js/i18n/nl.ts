@@ -662,7 +662,10 @@ const nl: Record<string, string> = {
     'Votre avoir : :amount': 'Uw tegoed: :amount',
     'Il se déduit en priorité de votre prochain paiement. Le premier expire le :date.':
         'Het wordt eerst van uw volgende betaling afgetrokken. Het eerste vervalt op :date.',
-    'Votre avoir paie :credit. Reste à payer par carte : :card.': 'Uw tegoed betaalt :credit. Nog te betalen met kaart: :card.',
+    'Votre avoir paie :credit. Reste à payer par carte ou Bancontact : :card.':
+        'Uw tegoed betaalt :credit. Nog te betalen met kaart of Bancontact: :card.',
+    'Je l’enregistre d’abord sur une page de Stripe, puis je paie ma part par carte ou Bancontact.':
+        'Ik sla ze eerst op via een pagina van Stripe en betaal daarna mijn aandeel met kaart of Bancontact.',
     'Payer avec mon avoir': 'Betalen met mijn tegoed',
     'Accepter en avoir, valable un an': 'Aanvaarden als tegoed, een jaar geldig',
     'Déplacer une réservation': 'Een reservering verplaatsen',

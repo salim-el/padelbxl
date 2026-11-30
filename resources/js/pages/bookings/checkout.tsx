@@ -137,7 +137,10 @@ export default function Checkout({
                     </div>
                     {byCredit > 0 && (
                         <p className="mt-3 rounded-lg bg-[#F4F9E1] p-3 text-sm text-[#17304A]">
-                            {t('Votre avoir paie :credit. Reste à payer par carte : :card.', { credit: euros(byCredit), card: euros(byCard) })}
+                            {t('Votre avoir paie :credit. Reste à payer par carte ou Bancontact : :card.', {
+                                credit: euros(byCredit),
+                                card: euros(byCard),
+                            })}
                         </p>
                     )}
                 </section>
@@ -309,6 +312,10 @@ export default function Checkout({
                                         />
                                         <span>
                                             {t('Ma carte sert de garantie : les parts encore impayées 24 h avant le match me seront débitées.')}{' '}
+                                            {stripe &&
+                                                t(
+                                                    'Je l’enregistre d’abord sur une page de Stripe, puis je paie ma part par carte ou Bancontact.',
+                                                )}{' '}
                                             {t(
                                                 'Si j’annule à moins de 24 h, je paie tout le terrain : les parts déjà réglées par mes partenaires leur sont rendues et me sont débitées.',
                                             )}

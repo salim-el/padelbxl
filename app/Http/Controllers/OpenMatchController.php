@@ -58,7 +58,7 @@ class OpenMatchController extends Controller
             if ($card > 0) {
                 $label = $booking->court->name.' – '.Clock::local($booking->starts_at)->format('d/m/Y H:i');
 
-                return Inertia::location($checkout->start($booking, $request->user(), 'join', $card, $label, false, route('open-matches.index'))->url);
+                return Inertia::location($checkout->start($booking, $request->user(), 'join', $card, $label, route('open-matches.index'))->url);
             }
             $this->bookings->joinOpenMatch($booking, $request->user(), received: $stripe->enabled() ? 0 : null);
         } catch (BookingException $e) {
