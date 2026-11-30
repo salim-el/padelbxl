@@ -52,7 +52,7 @@ export default function AdminDisputes({ disputes }: { disputes: Dispute[] }) {
                                     <td className="p-2">{t(DISPUTE_LABELS[d.status] ?? d.status)}</td>
                                     <td className="p-2">
                                         <Link href={`/admin/disputes/${d.id}`} className="font-semibold text-[#1D5C7A] underline">
-                                            {t('Examiner')}
+                                            {t('Ouvrir')}
                                         </Link>
                                     </td>
                                 </tr>

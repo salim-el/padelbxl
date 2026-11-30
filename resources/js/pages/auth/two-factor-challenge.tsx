@@ -7,9 +7,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AuthLayout from '@/layouts/auth-layout';
+import { useT } from '@/lib/i18n';
 
-// Seul le personnel passe par cet écran : il reste en français comme les autres écrans du club.
+// Seul le personnel passe par cet écran, juste après son mot de passe.
 export default function TwoFactorChallenge() {
+    const t = useT();
     const { data, setData, post, processing, errors, reset } = useForm({ code: '' });
 
     const submit: FormEventHandler = (e) => {
@@ -19,11 +21,11 @@ export default function TwoFactorChallenge() {
 
     return (
         <AuthLayout title="Code de vérification" description="Entrez le code à six chiffres affiché par votre application d’authentification.">
-            <Head title="Code de vérification" />
+            <Head title={t('Code de vérification')} />
 
             <form onSubmit={submit} className="space-y-6">
                 <div className="grid gap-2">
-                    <Label htmlFor="code">Code</Label>
+                    <Label htmlFor="code">{t('Code')}</Label>
                     <Input
                         id="code"
                         inputMode="numeric"
@@ -39,7 +41,7 @@ export default function TwoFactorChallenge() {
                 </div>
                 <Button className="w-full" disabled={processing}>
                     {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
-                    Valider
+                    {t('Valider')}
                 </Button>
             </form>
         </AuthLayout>

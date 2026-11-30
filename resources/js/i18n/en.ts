@@ -520,7 +520,6 @@ const en: Record<string, string> = {
     'Contenu du QR code (simulation du lecteur)': 'QR code content (reader simulation)',
     Contestations: 'Appeals',
     'Contestations de suspension': 'Suspension appeals',
-    'Créneau terminé': 'Slot over',
     De: 'From',
     'Demande :id': 'Request :id',
     'Demande de :name': 'Request from :name',
@@ -546,7 +545,6 @@ const en: Record<string, string> = {
     'Enregistrer la décision': 'Save the decision',
     'Espace gérant': 'Manager area',
     Espèces: 'Cash',
-    Examiner: 'Review',
     'Facture PDF': 'Invoice (PDF)',
     'Fermer ce terrain': 'Close this court',
     'Fermer un terrain': 'Close a court',
@@ -597,6 +595,7 @@ const en: Record<string, string> = {
     Précédent: 'Previous',
     'QR code déjà utilisé': 'QR code already used',
     'QR code d’accès de :name': 'Access QR code of :name',
+    'QR code expiré': 'QR code expired',
     'QR code inconnu': 'Unknown QR code',
     'Qui a fait quoi, et quand. Les entrées sont gardées un an, puis effacées automatiquement. Le journal ne peut pas être modifié depuis l’application.':
         'Who did what, and when. Entries are kept for one year, then deleted automatically. The log cannot be changed from the application.',
@@ -742,6 +741,26 @@ const en: Record<string, string> = {
         'Each court has its sport. The sport sets the slot length and the number of players.',
     Joueurs: 'Players',
     'Tarifs par discipline': 'Prices by sport',
+    'Code de vérification': 'Verification code',
+    'Entrez le code à six chiffres affiché par votre application d’authentification.': 'Enter the six-digit code shown by your authenticator app.',
+    Code: 'Code',
+    'Obligatoire pour le personnel : en plus du mot de passe, un code à six chiffres change toutes les 30 secondes sur votre téléphone.':
+        'Required for staff: on top of the password, a six-digit code changes every 30 seconds on your phone.',
+    'Activée. Le code vous est demandé à chaque connexion.': 'Enabled. The code is asked at each login.',
+    'Installez une application d’authentification sur votre téléphone (Microsoft Authenticator, Google Authenticator, FreeOTP…).':
+        'Install an authenticator app on your phone (Microsoft Authenticator, Google Authenticator, FreeOTP…).',
+    'Scannez ce code avec l’application.': 'Scan this code with the app.',
+    'Code QR à scanner avec l’application d’authentification': 'QR code to scan with the authenticator app',
+    'Pas d’appareil photo ? Saisissez cette clé à la main :': 'No camera? Enter this key by hand:',
+    'Entrez le code affiché par l’application pour confirmer.': 'Enter the code shown by the app to confirm.',
+    'Code actuel, pour désactiver': 'Current code, to disable',
+    'Code à six chiffres': 'Six-digit code',
+    Désactiver: 'Disable',
+    Activer: 'Enable',
+    'Masquer le mot de passe': 'Hide password',
+    'Afficher le mot de passe': 'Show password',
+    'Accepter et rembourser tout': 'Accept and refund in full',
+    'Accepter et rembourser une partie': 'Accept and refund part of it',
 };
 
 export default en;
