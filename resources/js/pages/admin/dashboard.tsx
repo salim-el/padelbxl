@@ -18,6 +18,8 @@ type Flag = {
     user: { id: number; name: string; email: string; status: string };
     created_at: string;
 };
+type Pending = { id: number; user: string; court: string; date: string; status: string };
+type Appeal = { id: number; user: string; created_at: string };
 type Page<T> = { data: T[]; current_page: number; last_page: number; total: number; prev_page_url: string | null; next_page_url: string | null };
 
 const ROLES: Record<string, string> = { player: 'Joueur', manager: 'Gérant', admin: 'Administrateur' };
@@ -271,6 +273,8 @@ export default function Dashboard({
     settings,
     closures,
     flags,
+    disputes,
+    appeals,
 }: {
     stats: Stats;
     day: string;
@@ -284,6 +288,8 @@ export default function Dashboard({
     settings: { opens_at: string; closes_at: string; slot_minutes: number };
     closures: Closure[];
     flags: Flag[];
+    disputes: Pending[];
+    appeals: Appeal[];
 }) {
     const t = useT();
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
@@ -357,6 +363,42 @@ export default function Dashboard({
                         <p className="text-sm text-[#5F6B78]">
                             {t(
                                 'Le système signale, il ne sanctionne jamais seul. Vérifiez, puis classez le signalement ; une suspension se décide dans la liste des comptes.',
+                            )}
+
+                            {(disputes.length > 0 || appeals.length > 0) && (
+                                <section aria-labelledby="decisions" className="flex flex-col gap-2 rounded-2xl border p-4">
+                                    <h2 id="decisions" className="text-lg font-semibold">
+                                        {t('En attente de décision')}
+                                    </h2>
+                                    <ul className="flex flex-col gap-2">
+                                        {disputes.map((d) => (
+                                            <li
+                                                key={`d${d.id}`}
+                                                className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm"
+                                            >
+                                                <span>
+                                                    <strong>{t('Demande exceptionnelle')}</strong> · {d.user} · {d.court}, {d.date}
+                                                </span>
+                                                <Link href={`/admin/disputes/${d.id}`} className="font-semibold underline">
+                                                    {t('Ouvrir')}
+                                                </Link>
+                                            </li>
+                                        ))}
+                                        {appeals.map((a) => (
+                                            <li
+                                                key={`a${a.id}`}
+                                                className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm"
+                                            >
+                                                <span>
+                                                    <strong>{t('Contestation d’une suspension')}</strong> · {a.user} · {a.created_at}
+                                                </span>
+                                                <Link href="/admin/appeals" className="font-semibold underline">
+                                                    {t('Ouvrir')}
+                                                </Link>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </section>
                             )}
                         </p>
                         <ul className="flex flex-col gap-2">

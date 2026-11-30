@@ -576,6 +576,8 @@ const nl: Record<string, string> = {
     'Mauvais terrain': 'Verkeerd terrein',
     'Montant à rembourser (€)': 'Terug te betalen bedrag (€)',
     'Motif (envoyé au joueur)': 'Reden (naar de speler gestuurd)',
+    'En attente de décision': 'Wacht op een beslissing',
+    'Contestation d’une suspension': 'Bezwaar tegen een schorsing',
     'Offrir un avoir': 'Tegoed schenken',
     'Offrir un avoir à :name': 'Tegoed schenken aan :name',
     'Motif (gardé dans le journal)': 'Reden (bewaard in het logboek)',

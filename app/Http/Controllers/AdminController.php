@@ -7,8 +7,10 @@ use App\Models\Booking;
 use App\Models\ClubSetting;
 use App\Models\Court;
 use App\Models\CourtClosure;
+use App\Models\Dispute;
 use App\Models\FraudFlag;
 use App\Models\PricingRule;
+use App\Models\SuspensionAppeal;
 use App\Models\User;
 use App\Services\AccountStatusService;
 use App\Services\BookingService;
@@ -70,6 +72,14 @@ class AdminController extends Controller
                 'id' => $f->id, 'type' => $f->type, 'details' => $f->details,
                 'user' => ['id' => $f->user->id, 'name' => $f->user->name, 'email' => $f->user->email, 'status' => $f->user->status],
                 'created_at' => Clock::local($f->created_at)->format('d/m/Y H:i'),
+            ])->all(),
+            // Litiges, demandes exceptionnelles et contestations : ce qui attend une décision, sur le même écran.
+            'disputes' => Dispute::with(['booking.court', 'user'])->whereIn('status', Dispute::OPEN)->latest('id')->limit(20)->get()->map(fn (Dispute $d) => [
+                'id' => $d->id, 'user' => $d->user->name, 'court' => $d->booking->court->name,
+                'date' => Clock::local($d->booking->starts_at)->format('d/m/Y H:i'), 'status' => $d->status,
+            ])->all(),
+            'appeals' => SuspensionAppeal::with('user')->where('status', 'received')->latest('id')->limit(20)->get()->map(fn (SuspensionAppeal $a) => [
+                'id' => $a->id, 'user' => $a->user->name, 'created_at' => Clock::local($a->created_at)->format('d/m/Y H:i'),
             ])->all(),
             'settings' => ['opens_at' => substr(app(ClubSetting::class)->opens_at, 0, 5), 'closes_at' => substr(app(ClubSetting::class)->closes_at, 0, 5),
                 'slot_minutes' => app(ClubSetting::class)->slot_minutes],

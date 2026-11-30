@@ -184,4 +184,11 @@ class DisputeTest extends TestCase
             ->assertSessionHasErrors(['decision' => __('Ouvrez d’abord la demande.')]);
         $this->assertSame('received', $dispute->fresh()->status);
     }
+
+    public function test_the_dashboard_lists_the_requests_waiting_for_a_decision(): void
+    {
+        $dispute = $this->open();
+
+        $this->actingAs($this->marc)->get('/admin')->assertInertia(fn ($page) => $page->where('disputes.0.id', $dispute->id)->where('disputes.0.status', 'received'));
+    }
 }
