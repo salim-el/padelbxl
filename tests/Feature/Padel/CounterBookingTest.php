@@ -104,6 +104,8 @@ class CounterBookingTest extends TestCase
 
         $this->actingAs($this->marc)->post("/admin/counter/{$booking->public_id}/cancel")->assertSessionHas('success');
         $this->assertSame('cancelled_refunded', $booking->fresh()->status);
+        $this->assertSame(4800, CreditNote::sole()->total_cents);
+        $this->assertSame('refunded', Payment::where('booking_id', $booking->id)->sole()->status);
     }
 
     public function test_a_bad_contact_or_an_unknown_payment_method_is_refused(): void

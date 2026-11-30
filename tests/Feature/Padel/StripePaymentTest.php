@@ -181,15 +181,21 @@ class StripePaymentTest extends TestCase
     public function test_a_declined_guarantee_card_leaves_the_share_unpaid_without_stopping_the_others(): void
     {
         $this->stripe(function (MockInterface $mock) {
-            $mock->shouldReceive('chargeGuarantee')->andThrow(new BookingException('La carte de garantie a été refusée.'));
+            $mock->shouldReceive('chargeGuarantee')->andReturnUsing(fn ($organizer, $method) => $method === 'pm_card_chargeDeclined'
+                ? throw new BookingException('La carte de garantie a été refusée.')
+                : 'pi_guarantee_2');
         });
         $service = app(BookingService::class);
         $booking = $service->confirmPayment($this->booking, $this->lucas, [], 'card', ['ines.laurent@example.test'], 0, 'pi_test_2', 'pm_card_chargeDeclined');
+        // Seconde partie, garantie par une carte qui passe : la part refusée, lue en premier, n'arrête pas la boucle.
+        $other = $service->confirmPayment($service->hold($this->lucas, Court::where('name', 'Terrain 2')->firstOrFail(), Clock::slotStart('2026-10-23', '19:30')),
+            $this->lucas, [], 'card', ['marc.dumont@example.test'], 0, 'pi_test_3', 'pm_card_visa');
 
         $this->travelTo(CarbonImmutable::parse('2026-10-23 08:00', Clock::ZONE));
 
-        $this->assertSame(0, $service->chargeUnpaidShares());
+        $this->assertSame(1, $service->chargeUnpaidShares());
         $this->assertSame('invited', $booking->players()->where('is_organizer', false)->sole()->status);
+        $this->assertSame('covered', $other->players()->where('is_organizer', false)->sole()->status);
     }
 
     public function test_a_stripe_payment_is_refunded_on_stripe_with_its_reference(): void
