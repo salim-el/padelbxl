@@ -761,6 +761,7 @@ const en: Record<string, string> = {
     'Afficher le mot de passe': 'Show password',
     'Accepter et rembourser tout': 'Accept and refund in full',
     'Accepter et rembourser une partie': 'Accept and refund part of it',
+    Menu: 'Menu',
 };
 
 export default en;

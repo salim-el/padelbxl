@@ -22,8 +22,8 @@ export default function LanguageSwitcher({ className = '' }: { className?: strin
                     aria-label={nom}
                     aria-pressed={locale === code}
                     onClick={() => router.post(route('locale.update'), { locale: code }, { preserveScroll: true })}
-                    className={`rounded px-2 py-1 transition focus-visible:ring-2 focus-visible:ring-[#C8E64A] focus-visible:outline-none ${
-                        locale === code ? 'bg-[#C8E64A] text-[#0E1B2C]' : 'opacity-70 hover:opacity-100'
+                    className={`rounded px-2 py-1 transition focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F6F1] focus-visible:outline-none ${
+                        locale === code ? 'bg-[#17304A] text-[#F7F6F1]' : 'opacity-70 hover:opacity-100'
                     }`}
                 >
                     {court}

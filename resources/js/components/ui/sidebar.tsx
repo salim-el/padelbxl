@@ -236,8 +236,9 @@ const SidebarTrigger = React.forwardRef<React.ElementRef<typeof Button>, React.C
                 ref={ref}
                 data-sidebar="trigger"
                 variant="ghost"
-                size="icon"
-                className={cn('h-7 w-7', className)}
+                size="sm"
+                className={className}
+                aria-label={t('Afficher ou masquer le menu')}
                 onClick={(event) => {
                     onClick?.(event);
                     toggleSidebar();
@@ -245,7 +246,7 @@ const SidebarTrigger = React.forwardRef<React.ElementRef<typeof Button>, React.C
                 {...props}
             >
                 <PanelLeft />
-                <span className="sr-only">{t('Afficher ou masquer le menu')}</span>
+                <span>{t('Menu')}</span>
             </Button>
         );
     },

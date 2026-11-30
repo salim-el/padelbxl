@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+    <rect width="64" height="64" fill="#0E1B2C" />
+    <mask id="coutures">
+        <rect width="64" height="64" fill="white" />
+        <path d="M14.9 18.6C27.1 25.9 27.1 38.1 14.9 45.4M49.1 18.6C36.9 25.9 36.9 38.1 49.1 45.4" stroke="black" stroke-width="3.7" fill="none" />
+    </mask>
+    <circle cx="32" cy="32" r="22" fill="#C8E64A" mask="url(#coutures)" />
+</svg>

@@ -35,11 +35,11 @@ type Props = {
 };
 
 const NAV =
-    'inline-flex size-9 items-center justify-center rounded-lg border border-[#F7F6F1]/30 text-[#F7F6F1] transition hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent';
+    'inline-flex h-9 items-center justify-center gap-1 rounded-lg border px-2 text-sm font-semibold border-[#F7F6F1]/30 text-[#F7F6F1] transition hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent';
 // Onglet de sport dans le bandeau marine : l'actif prend le vert citron des boutons du site.
-// L'anneau de focus est détaché par un liseré marine : sinon il se confond avec l'onglet actif, du même vert.
+// L'anneau de focus bleu terrain est détaché par un liseré crème, lisible sur le bandeau marine.
 const TAB =
-    'rounded-full border px-3 py-1 text-sm font-semibold transition focus-visible:ring-2 focus-visible:ring-[#C8E64A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E1B2C] focus-visible:outline-none';
+    'rounded-full border px-3 py-1 text-sm font-semibold transition focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F6F1] focus-visible:outline-none';
 // Textes des boutons de l'écran de choix, repris de la maquette.
 const CHOICE: Record<string, string> = { padel: 'Voir les créneaux padel', foot5: 'Voir les créneaux foot' };
 
@@ -143,15 +143,9 @@ export default function Planning({ date, today, max, courts, rows, moving, sport
                                 ))}
                             </div>
                         )}
-                        <div className="flex items-center gap-2">
-                            <button
-                                type="button"
-                                className={NAV}
-                                disabled={date <= today}
-                                onClick={() => goTo(shift(-1))}
-                                aria-label={t('Jour précédent')}
-                            >
-                                <ChevronLeft className="size-5" />
+                        <div className="flex flex-wrap items-center gap-2">
+                            <button type="button" className={NAV} disabled={date <= today} onClick={() => goTo(shift(-1))}>
+                                <ChevronLeft className="size-5" aria-hidden /> {t('Jour précédent')}
                             </button>
                             <label className="sr-only" htmlFor="date">
                                 {t('Date')}
@@ -165,14 +159,8 @@ export default function Planning({ date, today, max, courts, rows, moving, sport
                                 className="rounded-lg border border-[#F7F6F1]/30 bg-[#17304A] px-3 py-1.5 text-[#F7F6F1] [color-scheme:dark]"
                                 onChange={(e) => /^20\d{2}-\d{2}-\d{2}$/.test(e.target.value) && goTo(e.target.value)}
                             />
-                            <button
-                                type="button"
-                                className={NAV}
-                                disabled={date >= max}
-                                onClick={() => goTo(shift(1))}
-                                aria-label={t('Jour suivant')}
-                            >
-                                <ChevronRight className="size-5" />
+                            <button type="button" className={NAV} disabled={date >= max} onClick={() => goTo(shift(1))}>
+                                {t('Jour suivant')} <ChevronRight className="size-5" aria-hidden />
                             </button>
                         </div>
                     </div>

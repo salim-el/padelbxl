@@ -36,14 +36,17 @@ export default function LegalLayout({
             <Head title={title} />
             <div className="min-h-screen bg-[#F7F6F1] text-[#0E1B2C]">
                 <header className="bg-[#0E1B2C] text-[#F7F6F1]">
-                    <nav aria-label={t('Navigation principale')} className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-4">
+                    <nav
+                        aria-label={t('Navigation principale')}
+                        className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-2 md:px-10"
+                    >
                         <Link href="/" aria-label={t('ArenaBxl, accueil')}>
-                            <img src="/images/logo-fond-sombre.webp" alt="ArenaBxl" className="h-10 w-auto" />
+                            <img src="/images/logo-fond-sombre.webp" alt="ArenaBxl" width={1200} height={428} className="h-12 w-auto" />
                         </Link>
                         <LanguageSwitcher />
                     </nav>
                 </header>
-                <main id="contenu" className="mx-auto max-w-3xl px-4 py-12">
+                <main id="contenu" className="mx-auto max-w-3xl px-4 py-12 md:px-10">
                     <h1 className="text-3xl font-extrabold uppercase">{title}</h1>
                     {version && <p className="mt-2 text-sm text-[#5F6B78]">{t('Version du :date', { date: version })}</p>}
                     {sections.map((s) => (
@@ -59,7 +62,7 @@ export default function LegalLayout({
                     {children}
                 </main>
                 <footer className="bg-[#0A1420] py-8 text-sm text-[#F7F6F1]/70">
-                    <nav aria-label={t('Liens du pied de page')} className="mx-auto flex max-w-3xl flex-wrap gap-4 px-4">
+                    <nav aria-label={t('Liens du pied de page')} className="mx-auto flex max-w-3xl flex-wrap gap-4 px-4 md:px-10">
                         <Link href="/" className="hover:text-[#C8E64A]">
                             {t('Accueil')}
                         </Link>

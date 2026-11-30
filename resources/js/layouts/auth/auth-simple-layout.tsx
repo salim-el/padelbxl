@@ -41,7 +41,7 @@ export default function AuthSimpleLayout({ children, title, description }: AuthL
                     <div className="flex flex-col gap-8">
                         <div className="flex flex-col items-center gap-4">
                             <Link href={route('home')} aria-label={t('ArenaBxl, retour à l’accueil')}>
-                                <img src="/images/logo-fond-clair.webp" alt="ArenaBxl" className="h-[114px] w-auto" />
+                                <img src="/images/logo-fond-clair.webp" alt="ArenaBxl" width={1200} height={428} className="h-[114px] w-auto" />
                             </Link>
                             <div className="space-y-2 text-center">
                                 <h1 className="text-2xl font-extrabold uppercase">{title && t(title)}</h1>

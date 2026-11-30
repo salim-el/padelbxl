@@ -55,7 +55,7 @@ export default function CookieNotice() {
                 <button
                     type="button"
                     onClick={close}
-                    className="rounded-lg bg-[#0E1B2C] px-4 py-2 font-semibold text-[#F7F6F1] focus-visible:ring-2 focus-visible:ring-[#C8E64A] focus-visible:ring-offset-2 focus-visible:outline-none"
+                    className="rounded-lg bg-[#0E1B2C] px-4 py-2 font-semibold text-[#F7F6F1] focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:ring-offset-2 focus-visible:outline-none"
                 >
                     {t('J’ai compris')}
                 </button>

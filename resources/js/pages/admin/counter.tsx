@@ -46,7 +46,7 @@ export default function Counter({ courts, slots, today }: { courts: Court[]; slo
                         e.preventDefault();
                         form.post('/admin/counter');
                     }}
-                    className="bg-card grid max-w-3xl gap-4 rounded-2xl border p-5 sm:grid-cols-2"
+                    className="bg-card grid max-w-3xl gap-4 rounded-2xl border p-5 md:grid-cols-2"
                 >
                     <label className="text-sm">
                         {t('Terrain')}
@@ -58,7 +58,7 @@ export default function Counter({ courts, slots, today }: { courts: Court[]; slo
                             ))}
                         </select>
                     </label>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid gap-2 md:grid-cols-2">
                         <label className="text-sm">
                             {t('Date')}
                             <input
@@ -114,11 +114,11 @@ export default function Counter({ courts, slots, today }: { courts: Court[]; slo
                     </fieldset>
 
                     {(errors.booking || errors.date || errors.time) && (
-                        <p role="alert" className="text-sm text-[#9E2833] sm:col-span-2">
+                        <p role="alert" className="text-sm text-[#9E2833] md:col-span-2">
                             {errors.booking ?? errors.date ?? errors.time}
                         </p>
                     )}
-                    <Button type="submit" disabled={form.processing} className="sm:col-span-2">
+                    <Button type="submit" disabled={form.processing} className="md:col-span-2">
                         {t('Encaisser et confirmer')}
                     </Button>
                 </form>

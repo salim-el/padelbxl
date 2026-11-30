@@ -10,9 +10,9 @@ type Price = { name: string; start: string; end: string; price_cents: number; sp
 
 const NAVY = 'bg-[#0E1B2C] text-[#F7F6F1]';
 const CTA =
-    'inline-flex items-center justify-center rounded-lg bg-[#C8E64A] px-6 py-3 font-bold text-[#0E1B2C] transition hover:bg-[#b5d23c] focus-visible:ring-2 focus-visible:ring-[#C8E64A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E1B2C] focus-visible:outline-none';
+    'inline-flex items-center justify-center rounded-lg bg-[#C8E64A] px-6 py-3 font-bold text-[#0E1B2C] transition hover:bg-[#b5d23c] focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F6F1] focus-visible:outline-none';
 const GHOST =
-    'inline-flex items-center justify-center rounded-lg border border-[#F7F6F1]/40 px-6 py-3 font-semibold text-[#F7F6F1] transition hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#C8E64A] focus-visible:outline-none';
+    'inline-flex items-center justify-center rounded-lg border border-[#F7F6F1]/40 px-6 py-3 font-semibold text-[#F7F6F1] transition hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F6F1] focus-visible:outline-none';
 
 // Photo en deux tailles : le navigateur choisit la plus légère qui suffit à l'écran.
 function Photo({
@@ -97,10 +97,10 @@ export default function Home({ prices }: { prices: Price[] }) {
                 <header className={NAVY}>
                     <nav
                         aria-label={t('Navigation principale')}
-                        className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4"
+                        className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-4 px-4 py-2 md:px-10"
                     >
                         <Link href="/" aria-label={t('ArenaBxl, accueil')}>
-                            <img src="/images/logo-fond-sombre.webp" alt="ArenaBxl" className="h-12 w-auto" />
+                            <img src="/images/logo-fond-sombre.webp" alt="ArenaBxl" width={1200} height={428} className="h-12 w-auto" />
                         </Link>
                         <ul className="hidden items-center gap-6 text-sm font-semibold md:flex">
                             <li>
@@ -152,7 +152,7 @@ export default function Home({ prices }: { prices: Price[] }) {
                     <section className={`${NAVY} relative overflow-hidden`}>
                         <Photo name="hero" alt="" priority className="absolute inset-0 h-full w-full object-cover" />
                         <div className="absolute inset-0 bg-gradient-to-r from-[#0E1B2C] via-[#0E1B2C]/85 to-[#0E1B2C]/20" aria-hidden />
-                        <div className="relative mx-auto max-w-6xl px-4 pt-20 pb-32 md:pt-28 md:pb-40">
+                        <div className="relative mx-auto max-w-[1180px] px-4 pt-20 pb-32 md:px-10 md:pt-28 md:pb-40">
                             <div className="max-w-2xl">
                                 <p className="font-mono text-sm tracking-widest text-[#C8E64A] uppercase">{t('Padel & foot à 5 · Anderlecht')}</p>
                                 <h1 className="mt-3 text-4xl leading-tight font-extrabold uppercase md:text-6xl">
@@ -177,8 +177,8 @@ export default function Home({ prices }: { prices: Price[] }) {
                         </div>
                     </section>
 
-                    <section aria-label={t('Le club en chiffres')} className="relative z-10 mx-auto -mt-10 max-w-6xl px-4">
-                        <dl className="grid grid-cols-2 gap-3 rounded-2xl bg-white p-6 shadow-lg md:grid-cols-4">
+                    <section aria-label={t('Le club en chiffres')} className="relative z-10 mx-auto -mt-10 max-w-[1180px] px-4 md:px-10">
+                        <dl className="grid gap-3 rounded-2xl bg-white p-6 shadow-lg md:grid-cols-2">
                             {[
                                 ['10', 'terrains couverts'],
                                 ['24 h', 'annulation gratuite avant le match'],
@@ -194,12 +194,12 @@ export default function Home({ prices }: { prices: Price[] }) {
                         </dl>
                     </section>
 
-                    <section id="comment" className="mx-auto max-w-6xl px-4 py-20">
+                    <section id="comment" className="mx-auto max-w-[1180px] px-4 py-20 md:px-10">
                         <h2 className="text-3xl font-extrabold uppercase">{t('Comment ça marche')}</h2>
                         <p className="mt-2 max-w-2xl text-[#5F6B78]">
                             {t('Quatre étapes, du planning au terrain. Le prix se partage entre tous les joueurs.')}
                         </p>
-                        <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        <ol className="mt-8 grid gap-4 md:grid-cols-2">
                             <Step
                                 n={1}
                                 icon={CalendarDays}
@@ -228,7 +228,7 @@ export default function Home({ prices }: { prices: Price[] }) {
                     </section>
 
                     <section id="tarifs" className="bg-white py-20">
-                        <div className="mx-auto max-w-6xl px-4">
+                        <div className="mx-auto max-w-[1180px] px-4 md:px-10">
                             <h2 className="text-3xl font-extrabold uppercase">{t('Tarifs')}</h2>
                             <p className="mt-2 max-w-2xl text-[#5F6B78]">
                                 {t(
@@ -295,7 +295,7 @@ export default function Home({ prices }: { prices: Price[] }) {
                 </main>
 
                 <footer className="bg-[#0A1420] py-8 text-sm text-[#F7F6F1]/70">
-                    <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-4 px-4">
+                    <div className="mx-auto flex max-w-[1180px] flex-wrap justify-between gap-4 px-4 md:px-10">
                         <p>{t('Arena Padel Club · Anderlecht, Bruxelles')}</p>
                         <nav aria-label={t('Liens du pied de page')} className="flex flex-wrap gap-4">
                             <Link href="/planning" className="hover:text-[#C8E64A]">

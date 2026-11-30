@@ -767,6 +767,7 @@ const nl: Record<string, string> = {
     'Afficher le mot de passe': 'Wachtwoord tonen',
     'Accepter et rembourser tout': 'Aanvaarden en volledig terugbetalen',
     'Accepter et rembourser une partie': 'Aanvaarden en gedeeltelijk terugbetalen',
+    Menu: 'Menu',
 };
 
 export default nl;

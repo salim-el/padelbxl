@@ -80,7 +80,7 @@ function Settings({ settings }: { settings: { opens_at: string; closes_at: strin
                 e.preventDefault();
                 form.put('/admin/settings', { preserveScroll: true });
             }}
-            className="grid gap-2 text-sm sm:grid-cols-4"
+            className="grid gap-2 text-sm md:grid-cols-2"
         >
             <label>
                 {t('Ouverture')}
@@ -111,7 +111,7 @@ function Settings({ settings }: { settings: { opens_at: string; closes_at: strin
                 </Button>
             </div>
             {Object.values(form.errors)[0] && (
-                <p role="alert" className="text-[#9E2833] sm:col-span-4">
+                <p role="alert" className="text-[#9E2833] md:col-span-2">
                     {Object.values(form.errors)[0]}
                 </p>
             )}
@@ -131,9 +131,9 @@ function NewRule() {
     };
     const field = 'bg-card mt-1 block w-full rounded-md border px-2 py-1.5';
     return (
-        <form onSubmit={submit} className="mt-4 grid gap-2 border-t pt-4 text-sm sm:grid-cols-3">
-            <p className="font-semibold sm:col-span-3">{t('Nouveau tarif')}</p>
-            <label className="sm:col-span-2">
+        <form onSubmit={submit} className="mt-4 grid gap-2 border-t pt-4 text-sm md:grid-cols-3">
+            <p className="font-semibold md:col-span-3">{t('Nouveau tarif')}</p>
+            <label className="md:col-span-2">
                 {t('Nom')}
                 <input
                     required
@@ -201,7 +201,7 @@ function NewRule() {
                 </Button>
             </div>
             {Object.values(form.errors)[0] && (
-                <p role="alert" className="text-[#9E2833] sm:col-span-3">
+                <p role="alert" className="text-[#9E2833] md:col-span-3">
                     {Object.values(form.errors)[0]}
                 </p>
             )}
@@ -349,7 +349,7 @@ export default function Dashboard({
             <div className="flex flex-col gap-6 p-4">
                 <PageHeader eyebrow={t('Espace gérant')} title={t('Tableau de bord')} />
 
-                <section aria-label={t('Chiffres du jour')} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <section aria-label={t('Chiffres du jour')} className="grid gap-3 md:grid-cols-2">
                     <Stat icon={CalendarCheck} label={t('Réservations aujourd’hui')} value={String(stats.bookings_today)} />
                     <Stat icon={Gauge} label={t('Occupation des terrains')} value={`${stats.occupancy} %`} />
                     <Stat icon={Wallet} label={t('Encaissé aujourd’hui (TTC)')} value={euros(stats.revenue_today_cents)} />
@@ -711,7 +711,7 @@ export default function Dashboard({
                     <h2 id="disciplines" className="text-lg font-semibold">
                         {t('Terrains et tarifs par discipline')}
                     </h2>
-                    <div className="grid gap-4 lg:grid-cols-2">
+                    <div className="grid gap-4 md:grid-cols-2">
                         <div className="bg-card rounded-2xl border p-5">
                             <h3 className="font-semibold">{t('Terrains')}</h3>
                             <p className="text-muted-foreground mb-2 text-sm">
@@ -777,7 +777,7 @@ export default function Dashboard({
                     </div>
                 </section>
 
-                <section className="grid gap-4 lg:grid-cols-2">
+                <section className="grid gap-4 md:grid-cols-2">
                     <div className="bg-card rounded-2xl border p-5">
                         <h2 className="text-lg font-semibold">{t('Horaires')}</h2>
                         <p className="text-muted-foreground mb-2 text-sm">{t('Les réservations déjà faites gardent leurs heures.')}</p>
@@ -791,7 +791,7 @@ export default function Dashboard({
                                 e.preventDefault();
                                 closure.post('/admin/closures', { preserveScroll: true, onSuccess: () => closure.reset('from', 'to', 'reason') });
                             }}
-                            className="mt-2 grid gap-2 sm:grid-cols-2"
+                            className="mt-2 grid gap-2 md:grid-cols-2"
                         >
                             <label className="text-sm">
                                 {t('Terrain')}
@@ -835,11 +835,11 @@ export default function Dashboard({
                                 />
                             </label>
                             {(errors.closure || Object.keys(closure.errors).length > 0) && (
-                                <p role="alert" className="text-sm text-[#9E2833] sm:col-span-2">
+                                <p role="alert" className="text-sm text-[#9E2833] md:col-span-2">
                                     {errors.closure ?? t('Vérifiez le terrain, les dates et le motif.')}
                                 </p>
                             )}
-                            <Button type="submit" disabled={closure.processing} className="sm:col-span-2">
+                            <Button type="submit" disabled={closure.processing} className="md:col-span-2">
                                 {t('Fermer ce terrain')}
                             </Button>
                         </form>

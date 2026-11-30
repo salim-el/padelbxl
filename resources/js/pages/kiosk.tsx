@@ -63,6 +63,7 @@ export default function Kiosk({ courts, result }: { courts: { id: number; name: 
                 <meta name="robots" content="noindex" />
             </Head>
             <div className="text-center">
+                <img src="/images/logo-fond-sombre.webp" alt="ArenaBxl" width={1200} height={428} className="mx-auto h-12 w-auto" />
                 <p className="font-mono text-sm tracking-widest text-[#C8E64A] uppercase">{t('Arena Padel Club · Entrée')}</p>
                 <h1 className="mt-2 text-3xl font-extrabold uppercase">{t('Borne d’accès')}</h1>
             </div>
@@ -106,7 +107,7 @@ export default function Kiosk({ courts, result }: { courts: { id: number; name: 
                 </label>
                 <select
                     id="court"
-                    className="rounded-md border-2 border-[#C8E64A]/60 bg-white p-2 text-[#0E1B2C] focus:border-[#C8E64A] focus:outline-none"
+                    className="rounded-md border-2 border-[#F7F6F1]/60 bg-white p-2 text-[#0E1B2C] focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F6F1] focus-visible:outline-none"
                     value={data.court_id}
                     onChange={(e) => setData('court_id', Number(e.target.value))}
                 >
@@ -121,7 +122,7 @@ export default function Kiosk({ courts, result }: { courts: { id: number; name: 
                 </label>
                 <input
                     id="token"
-                    className="rounded-md border-2 border-[#C8E64A]/60 bg-white p-2 text-[#0E1B2C] focus:border-[#C8E64A] focus:outline-none"
+                    className="rounded-md border-2 border-[#F7F6F1]/60 bg-white p-2 text-[#0E1B2C] focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F6F1] focus-visible:outline-none"
                     value={data.token}
                     onChange={(e) => setData('token', e.target.value)}
                     autoComplete="off"

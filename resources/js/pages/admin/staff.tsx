@@ -18,7 +18,7 @@ function Invite() {
                 e.preventDefault();
                 form.post('/admin/staff', { preserveScroll: true, onSuccess: () => form.reset() });
             }}
-            className="grid gap-2 text-sm sm:grid-cols-4"
+            className="grid gap-2 text-sm md:grid-cols-2"
         >
             <label>
                 {t('Nom')}
