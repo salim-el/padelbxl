@@ -172,6 +172,7 @@ class BookingController extends Controller
 
         return redirect($done)->with('success', match ($purpose) {
             'share' => __('Part réglée. Votre QR code est prêt.'),
+            'cover' => __('Part réglée. La place est payée.'),
             'join' => __('Place réservée et part réglée. Votre QR code est prêt.'),
             'move' => __('Réservation déplacée. Le supplément de :amount est payé.', ['amount' => $this->euros($session->payment_intent->amount_received)]),
             default => $order['guests'] === [] ? __('Réservation confirmée. Votre facture est disponible.') : __('Réservation confirmée. Vos partenaires ont reçu leur invitation par e-mail.'),
@@ -261,6 +262,24 @@ class BookingController extends Controller
             : __('Invitation refusée. Votre part reste à la charge de l’organisateur.'));
     }
 
+    /** F10 : la carte de garantie a été refusée ; l'organisateur règle lui-même la part restée impayée. */
+    public function cover(Request $request, Booking $booking, BookingPlayer $player, StripePayments $stripe, StripeCheckout $checkout): SymfonyResponse
+    {
+        $this->ensureOwner($request, $booking);
+        abort_unless(BookingService::coverable($booking, $player), 404);
+        try {
+            if ($stripe->enabled()) {
+                return Inertia::location($checkout->start($booking, $request->user(), 'cover', $player->share_cents, $this->label($booking),
+                    route('bookings.show', $booking), ['player' => $player->id])->url);
+            }
+            $this->bookings->coverShare($booking, $player);
+        } catch (BookingException $e) {
+            return back()->withErrors(['booking' => $e->getMessage()]);
+        }
+
+        return to_route('bookings.show', $booking)->with('success', __('Part réglée. La place est payée.'));
+    }
+
     public function show(Request $request, Booking $booking): Response
     {
         $this->ensureOwner($request, $booking);
@@ -290,6 +309,7 @@ class BookingController extends Controller
                 'name' => $p->is_organizer ? $request->user()->name : $p->guest_email,
                 'open' => $padel && ! $p->is_organizer && $p->guest_email === null, 'declined' => ! $padel && ! $p->is_organizer && $p->guest_email === null,
                 'taken' => $p->user_id !== null, 'is_organizer' => $p->is_organizer, 'share_cents' => $p->share_cents, 'status' => $p->status,
+                'id' => $p->id, 'coverable' => BookingService::coverable($booking, $p),
             ])->all(),
             'invoices' => $booking->invoices->map(fn ($i) => [
                 'number' => $i->number, 'total_cents' => $i->total_cents, 'vat_cents' => $i->vat_cents, 'credit_notes' => $i->creditNotes->pluck('number')->all(),

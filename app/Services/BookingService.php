@@ -19,6 +19,7 @@ use App\Models\Refund;
 use App\Models\User;
 use App\Models\WaitlistEntry;
 use App\Notifications\AccessPassLink;
+use App\Notifications\GuaranteeDeclined;
 use App\Notifications\MatchCancelled;
 use App\Notifications\ShareDeclined;
 use App\Notifications\ShareInvitation;
@@ -29,6 +30,7 @@ use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -346,21 +348,74 @@ class BookingService
                     if ($player->status !== 'invited' || $booking->status !== 'confirmed') {
                         return 0;
                     }
-                    $this->charge($booking, $player, $booking->organizer, [$this->courtLine($booking, $player)], 'card', guarantee: true);
-                    $player->update(['status' => 'covered']);
-                    if ($player->user_id === null && $player->guest_email !== null) {
-                        self::mailAfterCommit(fn () => Notification::route('mail', $player->guest_email)->notify(new AccessPassLink($player)));
-                    }
+                    $this->coverByOrganizer($booking, $player, guarantee: true);
 
                     return 1;
                 });
             } catch (BookingException $e) {
                 // F9 : carte de garantie refusée. Les autres parts sont quand même débitées ; celle-ci est retentée au passage suivant.
                 report($e);
+                $this->guaranteeDeclined($id);
             }
         }
 
         return $charged;
+    }
+
+    /**
+     * F10 : l'organisateur règle lui-même une part que sa carte de garantie n'a pas pu payer, sur la page de Stripe
+     * (ou en paiement simulé sans Stripe).
+     */
+    public function coverShare(Booking $booking, BookingPlayer $player, ?string $reference = null, ?int $received = null): void
+    {
+        DB::transaction(function () use ($booking, $player, $reference, $received) {
+            $booking = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
+            $player = BookingPlayer::whereKey($player->id)->where('booking_id', $booking->id)->firstOrFail();
+            if (! self::coverable($booking, $player)) {
+                throw new BookingException(__('Cette part ne peut plus être réglée.'));
+            }
+            $this->coverByOrganizer($booking, $player, guarantee: false, reference: $reference, received: $received);
+        });
+    }
+
+    /** Part que l'organisateur peut régler lui-même : encore impayée après le passage de la garantie, avant le début du match. */
+    public static function coverable(Booking $booking, BookingPlayer $player): bool
+    {
+        return ! $player->is_organizer && $player->status === 'invited' && $booking->status === 'confirmed'
+            && now()->gt($booking->starts_at->subHours(self::FREE_CANCELLATION_HOURS)) && $booking->starts_at->isFuture();
+    }
+
+    /** La part passe à l'organisateur : débit sur sa carte (garantie ou page de Stripe), puis QR code pour l'invité sans compte. */
+    private function coverByOrganizer(Booking $booking, BookingPlayer $player, bool $guarantee, ?string $reference = null, ?int $received = null): void
+    {
+        $this->charge($booking, $player, $booking->organizer, [$this->courtLine($booking, $player)], 'card', reference: $reference, guarantee: $guarantee, received: $received);
+        $player->update(['status' => 'covered']);
+        if ($player->user_id === null && $player->guest_email !== null) {
+            self::mailAfterCommit(fn () => Notification::route('mail', $player->guest_email)->notify(new AccessPassLink($player)));
+        }
+    }
+
+    /**
+     * F10 : carte de garantie refusée. L'organisateur est prévenu une fois et règle la part depuis sa réservation.
+     * Le match commencé, une part encore impayée devient un signal « paiement en retard » ; le match n'est pas annulé.
+     */
+    private function guaranteeDeclined(int $playerId): void
+    {
+        $player = BookingPlayer::with('booking.organizer', 'booking.court')->find($playerId);
+        if ($player === null || $player->status !== 'invited') {
+            return;
+        }
+        $booking = $player->booking;
+        if (! $booking->starts_at->isFuture()) {
+            FraudFlag::firstOrCreate(['user_id' => $booking->organizer_id, 'type' => 'late_payment', 'details' => sprintf(
+                'Part de %s € impayée pour la réservation %s : la carte de garantie a été refusée.', number_format($player->share_cents / 100, 2, ',', ' '), $booking->public_id)]);
+
+            return;
+        }
+        if (Cache::add('guarantee-declined:'.$playerId, true, now()->addDay())) {
+            $organizer = $booking->organizer;
+            self::mailAfterCommit(fn () => $organizer->notify((new GuaranteeDeclined($booking, $player->share_cents))->locale($organizer->locale ?? app()->getLocale())));
+        }
     }
 
     /** Ligne invitée de ce joueur sur la réservation, retrouvée par son compte ou par l'adresse invitée. */

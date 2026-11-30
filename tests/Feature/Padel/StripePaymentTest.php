@@ -6,9 +6,11 @@ use App\Exceptions\BookingException;
 use App\Models\Booking;
 use App\Models\BookingPlayer;
 use App\Models\Court;
+use App\Models\FraudFlag;
 use App\Models\Payment;
 use App\Models\Refund;
 use App\Models\User;
+use App\Notifications\GuaranteeDeclined;
 use App\Services\BookingService;
 use App\Services\Clock;
 use App\Services\StoreCreditService;
@@ -20,6 +22,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia as Assert;
 use Mockery\MockInterface;
 use Stripe\Checkout\Session;
 use Stripe\Refund as StripeRefund;
@@ -45,12 +48,12 @@ class StripePaymentTest extends TestCase
         $this->booking = app(BookingService::class)->hold($this->lucas, Court::where('name', 'Terrain 1')->firstOrFail(), Clock::slotStart('2026-10-23', '19:30'));
     }
 
-    private function stripeSession(int $amount, string $status = 'paid'): Session
+    private function stripeSession(int $amount, string $status = 'paid', string $purpose = 'booking'): Session
     {
         return Session::constructFrom([
             'id' => 'cs_test_1', 'object' => 'checkout.session', 'url' => 'https://checkout.stripe.com/c/pay/cs_test_1',
             'payment_status' => $status, 'currency' => 'eur',
-            'metadata' => ['booking' => $this->booking->public_id, 'purpose' => 'booking', 'user' => (string) $this->lucas->id],
+            'metadata' => ['booking' => $this->booking->public_id, 'purpose' => $purpose, 'user' => (string) $this->lucas->id],
             'payment_intent' => ['id' => 'pi_test_1', 'object' => 'payment_intent', 'payment_method' => 'pm_card_visa', 'amount_received' => $amount],
         ]);
     }
@@ -215,6 +218,9 @@ class StripePaymentTest extends TestCase
         $this->assertSame(1, $service->chargeUnpaidShares());
         $this->assertSame('invited', $booking->players()->where('is_organizer', false)->sole()->status);
         $this->assertSame('covered', $other->players()->where('is_organizer', false)->sole()->status);
+        // L'organisateur est prévenu une seule fois, même si la garantie est retentée au passage suivant.
+        $this->assertSame(0, $service->chargeUnpaidShares());
+        Notification::assertSentToTimes($this->lucas, GuaranteeDeclined::class, 1);
     }
 
     public function test_a_stripe_payment_is_refunded_on_stripe_with_its_reference(): void
@@ -228,5 +234,44 @@ class StripePaymentTest extends TestCase
         $service->cancel($booking, $this->lucas);
 
         $this->assertSame(['re_test_3', 4800], [Refund::sole()->stripe_refund_id, Refund::sole()->amount_cents]);
+    }
+
+    public function test_after_a_declined_guarantee_the_organizer_pays_the_share_himself_on_stripe(): void
+    {
+        $this->stripe(function (MockInterface $mock) {
+            $mock->shouldReceive('chargeGuarantee')->andThrow(new BookingException('La carte de garantie a été refusée.'));
+            $mock->shouldReceive('checkout')->once()->withArgs(fn ($b, $u, $amount, $label, $purpose) => $amount === 2400 && $purpose === 'cover')
+                ->andReturn($this->stripeSession(2400, 'paid', 'cover'));
+            $mock->shouldReceive('session')->andReturn($this->stripeSession(2400, 'paid', 'cover'));
+        });
+        $service = app(BookingService::class);
+        $booking = $service->confirmPayment($this->booking, $this->lucas, [], 'card', ['ines.laurent@example.test'], 0, 'pi_test_2', 'pm_card_chargeDeclined');
+        $share = $booking->players()->where('is_organizer', false)->sole();
+        $this->travelTo(CarbonImmutable::parse('2026-10-23 08:00', Clock::ZONE));
+        $service->chargeUnpaidShares();
+
+        $this->actingAs($this->lucas)->get("/bookings/{$booking->public_id}")->assertInertia(fn (Assert $page) => $page->where('players.1.coverable', true));
+        $this->actingAs($this->lucas)->post("/bookings/{$booking->public_id}/cover/{$share->id}")->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_1');
+        $this->actingAs($this->lucas)->get("/bookings/{$booking->public_id}/paid?session_id=cs_test_1")->assertSessionHas('success');
+
+        $payment = Payment::where('booking_player_id', $share->id)->sole();
+        $this->assertSame(['covered', $this->lucas->id, 'pi_test_1'], [$share->fresh()->status, $payment->payer_id, $payment->provider_reference]);
+    }
+
+    public function test_a_share_still_unpaid_when_the_match_starts_raises_one_late_payment_flag(): void
+    {
+        $this->stripe(function (MockInterface $mock) {
+            $mock->shouldReceive('chargeGuarantee')->andThrow(new BookingException('La carte de garantie a été refusée.'));
+        });
+        $service = app(BookingService::class);
+        $service->confirmPayment($this->booking, $this->lucas, [], 'card', ['ines.laurent@example.test'], 0, 'pi_test_2', 'pm_card_chargeDeclined');
+        $this->travelTo(CarbonImmutable::parse('2026-10-23 19:45', Clock::ZONE));
+
+        $service->chargeUnpaidShares();
+        $service->chargeUnpaidShares();
+
+        // Le match n'est pas annulé : le gérant reçoit un seul signal « paiement en retard ».
+        $this->assertSame('confirmed', $this->booking->fresh()->status);
+        $this->assertSame(1, FraudFlag::where('user_id', $this->lucas->id)->where('type', 'late_payment')->count());
     }
 }

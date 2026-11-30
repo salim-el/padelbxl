@@ -673,7 +673,8 @@ const en: Record<string, string> = {
     'Même carte sur plusieurs comptes': 'Same card on several accounts',
     'Annulations répétées': 'Repeated cancellations',
     'Identité bloquée': 'Blocked identity',
-    'Paiement tardif': 'Late payment',
+    'Paiement en retard': 'Late payment',
+    'Régler cette part': 'Pay this share',
     'Signalements à examiner': 'Flags to review',
     'Le système signale, il ne sanctionne jamais seul. Vérifiez, puis classez le signalement ; une suspension se décide dans la liste des comptes.':
         'The system flags, it never sanctions on its own. Check, then close the flag; a suspension is decided in the account list.',
