@@ -60,8 +60,8 @@ class AdminController extends Controller
             'today' => $list->map(fn (Booking $b) => [
                 'id' => $b->public_id,
                 'court' => $b->court->name,
-                'time' => Clock::local($b->starts_at)->format('H:i').' – '.Clock::local($b->ends_at)->format('H:i'),
-                'player' => $b->walk_in_name ? $b->walk_in_name.' '.__('(comptoir)') : $b->organizer->name,
+                'time' => Clock::local($b->starts_at)->format('H:i') . ' – ' . Clock::local($b->ends_at)->format('H:i'),
+                'player' => $b->walk_in_name ? $b->walk_in_name . ' ' . __('(comptoir)') : $b->organizer->name,
                 'status' => $b->status,
                 // Le club annule aussi un ticket du comptoir : remboursé en entier, comme une réservation en ligne.
                 'cancellable' => $b->status === 'confirmed' && $b->starts_at->isFuture() && ($b->walk_in_name !== null || $b->organizer_id !== $request->user()->id),
@@ -156,9 +156,9 @@ class AdminController extends Controller
         $p = $a->properties;
 
         return match ($a->event) {
-            'price-updated' => number_format($p['old_cents'] / 100, 2, ',', ' ').' € → '.number_format($p['new_cents'] / 100, 2, ',', ' ').' €',
-            'closure-deleted' => Clock::local(CarbonImmutable::parse($p['from']))->format('d/m/Y H:i').' → '.Clock::local(CarbonImmutable::parse($p['to']))->format('d/m/Y H:i'),
-            'staff-invited', 'staff-role-changed' => isset($p['old']) ? __(self::ROLE_LABELS[$p['old']]).' → '.__(self::ROLE_LABELS[$p['role']]) : __(self::ROLE_LABELS[$p['role']]),
+            'price-updated' => number_format($p['old_cents'] / 100, 2, ',', ' ') . ' € → ' . number_format($p['new_cents'] / 100, 2, ',', ' ') . ' €',
+            'closure-deleted' => Clock::local(CarbonImmutable::parse($p['from']))->format('d/m/Y H:i') . ' → ' . Clock::local(CarbonImmutable::parse($p['to']))->format('d/m/Y H:i'),
+            'staff-invited', 'staff-role-changed' => isset($p['old']) ? __(self::ROLE_LABELS[$p['old']]) . ' → ' . __(self::ROLE_LABELS[$p['role']]) : __(self::ROLE_LABELS[$p['role']]),
             'booking-cancelled-by-club' => $p['reason'] ?? null,
             default => null,
         };
@@ -238,7 +238,7 @@ class AdminController extends Controller
             ->withProperties(['cents' => $data['cents'], 'reason' => $data['reason']])->log('Avoir offert');
 
         return back()->with('success', __('Un avoir de :amount est offert à :name.', [
-            'amount' => number_format($data['cents'] / 100, 2, ',', ' ').' €', 'name' => $user->name,
+            'amount' => number_format($data['cents'] / 100, 2, ',', ' ') . ' €', 'name' => $user->name,
         ]));
     }
 
@@ -273,8 +273,8 @@ class AdminController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:60'],
             'sport' => ['nullable', Rule::in(Court::SPORTS)],
-            'start_time' => ['required', 'date_format:H:i', 'after_or_equal:'.substr(app(ClubSetting::class)->opens_at, 0, 5)],
-            'end_time' => ['required', 'date_format:H:i', 'after:start_time', 'before_or_equal:'.substr(app(ClubSetting::class)->closes_at, 0, 5)],
+            'start_time' => ['required', 'date_format:H:i', 'after_or_equal:' . substr(app(ClubSetting::class)->opens_at, 0, 5)],
+            'end_time' => ['required', 'date_format:H:i', 'after:start_time', 'before_or_equal:' . substr(app(ClubSetting::class)->closes_at, 0, 5)],
             'price_cents' => ['required', 'integer', 'min:100', 'max:100000'],
             // 6 % : accès aux installations sportives ; 21 % : par exemple un cours vendu seul (circulaire 2022/C/118).
             'vat_rate' => ['required', 'in:6,21'],
@@ -283,7 +283,7 @@ class AdminController extends Controller
         // Sans sport, le tarif reste du padel, comme avant le foot à 5. Seuls les tarifs du même sport peuvent se chevaucher.
         $data['sport'] ??= 'padel';
         $overlap = PricingRule::where('sport', $data['sport'])->whereDate('valid_from', $data['valid_from'])
-            ->where('start_time', '<', $data['end_time'].':00')->where('end_time', '>', $data['start_time'].':00')->exists();
+            ->where('start_time', '<', $data['end_time'] . ':00')->where('end_time', '>', $data['start_time'] . ':00')->exists();
         if ($overlap) {
             return back()->withErrors(['pricing' => __('Un autre tarif commence le même jour sur ces heures.')]);
         }
@@ -298,7 +298,7 @@ class AdminController extends Controller
     public function closePricingRule(Request $request, PricingRule $rule): RedirectResponse
     {
         $this->ensureStaff($request);
-        $data = $request->validate(['valid_until' => ['required', 'date', 'after_or_equal:today', 'after_or_equal:'.$rule->valid_from->toDateString()]]);
+        $data = $request->validate(['valid_until' => ['required', 'date', 'after_or_equal:today', 'after_or_equal:' . $rule->valid_from->toDateString()]]);
         $rule->update($data);
         activity('staff')->performedOn($rule)->event('price-rule-closed')->withProperties($data)->log('Tarif clôturé');
 

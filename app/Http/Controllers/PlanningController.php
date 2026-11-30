@@ -20,7 +20,7 @@ class PlanningController extends Controller
         $today = CarbonImmutable::now(Clock::ZONE)->toDateString();
         $max = CarbonImmutable::now(Clock::ZONE)->addDays(30)->toDateString();
         $data = $request->validate([
-            'date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:'.$today, 'before_or_equal:'.$max],
+            'date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:' . $today, 'before_or_equal:' . $max],
             'move' => ['nullable', 'uuid'],
             'sport' => ['nullable', Rule::in(Court::SPORTS)],
         ]);
@@ -48,7 +48,7 @@ class PlanningController extends Controller
             'moving' => $moving ? [
                 'id' => $moving->public_id,
                 'court' => $moving->court->name,
-                'when' => Clock::local($moving->starts_at)->locale(app()->getLocale())->isoFormat(__('dddd D MMMM YYYY')).' · '.Clock::local($moving->starts_at)->format('H:i'),
+                'when' => Clock::local($moving->starts_at)->locale(app()->getLocale())->isoFormat(__('dddd D MMMM YYYY')) . ' · ' . Clock::local($moving->starts_at)->format('H:i'),
             ] : null] + $slots->forDate($date, $sport));
     }
 }

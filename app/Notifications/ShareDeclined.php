@@ -15,7 +15,9 @@ use Illuminate\Notifications\Notification;
 class ShareDeclined extends Notification
 {
     /** @param string $guest adresse que l'organisateur a tapée : il n'apprend pas le nom du compte */
-    public function __construct(private Booking $booking, private string $guest, private int $shareCents) {}
+    public function __construct(private Booking $booking, private string $guest, private int $shareCents)
+    {
+    }
 
     /** @return list<string> */
     public function via(object $notifiable): array
@@ -29,7 +31,7 @@ class ShareDeclined extends Notification
         $start = Clock::local($this->booking->starts_at)->locale($locale);
         $until = Clock::local($this->booking->starts_at->subHours(BookingService::FREE_CANCELLATION_HOURS))->locale($locale);
 
-        return (new MailMessage)
+        return (new MailMessage())
             ->subject($this->booking->court->sport === 'padel'
                 ? __('Une invitation à votre partie de padel est refusée')
                 : __('Une invitation à votre match de foot à 5 est refusée'))
@@ -42,7 +44,7 @@ class ShareDeclined extends Notification
             ->line($this->booking->court->sport === 'padel'
                 ? __('Sa place est proposée aux autres membres du club. Si personne ne la prend, votre garantie paiera sa part 24 h avant le match.')
                 : __('Sa part de :amount reste à votre charge. Votre garantie la paiera 24 h avant le match.', [
-                    'amount' => number_format($this->shareCents / 100, 2, ',', ' ').' €',
+                    'amount' => number_format($this->shareCents / 100, 2, ',', ' ') . ' €',
                 ]))
             ->line(__('Vous pouvez encore annuler sans frais jusqu’au :date.', ['date' => $until->isoFormat(__('dddd D MMMM [à] HH:mm'))]))
             ->action(__('Voir ma réservation'), route('bookings.show', $this->booking));

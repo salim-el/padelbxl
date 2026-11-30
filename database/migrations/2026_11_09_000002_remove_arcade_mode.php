@@ -5,8 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration
-{
+return new class () extends Migration {
     // Le club ne propose plus que des terrains classiques : le mode Arcade et ses tarifs disparaissent.
     // Les réservations déjà payées gardent leur prix et leurs factures.
     public function up(): void

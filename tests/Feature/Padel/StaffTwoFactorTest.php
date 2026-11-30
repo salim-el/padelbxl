@@ -26,7 +26,7 @@ class StaffTwoFactorTest extends TestCase
 
     private function enable(User $user): string
     {
-        $secret = (new Google2FA)->generateSecretKey();
+        $secret = (new Google2FA())->generateSecretKey();
         $user->forceFill(['two_factor_secret' => $secret, 'two_factor_confirmed_at' => now()])->save();
 
         return $secret;
@@ -47,7 +47,7 @@ class StaffTwoFactorTest extends TestCase
         $this->actingAs($this->marc)->get('/admin/journal')->assertRedirect('/two-factor-challenge');
         $this->assertGuest();
 
-        $this->post('/two-factor-challenge', ['code' => (new Google2FA)->getCurrentOtp($secret)])->assertRedirect('/admin/journal');
+        $this->post('/two-factor-challenge', ['code' => (new Google2FA())->getCurrentOtp($secret)])->assertRedirect('/admin/journal');
         $this->assertAuthenticatedAs($this->marc);
         $this->get('/admin/journal')->assertOk();
     }
@@ -58,7 +58,7 @@ class StaffTwoFactorTest extends TestCase
         $secret = session('two_factor.setup');
 
         $this->actingAs($this->marc)->post('/settings/two-factor', ['code' => '000000'])->assertSessionHasErrors('code');
-        $this->actingAs($this->marc)->post('/settings/two-factor', ['code' => (new Google2FA)->getCurrentOtp($secret)])->assertSessionHasNoErrors();
+        $this->actingAs($this->marc)->post('/settings/two-factor', ['code' => (new Google2FA())->getCurrentOtp($secret)])->assertSessionHasNoErrors();
 
         $this->assertTrue($this->marc->fresh()->hasTwoFactor());
         // Le secret est chiffré en base : une copie de la base ne suffit pas à générer les codes.
@@ -79,8 +79,8 @@ class StaffTwoFactorTest extends TestCase
         $secret = $this->enable($this->marc);
         $session = $this->actingAs($this->marc)->withSession(['two_factor.passed' => true]);
 
-        $session->delete('/settings/two-factor', ['code' => (new Google2FA)->getCurrentOtp($secret)])->assertSessionHasErrors('password');
-        $session->delete('/settings/two-factor', ['password' => DatabaseSeeder::DEMO_PASSWORD, 'code' => (new Google2FA)->getCurrentOtp($secret)])->assertSessionHasNoErrors();
+        $session->delete('/settings/two-factor', ['code' => (new Google2FA())->getCurrentOtp($secret)])->assertSessionHasErrors('password');
+        $session->delete('/settings/two-factor', ['password' => DatabaseSeeder::DEMO_PASSWORD, 'code' => (new Google2FA())->getCurrentOtp($secret)])->assertSessionHasNoErrors();
         $this->assertFalse($this->marc->fresh()->hasTwoFactor());
     }
 
@@ -92,7 +92,7 @@ class StaffTwoFactorTest extends TestCase
         $before = $this->marc->fresh()->two_factor_secret;
 
         $this->actingAs($this->marc)->withSession(['two_factor.setup' => $stale])
-            ->post('/settings/two-factor', ['code' => (new Google2FA)->getCurrentOtp($stale)])->assertStatus(409);
+            ->post('/settings/two-factor', ['code' => (new Google2FA())->getCurrentOtp($stale)])->assertStatus(409);
         $this->assertSame($before, $this->marc->fresh()->two_factor_secret);
     }
 
@@ -105,13 +105,13 @@ class StaffTwoFactorTest extends TestCase
         $this->post('/two-factor-challenge', ['code' => '000000'])->assertSessionHasErrors('code');
         $this->assertGuest();
 
-        $this->post('/two-factor-challenge', ['code' => (new Google2FA)->getCurrentOtp($secret)])->assertRedirect('/dashboard');
+        $this->post('/two-factor-challenge', ['code' => (new Google2FA())->getCurrentOtp($secret)])->assertRedirect('/dashboard');
         $this->assertAuthenticatedAs($this->marc);
     }
 
     public function test_a_code_cannot_be_used_twice(): void
     {
-        $code = (new Google2FA)->getCurrentOtp($this->enable($this->marc));
+        $code = (new Google2FA())->getCurrentOtp($this->enable($this->marc));
         $this->post('/login', ['email' => $this->marc->email, 'password' => DatabaseSeeder::DEMO_PASSWORD]);
         $this->post('/two-factor-challenge', ['code' => $code])->assertRedirect('/dashboard');
         $this->post('/logout');
@@ -132,7 +132,7 @@ class StaffTwoFactorTest extends TestCase
 
         // Même avec le bon mot de passe puis le bon code, le compte reste bloqué un quart d'heure.
         $this->post('/login', ['email' => $this->marc->email, 'password' => DatabaseSeeder::DEMO_PASSWORD]);
-        $this->post('/two-factor-challenge', ['code' => (new Google2FA)->getCurrentOtp($secret)])->assertRedirect('/login');
+        $this->post('/two-factor-challenge', ['code' => (new Google2FA())->getCurrentOtp($secret)])->assertRedirect('/login');
         $this->assertGuest();
     }
 

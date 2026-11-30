@@ -6,8 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 // F30 : contestation bancaire signalée par Stripe, et signalement d'un compte examiné par une personne (jamais une sanction automatique).
-return new class extends Migration
-{
+return new class () extends Migration {
     public function up(): void
     {
         Schema::create('chargebacks', function (Blueprint $table) {

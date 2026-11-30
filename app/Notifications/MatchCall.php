@@ -10,7 +10,9 @@ use Illuminate\Notifications\Notification;
 /** F11 : appel à joueurs envoyé aux membres d'un niveau proche, libres sur ce créneau. */
 class MatchCall extends Notification
 {
-    public function __construct(private Booking $booking, private int $free) {}
+    public function __construct(private Booking $booking, private int $free)
+    {
+    }
 
     /** @return list<string> */
     public function via(object $notifiable): array
@@ -23,9 +25,9 @@ class MatchCall extends Notification
         $start = Clock::local($this->booking->starts_at)->locale($this->locale ?? app()->getLocale());
         $level = $this->booking->level_min === $this->booking->level_max
             ? (string) $this->booking->level_min
-            : $this->booking->level_min.'–'.$this->booking->level_max;
+            : $this->booking->level_min . '–' . $this->booking->level_max;
 
-        return (new MailMessage)
+        return (new MailMessage())
             ->subject(__('Il manque :count joueur(s) pour une partie de padel', ['count' => $this->free]))
             ->line(__('Une partie de niveau :level cherche :count joueur(s) sur le :court le :date à :time.', [
                 'level' => $level,

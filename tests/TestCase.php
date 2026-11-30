@@ -25,7 +25,7 @@ abstract class TestCase extends BaseTestCase
     public function actingAs(Authenticatable $user, $guard = null)
     {
         if ($this->app->bound('session') && $this->app['auth']->user()?->getAuthIdentifier() !== $user->getAuthIdentifier()) {
-            $this->app['session']->forget('password_hash_'.($guard ?? config('auth.defaults.guard')));
+            $this->app['session']->forget('password_hash_' . ($guard ?? config('auth.defaults.guard')));
         }
 
         return parent::actingAs($user, $guard);

@@ -73,7 +73,7 @@ class CourtManagementTest extends TestCase
     public function test_reopening_a_court_makes_it_bookable_again(): void
     {
         $this->actingAs($this->marc)->post('/admin/closures', ['court_id' => $this->court(3)->id, 'from' => '2026-10-23T09:00', 'to' => '2026-10-23T23:00', 'reason' => 'Entretien']);
-        $this->actingAs($this->marc)->delete('/admin/closures/'.CourtClosure::first()->id)->assertSessionHasNoErrors();
+        $this->actingAs($this->marc)->delete('/admin/closures/' . CourtClosure::first()->id)->assertSessionHasNoErrors();
         $this->assertSame('pending_payment', app(BookingService::class)->hold($this->lucas, $this->court(3), Clock::slotStart('2026-10-23', '19:30'))->status);
     }
 }

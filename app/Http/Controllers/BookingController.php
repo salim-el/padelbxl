@@ -31,7 +31,9 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class BookingController extends Controller
 {
-    public function __construct(private BookingService $bookings) {}
+    public function __construct(private BookingService $bookings)
+    {
+    }
 
     public function index(Request $request): Response
     {
@@ -92,8 +94,8 @@ class BookingController extends Controller
             // shortcut: 4 articles au plus, la taille d'une partie de padel (aussi en base) ; le catalogue livré n'a que du padel.
             // À passer à maxPlayers() le jour où un article sans sport est proposé au foot.
             'items' => ['nullable', 'array'], 'items.*' => ['integer', 'min:0', 'max:4'],
-            'guests' => ['nullable', 'array', 'max:'.$others], 'guests.*' => ['nullable', 'email:rfc', 'max:255', 'distinct:ignore_case'],
-            'open_spots' => ['nullable', 'integer', 'min:0', 'max:'.$others],
+            'guests' => ['nullable', 'array', 'max:' . $others], 'guests.*' => ['nullable', 'email:rfc', 'max:255', 'distinct:ignore_case'],
+            'open_spots' => ['nullable', 'integer', 'min:0', 'max:' . $others],
             // F11 : niveau demandé dans l'appel, obligatoire dès qu'une place est ouverte au club.
             'level_min' => ['required_unless:open_spots,0,null', 'nullable', 'integer', 'between:1,7'],
             'level_max' => ['required_unless:open_spots,0,null', 'nullable', 'integer', 'between:1,7', 'gte:level_min'],
@@ -208,7 +210,7 @@ class BookingController extends Controller
         $booking->load('court', 'organizer');
         $pass = $player->accessPass;
         $qr = $pass && $pass->revoked_at === null && in_array($booking->status, ['confirmed', 'used'], true)
-            ? (new QRCode)->render(BookingService::passToken($player))
+            ? (new QRCode())->render(BookingService::passToken($player))
             : null;
 
         return Inertia::render('bookings/share', [
@@ -222,7 +224,7 @@ class BookingController extends Controller
             'payable' => $player->status === 'invited' && $booking->status === 'confirmed' && $booking->starts_at->isFuture(),
             'declinable' => $player->status === 'invited' && $booking->status === 'confirmed' && now()->lte($booking->starts_at->subHours(BookingService::FREE_CANCELLATION_HOURS)),
             'qr' => $qr,
-            'qr_window' => $pass ? Clock::local($pass->valid_from)->format('H:i').' – '.Clock::local($pass->valid_until)->format('H:i') : null,
+            'qr_window' => $pass ? Clock::local($pass->valid_from)->format('H:i') . ' – ' . Clock::local($pass->valid_until)->format('H:i') : null,
             'invoices' => $booking->invoices()->whereIn('payment_id', Payment::where('booking_player_id', $player->id)->where('payer_id', $request->user()->id)->select('id'))->with('creditNotes')->get()
                 ->map(fn ($i) => ['number' => $i->number, 'total_cents' => $i->total_cents, 'vat_cents' => $i->vat_cents, 'credit_notes' => $i->creditNotes->pluck('number')->all(),
                     'ubl' => $i->customer_vat !== null && UblInvoice::sellerIsConfigured()])->all(),
@@ -269,8 +271,15 @@ class BookingController extends Controller
         abort_unless(BookingService::coverable($booking, $player), 404);
         try {
             if ($stripe->enabled()) {
-                return Inertia::location($checkout->start($booking, $request->user(), 'cover', $player->share_cents, $this->label($booking),
-                    route('bookings.show', $booking), ['player' => $player->id])->url);
+                return Inertia::location($checkout->start(
+                    $booking,
+                    $request->user(),
+                    'cover',
+                    $player->share_cents,
+                    $this->label($booking),
+                    route('bookings.show', $booking),
+                    ['player' => $player->id]
+                )->url);
             }
             $this->bookings->coverShare($booking, $player);
         } catch (BookingException $e) {
@@ -289,14 +298,14 @@ class BookingController extends Controller
         $player = $booking->players->firstWhere('is_organizer', true);
         $pass = $player?->accessPass;
         $qr = $pass && $pass->revoked_at === null && in_array($booking->status, ['confirmed', 'used'], true)
-            ? (new QRCode)->render(BookingService::passToken($player))
+            ? (new QRCode())->render(BookingService::passToken($player))
             : null;
         $padel = $booking->court->sport === 'padel';
 
         return Inertia::render('bookings/show', [
             'booking' => $this->present($booking),
             'qr' => $qr,
-            'qr_window' => $pass ? Clock::local($pass->valid_from)->format('H:i').' – '.Clock::local($pass->valid_until)->format('H:i') : null,
+            'qr_window' => $pass ? Clock::local($pass->valid_from)->format('H:i') . ' – ' . Clock::local($pass->valid_until)->format('H:i') : null,
             // F14 : une réservation se déplace jusqu'à 24 h avant le match, partagée ou non.
             'movable' => $booking->status === 'confirmed' && $booking->walk_in_name === null
                 && now()->lte($booking->starts_at->subHours(BookingService::FREE_CANCELLATION_HOURS)),
@@ -325,9 +334,9 @@ class BookingController extends Controller
         abort_unless(Payment::whereKey($invoice->payment_id)->where('payer_id', $request->user()->id)->exists(), 404);
         abort_unless(UblInvoice::sellerIsConfigured(), 503, 'Les coordonnées du club (CLUB_* dans .env) ne sont pas complètes.');
 
-        return response((new UblInvoice)->toXml($invoice, $booking->public_id), 200, [
+        return response((new UblInvoice())->toXml($invoice, $booking->public_id), 200, [
             'Content-Type' => 'application/xml; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="'.$invoice->number.'.xml"',
+            'Content-Disposition' => 'attachment; filename="' . $invoice->number . '.xml"',
         ]);
     }
 
@@ -336,7 +345,7 @@ class BookingController extends Controller
     {
         $this->ensurePayerOrStaff($request, $invoice);
 
-        return $this->pdfResponse((new InvoicePdf)->render($invoice), $invoice->number);
+        return $this->pdfResponse((new InvoicePdf())->render($invoice), $invoice->number);
     }
 
     /** Note de crédit PDF. Une facture en porte une par remboursement : l'adresse nomme celle qui est demandée. */
@@ -344,7 +353,7 @@ class BookingController extends Controller
     {
         $this->ensurePayerOrStaff($request, $invoice);
 
-        return $this->pdfResponse((new InvoicePdf)->render($invoice, $creditNote), $creditNote->number);
+        return $this->pdfResponse((new InvoicePdf())->render($invoice, $creditNote), $creditNote->number);
     }
 
     // Une facture ne regarde que celui qui l'a payée (organisateur ou partenaire) et le personnel du club.
@@ -359,7 +368,7 @@ class BookingController extends Controller
     {
         return response($pdf, 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="'.$number.'.pdf"',
+            'Content-Disposition' => 'attachment; filename="' . $number . '.pdf"',
         ]);
     }
 
@@ -406,9 +415,15 @@ class BookingController extends Controller
             // F9 : un supplément que l'avoir ne couvre pas se paie sur la page de Stripe ; le déplacement se fait au retour.
             $card = $stripe->enabled() ? $this->bookings->moveAmount($booking, $request->user(), $court, $start) : 0;
             if ($card > 0) {
-                return Inertia::location($checkout->start($booking, $request->user(), 'move', $card,
-                    'Supplément de déplacement : '.$court->name.' – '.Clock::local($start)->format('d/m/Y H:i'),
-                    route('bookings.show', $booking), ['court' => $court->id, 'starts_at' => $start->toIso8601String()])->url);
+                return Inertia::location($checkout->start(
+                    $booking,
+                    $request->user(),
+                    'move',
+                    $card,
+                    'Supplément de déplacement : ' . $court->name . ' – ' . Clock::local($start)->format('d/m/Y H:i'),
+                    route('bookings.show', $booking),
+                    ['court' => $court->id, 'starts_at' => $start->toIso8601String()]
+                )->url);
             }
             $booking = $this->bookings->move($booking, $request->user(), $court, $start, received: $stripe->enabled() ? 0 : null);
         } catch (BookingException $e) {
@@ -429,12 +444,12 @@ class BookingController extends Controller
     /** Libellé de la ligne payée chez Stripe : terrain et heure de Bruxelles. */
     private function label(Booking $booking): string
     {
-        return $booking->court->name.' – '.Clock::local($booking->starts_at)->format('d/m/Y H:i');
+        return $booking->court->name . ' – ' . Clock::local($booking->starts_at)->format('d/m/Y H:i');
     }
 
     private function euros(int $cents): string
     {
-        return number_format($cents / 100, 2, ',', ' ').' €';
+        return number_format($cents / 100, 2, ',', ' ') . ' €';
     }
 
     // La réservation d'un autre joueur répond 404 : un 403 confirmerait qu'elle existe.
@@ -462,7 +477,7 @@ class BookingController extends Controller
             'id' => $b->public_id,
             'court' => $b->court->name,
             'date' => $start->locale(app()->getLocale())->isoFormat(__('dddd D MMMM YYYY')),
-            'time' => $start->format('H:i').' – '.Clock::local($b->ends_at)->format('H:i'),
+            'time' => $start->format('H:i') . ' – ' . Clock::local($b->ends_at)->format('H:i'),
             'status' => $b->status,
             'price_cents' => $b->price_cents,
             'vat_rate' => (float) $b->vat_rate,

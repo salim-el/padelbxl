@@ -5,8 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 // Réservation au comptoir : le client n'a pas de compte, le gérant qui l'encode reste l'organisateur technique.
-return new class extends Migration
-{
+return new class () extends Migration {
     public function up(): void
     {
         Schema::table('bookings', function (Blueprint $table) {

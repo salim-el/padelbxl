@@ -210,8 +210,16 @@ class StripePaymentTest extends TestCase
         $service = app(BookingService::class);
         $booking = $service->confirmPayment($this->booking, $this->lucas, [], 'card', ['ines.laurent@example.test'], 0, 'pi_test_2', 'pm_card_chargeDeclined');
         // Seconde partie, garantie par une carte qui passe : la part refusée, lue en premier, n'arrête pas la boucle.
-        $other = $service->confirmPayment($service->hold($this->lucas, Court::where('name', 'Terrain 2')->firstOrFail(), Clock::slotStart('2026-10-23', '19:30')),
-            $this->lucas, [], 'card', ['marc.dumont@example.test'], 0, 'pi_test_3', 'pm_card_visa');
+        $other = $service->confirmPayment(
+            $service->hold($this->lucas, Court::where('name', 'Terrain 2')->firstOrFail(), Clock::slotStart('2026-10-23', '19:30')),
+            $this->lucas,
+            [],
+            'card',
+            ['marc.dumont@example.test'],
+            0,
+            'pi_test_3',
+            'pm_card_visa'
+        );
 
         $this->travelTo(CarbonImmutable::parse('2026-10-23 08:00', Clock::ZONE));
 

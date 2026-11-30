@@ -10,7 +10,9 @@ use Symfony\Component\HttpFoundation\Response;
 /** F7 : un joueur accepte la version en vigueur des conditions et de la vie privée avant de réserver. */
 class EnsureLegalConsents
 {
-    public function __construct(private LegalConsents $consents) {}
+    public function __construct(private LegalConsents $consents)
+    {
+    }
 
     public function handle(Request $request, Closure $next): Response
     {

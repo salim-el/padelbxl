@@ -16,7 +16,7 @@ class SecurityHeadersTest extends TestCase
 
         $this->assertMatchesRegularExpression("/script-src 'self' 'nonce-([A-Za-z0-9]+)'/", $csp);
         preg_match("/'nonce-([A-Za-z0-9]+)'/", $csp, $nonce);
-        $response->assertSee('nonce="'.$nonce[1].'"', false);
+        $response->assertSee('nonce="' . $nonce[1] . '"', false);
 
         $this->assertStringContainsString("object-src 'none'", $csp);
         $this->assertStringContainsString("frame-ancestors 'none'", $csp);

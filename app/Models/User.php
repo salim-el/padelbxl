@@ -19,7 +19,10 @@ use PragmaRX\Google2FA\Google2FA;
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
+    use HasApiTokens;
+    use HasFactory;
+    use Notifiable;
+    use SoftDeletes;
 
     // Désinscription en soft delete : la colonne prévue par le schéma (T08) marque le compte désactivé.
     public const DELETED_AT = 'deactivated_at';
@@ -99,7 +102,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             [$local, $domain] = [str_replace('.', '', $local), 'gmail.com'];
         }
 
-        return $local.'@'.$domain;
+        return $local . '@' . $domain;
     }
 
     // Un mutateur et non un événement : anonymize() enregistre sans événements (saveQuietly).
@@ -119,7 +122,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         if (! $this->hasTwoFactor()) {
             return false;
         }
-        $counter = (new Google2FA)->verifyKeyNewer($this->two_factor_secret, $code, $this->two_factor_last_counter ?? 0);
+        $counter = (new Google2FA())->verifyKeyNewer($this->two_factor_secret, $code, $this->two_factor_last_counter ?? 0);
         if ($counter === false) {
             return false;
         }

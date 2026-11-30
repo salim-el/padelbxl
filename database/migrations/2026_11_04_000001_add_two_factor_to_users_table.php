@@ -5,8 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 // Double authentification du personnel (T16) : secret TOTP chiffré par la clé de l'application.
-return new class extends Migration
-{
+return new class () extends Migration {
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {

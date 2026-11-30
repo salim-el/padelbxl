@@ -36,7 +36,7 @@ class TwoFactorChallengeController extends Controller
         }
         // Compté par compte et non par adresse IP : changer de réseau ne donne pas de nouveaux essais.
         // L'essai est compté avant la vérification : des requêtes envoyées en même temps ne passent pas entre les mailles.
-        $key = 'two-factor|'.$user->id;
+        $key = 'two-factor|' . $user->id;
         if (RateLimiter::hit($key, 15 * 60) > self::MAX_ATTEMPTS) {
             $request->session()->forget(['login.id', 'login.remember', 'login.at']);
 

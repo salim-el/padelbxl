@@ -22,7 +22,7 @@ class ReactivateAccount extends Notification
         // Lien signé : sans la clé du serveur, personne ne peut fabriquer le lien d'un autre compte.
         $url = URL::temporarySignedRoute('account.reactivate', now()->addMinutes(self::MINUTES), ['user' => $notifiable->getKey()]);
 
-        return (new MailMessage)
+        return (new MailMessage())
             ->subject(__('Réactiver votre compte ArenaBxl'))
             ->line(__('Vous avez demandé à réactiver votre compte ArenaBxl.'))
             ->action(__('Réactiver mon compte'), $url)

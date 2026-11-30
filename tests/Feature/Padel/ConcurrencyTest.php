@@ -41,7 +41,7 @@ class ConcurrencyTest extends TestCase
         $this->court1 = Court::where('name', 'Terrain 1')->firstOrFail();
         $this->court2 = Court::where('name', 'Terrain 2')->firstOrFail();
 
-        config(['database.connections.other_session' => config('database.connections.'.config('database.default'))]);
+        config(['database.connections.other_session' => config('database.connections.' . config('database.default'))]);
         $this->other = DB::connection('other_session');
         $this->other->beginTransaction();
         // Au-delà, l'attente compte comme un blocage : l'erreur 55P03 remplace une attente sans fin.

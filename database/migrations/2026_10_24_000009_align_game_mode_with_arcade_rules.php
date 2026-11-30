@@ -3,8 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-return new class extends Migration
-{
+return new class () extends Migration {
     // Les trois scénarios (chasse aux zones, duel, jeu libre) laissent la place à un seul mode Arcade :
     // règles du padel, zones Or, Rouge et Bleue en miroir.
     public function up(): void

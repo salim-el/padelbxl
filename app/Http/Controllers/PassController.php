@@ -24,8 +24,8 @@ class PassController extends Controller
             'court' => $player->booking->court->name,
             'date' => $start->format('d/m/Y'),
             'time' => $start->format('H:i'),
-            'window' => $pass ? Clock::local($pass->valid_from)->format('H:i').' – '.Clock::local($pass->valid_until)->format('H:i') : null,
-            'qr' => $valid ? (new QRCode)->render(BookingService::passToken($player)) : null,
+            'window' => $pass ? Clock::local($pass->valid_from)->format('H:i') . ' – ' . Clock::local($pass->valid_until)->format('H:i') : null,
+            'qr' => $valid ? (new QRCode())->render(BookingService::passToken($player)) : null,
             'used' => $pass?->used_at !== null,
         ]);
     }

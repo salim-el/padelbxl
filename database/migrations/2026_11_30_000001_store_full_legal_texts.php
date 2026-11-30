@@ -4,8 +4,7 @@ use App\Models\LegalDocument;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-return new class extends Migration
-{
+return new class () extends Migration {
     // T09 : legal_documents.content garde le texte complet de chaque version. Une base déjà en service (Render) n'avait
     // qu'une phrase de renvoi vers la page : elle reçoit ici le texte, tiré de resources/legal.
     public function up(): void
@@ -18,5 +17,7 @@ return new class extends Migration
     }
 
     // Le texte complet reste : la phrase de renvoi ne disait rien de plus.
-    public function down(): void {}
+    public function down(): void
+    {
+    }
 };

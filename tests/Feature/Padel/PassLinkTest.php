@@ -45,7 +45,7 @@ class PassLinkTest extends TestCase
     private function linkSentTo(string $email): string
     {
         $link = null;
-        Notification::assertSentTo(new AnonymousNotifiable, AccessPassLink::class, function ($n, $channels, $notifiable) use (&$link, $email) {
+        Notification::assertSentTo(new AnonymousNotifiable(), AccessPassLink::class, function ($n, $channels, $notifiable) use (&$link, $email) {
             if (($notifiable->routes['mail'] ?? null) !== $email) {
                 return false;
             }

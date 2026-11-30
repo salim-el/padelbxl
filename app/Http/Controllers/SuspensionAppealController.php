@@ -17,7 +17,9 @@ use Inertia\Response;
  */
 class SuspensionAppealController extends Controller
 {
-    public function __construct(private AccountStatusService $accounts) {}
+    public function __construct(private AccountStatusService $accounts)
+    {
+    }
 
     public function create(Request $request, AccountStatusHistory $suspension): Response
     {

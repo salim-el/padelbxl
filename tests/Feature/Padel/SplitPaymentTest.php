@@ -227,7 +227,7 @@ class SplitPaymentTest extends TestCase
 
         Notification::assertSentTo($this->ines, ShareInvitation::class, function ($n) {
             $mail = $n->toMail($this->ines);
-            $text = $mail->subject.' '.implode(' ', $mail->introLines);
+            $text = $mail->subject . ' ' . implode(' ', $mail->introLines);
 
             return ! str_contains($text, '](') && ! str_contains($text, '**') && str_contains($text, 'Gagnez');
         });

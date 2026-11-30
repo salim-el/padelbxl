@@ -34,7 +34,7 @@ class MatchCallTest extends TestCase
 
     private function player(string $name, ?int $level, array $extra = []): User
     {
-        return User::factory()->create(['name' => $name, 'email' => strtolower(str_replace(' ', '.', $name)).'@example.test', 'level' => $level, ...$extra]);
+        return User::factory()->create(['name' => $name, 'email' => strtolower(str_replace(' ', '.', $name)) . '@example.test', 'level' => $level, ...$extra]);
     }
 
     private function open(array $levels = ['level_min' => 3, 'level_max' => 5]): Booking

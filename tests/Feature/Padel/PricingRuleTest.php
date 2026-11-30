@@ -84,6 +84,6 @@ class PricingRuleTest extends TestCase
         $lucas = User::where('email', 'lucas.martin@example.test')->first();
 
         $this->actingAs($lucas)->post('/admin/pricing-rules', ['name' => 'Gratuit'])->assertForbidden();
-        $this->actingAs($lucas)->post('/admin/pricing-rules/'.PricingRule::first()->id.'/close', ['valid_until' => '2026-12-01'])->assertForbidden();
+        $this->actingAs($lucas)->post('/admin/pricing-rules/' . PricingRule::first()->id . '/close', ['valid_until' => '2026-12-01'])->assertForbidden();
     }
 }

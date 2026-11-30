@@ -13,7 +13,7 @@ class ChargeUnpaidShares extends Command
 
     public function handle(BookingService $bookings): int
     {
-        $this->info($bookings->chargeUnpaidShares().' part(s) réglée(s) par l’organisateur.');
+        $this->info($bookings->chargeUnpaidShares() . ' part(s) réglée(s) par l’organisateur.');
 
         return self::SUCCESS;
     }

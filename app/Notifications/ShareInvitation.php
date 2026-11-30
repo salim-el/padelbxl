@@ -30,7 +30,7 @@ class ShareInvitation extends Notification
     {
         $start = Clock::local($this->booking->starts_at)->locale($this->locale ?? app()->getLocale());
 
-        return (new MailMessage)
+        return (new MailMessage())
             ->subject($this->booking->court->sport === 'padel'
                 ? __(':name vous invite à une partie de padel', ['name' => $this->organizer])
                 : __(':name vous invite à un match de foot à 5', ['name' => $this->organizer]))
@@ -40,7 +40,7 @@ class ShareInvitation extends Notification
                 'date' => $start->isoFormat(__('dddd D MMMM YYYY')),
                 'time' => $start->format('H:i'),
             ]))
-            ->line(__('Votre part : :amount.', ['amount' => number_format($this->shareCents / 100, 2, ',', ' ').' €']))
+            ->line(__('Votre part : :amount.', ['amount' => number_format($this->shareCents / 100, 2, ',', ' ') . ' €']))
             ->action(__('Payer ma part'), route('bookings.share', $this->booking))
             ->line(__('Sans paiement 24 h avant le match, l’organisateur règle votre part.'));
     }

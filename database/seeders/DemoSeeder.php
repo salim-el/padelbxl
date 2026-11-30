@@ -40,7 +40,9 @@ class DemoSeeder extends Seeder
 
     private CarbonImmutable $today;
 
-    public function __construct(private BookingService $bookings, private AccessService $access) {}
+    public function __construct(private BookingService $bookings, private AccessService $access)
+    {
+    }
 
     public function run(): void
     {
@@ -83,7 +85,7 @@ class DemoSeeder extends Seeder
             }
             foreach ([['Sarah Janssens', 'sarah'], ['Mehdi El Amrani', 'mehdi'], ['Lotte Wouters', 'lotte'], ['Antoine Dubois', 'antoine'],
                 ['Nina Vermeulen', 'nina'], ['Julie Lambert', 'julie'], ['Pieter Claes', 'pieter']] as [$name, $key]) {
-                $user = User::create(['name' => $name, 'email' => strtolower(str_replace(' ', '.', $name)).'@example.test', 'password' => Hash::make(DatabaseSeeder::DEMO_PASSWORD)]);
+                $user = User::create(['name' => $name, 'email' => strtolower(str_replace(' ', '.', $name)) . '@example.test', 'password' => Hash::make(DatabaseSeeder::DEMO_PASSWORD)]);
                 $user->forceFill(['email_verified_at' => now(), 'locale' => $key === 'lotte' || $key === 'pieter' ? 'nl' : 'fr'])->save();
                 // Inscrits il y a quatre semaines, ils ont aussi accepté les versions publiées depuis.
                 DatabaseSeeder::acceptLegalDocuments($user);
@@ -234,8 +236,15 @@ class DemoSeeder extends Seeder
         $this->book('fa', 'pieter', 'Foot 2', -10, '12:00', [-12, '09:15']);
         $this->enter('fa', 'pieter', -10, '11:52');
         // Heures pleines à dix, 9 € chacun : à 24 h, la garantie de l'organisateur paie les quatre parts restées impayées.
-        $this->book('fb', 'mehdi', 'Foot 1', -8, '20:00', [-11, '19:30'],
-            guests: ['lucas', 'antoine', 'nina', 'sarah', 'pieter', 'lotte', 'karim.haddad@example.test', 'samir.ouali@example.test', 'tom.verhaegen@example.test']);
+        $this->book(
+            'fb',
+            'mehdi',
+            'Foot 1',
+            -8,
+            '20:00',
+            [-11, '19:30'],
+            guests: ['lucas', 'antoine', 'nina', 'sarah', 'pieter', 'lotte', 'karim.haddad@example.test', 'samir.ouali@example.test', 'tom.verhaegen@example.test']
+        );
         $this->payShare('fb', 'lucas', -11, '20:15');
         $this->payShare('fb', 'antoine', -10, '13:05');
         $this->payShare('fb', 'nina', -10, '18:40');
@@ -246,8 +255,15 @@ class DemoSeeder extends Seeder
             $this->enter('fb', $who, -8, $time);
         }
         // À venir, à dix : quatre parts payées, les cinq autres invitations attendent encore.
-        $this->book('fw', 'antoine', 'Foot 3', 4, '20:00', [-2, '18:30'],
-            guests: ['lucas', 'mehdi', 'pieter', 'nina', 'sarah', 'ines', 'lotte', 'karim.haddad@example.test', 'elise.dupont@example.test']);
+        $this->book(
+            'fw',
+            'antoine',
+            'Foot 3',
+            4,
+            '20:00',
+            [-2, '18:30'],
+            guests: ['lucas', 'mehdi', 'pieter', 'nina', 'sarah', 'ines', 'lotte', 'karim.haddad@example.test', 'elise.dupont@example.test']
+        );
         $this->payShare('fw', 'lucas', -2, '20:40');
         $this->payShare('fw', 'pieter', -1, '08:45');
         $this->payShare('fw', 'mehdi', -1, '12:10');

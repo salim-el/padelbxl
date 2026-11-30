@@ -25,7 +25,7 @@ class OpenDataController extends Controller
 
         $items = collect($day['courts'])->map(fn (array $court, int $i) => [
             '@type' => 'FacilityUse',
-            '@id' => $request->url().'#terrain-'.$court['id'],
+            '@id' => $request->url() . '#terrain-' . $court['id'],
             'name' => $court['name'],
             'activity' => [['@type' => 'Concept', '@id' => self::PADEL, 'prefLabel' => 'Padel Tennis', 'inScheme' => 'https://openactive.io/activity-list']],
             'provider' => ['@type' => 'Organization', 'name' => self::CLUB],

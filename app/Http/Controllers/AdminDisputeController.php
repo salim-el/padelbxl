@@ -17,7 +17,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /** F27 : le gérant consulte les demandes, les examine et décide, avec une motivation. */
 class AdminDisputeController extends Controller
 {
-    public function __construct(private DisputeService $disputes) {}
+    public function __construct(private DisputeService $disputes)
+    {
+    }
 
     public function index(Request $request): Response
     {
@@ -57,8 +59,13 @@ class AdminDisputeController extends Controller
             'amount' => ['exclude_unless:decision,accepted_partial', 'required', 'numeric', 'min:0.01'],
         ]);
         try {
-            $this->disputes->decide($dispute, $request->user(), $data['decision'], $data['decision_note'],
-                isset($data['amount']) ? (int) round($data['amount'] * 100) : null);
+            $this->disputes->decide(
+                $dispute,
+                $request->user(),
+                $data['decision'],
+                $data['decision_note'],
+                isset($data['amount']) ? (int) round($data['amount'] * 100) : null
+            );
         } catch (BookingException $e) {
             return back()->withErrors(['decision' => $e->getMessage()]);
         }
@@ -72,7 +79,7 @@ class AdminDisputeController extends Controller
         abort_unless($request->user()->can('manage-club'), 403);
         abort_if($dispute->attachment_path === null, 404);
 
-        return Storage::disk('local')->download($dispute->attachment_path, 'piece-'.$dispute->id.'.'.pathinfo($dispute->attachment_path, PATHINFO_EXTENSION));
+        return Storage::disk('local')->download($dispute->attachment_path, 'piece-' . $dispute->id . '.' . pathinfo($dispute->attachment_path, PATHINFO_EXTENSION));
     }
 
     private function present(Dispute $d): array

@@ -97,13 +97,19 @@ composer install
 npm install
 cp .env.example .env
 php artisan key:generate
+createdb -U postgres padelbxl_app
 php artisan migrate --seed
 npm run build
 php artisan serve
 ```
 
 Régler `DB_DATABASE`, `DB_USERNAME` et `DB_PASSWORD` dans `.env` avant la migration.
-L'application répond sur http://localhost:8000.
+L'application répond sur http://localhost:8000. Si ce port est pris, `php artisan serve --port=8001` en ouvre un autre.
+
+Les tâches planifiées tournent dans un second terminal, avec `php artisan schedule:work`. Ce sont la garantie à 24 h,
+la libération des créneaux non payés, la fin des suspensions, l'anonymisation, la purge des passages à la borne
+et celle du journal.
+Pour développer, `composer run dev` lance ensemble le serveur, la file d'attente, les journaux et Vite.
 
 Pour la démonstration, une seconde commande remplit toutes les tables avec un historique réaliste.
 Elle couvre trois semaines passées et deux semaines à venir : parties payées, partagées et ouvertes, liste d'attente,
@@ -172,3 +178,9 @@ php artisan test
 ## Branches et feuille de route
 
 Les conventions de branches et de commits, l'historique des versions et la suite sont dans [ROADMAP.md](ROADMAP.md).
+
+## Licence
+
+Le code d'ArenaBxl appartient à son auteur. Une vente à un club dira par écrit ce qui est cédé et ce qui est seulement
+concédé en licence. Le projet part du starter kit React de Laravel, publié sous licence MIT. Laravel, Inertia, React
+et les autres composants gardent leur propre licence, dont la mention reste dans leurs paquets.

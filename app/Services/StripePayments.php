@@ -43,7 +43,7 @@ class StripePayments
             'line_items' => [['quantity' => 1, 'price_data' => [
                 'currency' => config('services.stripe.currency'), 'unit_amount' => $amountCents, 'product_data' => ['name' => $label],
             ]]],
-            'success_url' => route('bookings.paid', $booking).'?session_id={CHECKOUT_SESSION_ID}',
+            'success_url' => route('bookings.paid', $booking) . '?session_id={CHECKOUT_SESSION_ID}',
             'cancel_url' => $cancelUrl ?? route('bookings.checkout', $booking),
             'client_reference_id' => $booking->public_id,
             // Numéro interne du compte, jamais son e-mail : la notification signée retrouve ainsi le payeur.
@@ -66,7 +66,7 @@ class StripePayments
             'mode' => 'setup',
             'payment_method_types' => ['card'],
             'customer' => $this->customer($user),
-            'success_url' => route('bookings.paid', $booking).'?session_id={CHECKOUT_SESSION_ID}',
+            'success_url' => route('bookings.paid', $booking) . '?session_id={CHECKOUT_SESSION_ID}',
             'cancel_url' => $cancelUrl,
             'client_reference_id' => $booking->public_id,
             'metadata' => ['booking' => $booking->public_id, 'purpose' => 'guarantee', 'user' => (string) $user->id],
@@ -94,7 +94,8 @@ class StripePayments
     public function refund(string $paymentIntent, int $amountCents, string $idempotencyKey): Refund
     {
         return $this->call(fn () => $this->client()->refunds->create(
-            ['payment_intent' => $paymentIntent, 'amount' => $amountCents], ['idempotency_key' => $idempotencyKey],
+            ['payment_intent' => $paymentIntent, 'amount' => $amountCents],
+            ['idempotency_key' => $idempotencyKey],
         ), __('Le remboursement n’a pas abouti. Réessayez dans un instant.'));
     }
 
@@ -111,7 +112,7 @@ class StripePayments
     private function customer(User $user): string
     {
         if ($user->stripe_customer_id === null) {
-            $customer = $this->call(fn () => $this->client()->customers->create(['email' => $user->email, 'name' => $user->name], ['idempotency_key' => 'customer-'.$user->id]));
+            $customer = $this->call(fn () => $this->client()->customers->create(['email' => $user->email, 'name' => $user->name], ['idempotency_key' => 'customer-' . $user->id]));
             $user->forceFill(['stripe_customer_id' => $customer->id])->save();
         }
 
