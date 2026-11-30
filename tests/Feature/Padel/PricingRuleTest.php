@@ -68,7 +68,8 @@ class PricingRuleTest extends TestCase
 
     public function test_a_closed_rule_no_longer_prices_slots_after_its_last_day(): void
     {
-        $offPeak = PricingRule::where('name', 'Heures creuses')->first();
+        // Le foot a aussi ses « Heures creuses » : sans le sport, la base rendait l'une ou l'autre.
+        $offPeak = PricingRule::where('name', 'Heures creuses')->where('sport', 'padel')->firstOrFail();
 
         $this->actingAs($this->marc)->post("/admin/pricing-rules/{$offPeak->id}/close", ['valid_until' => '2026-11-15'])->assertSessionHasErrors('valid_until');
         $this->actingAs($this->marc)->post("/admin/pricing-rules/{$offPeak->id}/close", ['valid_until' => '2026-11-30'])->assertSessionHasNoErrors();
