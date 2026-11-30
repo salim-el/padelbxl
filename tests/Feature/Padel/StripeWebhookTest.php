@@ -138,4 +138,21 @@ class StripeWebhookTest extends TestCase
         // Une notification pour un remboursement inconnu ne change rien.
         $this->notify('refund.updated', ['id' => 're_inconnu', 'object' => 'refund', 'status' => 'succeeded'])->assertOk();
     }
+
+    public function test_an_old_refund_notification_arriving_late_does_not_undo_the_last_one(): void
+    {
+        $payment = $this->paid();
+        app(StripePayments::class)->shouldReceive('refund')->once()->andReturn(StripeRefund::constructFrom(['id' => 're_test_9', 'status' => 'pending']));
+        app(BookingService::class)->cancel($this->booking->fresh(), $this->lucas);
+
+        // « Réussi » arrive avant l'ancien « en attente » : le remboursement reste réussi.
+        $this->notify('refund.updated', ['id' => 're_test_9', 'object' => 'refund', 'status' => 'succeeded'])->assertOk();
+        $this->notify('refund.updated', ['id' => 're_test_9', 'object' => 'refund', 'status' => 'pending'])->assertOk();
+        $this->assertSame(['succeeded', 'refunded'], [Refund::sole()->status, $payment->fresh()->status]);
+
+        // Plus tard, la banque le refuse. Un « réussi » rejoué ensuite ne le fait pas revivre.
+        $this->notify('refund.failed', ['id' => 're_test_9', 'object' => 'refund', 'status' => 'failed'])->assertOk();
+        $this->notify('refund.updated', ['id' => 're_test_9', 'object' => 'refund', 'status' => 'succeeded'])->assertOk();
+        $this->assertSame(['failed', 'succeeded'], [Refund::sole()->status, $payment->fresh()->status]);
+    }
 }

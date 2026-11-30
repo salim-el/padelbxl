@@ -707,7 +707,13 @@ class BookingService
             if ($refund === null) {
                 return;
             }
-            $refund->update(['status' => self::refundStatus($stripeStatus)]);
+            // Stripe ne garantit pas l'ordre des notifications. Un remboursement réussi ne repasse pas en attente,
+            // et un échec reste un échec.
+            $status = self::refundStatus($stripeStatus);
+            if ($refund->status === 'failed' || ($refund->status === 'succeeded' && $status === 'pending')) {
+                return;
+            }
+            $refund->update(['status' => $status]);
             $payment = Payment::whereKey($refund->payment_id)->lockForUpdate()->firstOrFail();
             if (in_array($payment->status, ['succeeded', 'partially_refunded', 'refunded'], true)) {
                 self::settleStatus($payment);
