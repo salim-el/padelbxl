@@ -140,6 +140,7 @@ class StoreCreditTest extends TestCase
         $dispute = app(DisputeService::class)->open($this->lucas, $booking, 'Hospitalisation la veille du match, certificat joint.', null);
         $marc = User::where('email', 'marc.dumont@example.test')->firstOrFail();
 
+        $this->actingAs($marc)->get("/admin/disputes/{$dispute->id}");
         $this->actingAs($marc)->post("/admin/disputes/{$dispute->id}/decision", ['decision' => 'accepted_credit', 'decision_note' => 'Certificat valable, avoir accordé.'])
             ->assertSessionHasNoErrors();
 

@@ -111,6 +111,7 @@ class DisputeTest extends TestCase
     public function test_a_partial_refund_splits_vat_like_the_invoice_and_cannot_exceed_what_was_paid(): void
     {
         $dispute = $this->open();
+        $this->actingAs($this->marc)->get("/admin/disputes/{$dispute->id}");
         $decide = fn (array $d) => $this->actingAs($this->marc)->post("/admin/disputes/{$dispute->id}/decision", $d + ['decision_note' => 'Geste commercial, moitié du prix.']);
 
         $decide(['decision' => 'accepted_partial', 'amount' => '48.00'])->assertSessionHasErrors('decision');
@@ -129,6 +130,7 @@ class DisputeTest extends TestCase
     public function test_a_rejection_needs_a_motivation_and_refunds_nothing(): void
     {
         $dispute = $this->open();
+        $this->actingAs($this->marc)->get("/admin/disputes/{$dispute->id}");
         $url = "/admin/disputes/{$dispute->id}/decision";
 
         $this->actingAs($this->marc)->post($url, ['decision' => 'rejected', 'decision_note' => ''])->assertSessionHasErrors('decision_note');
@@ -169,7 +171,17 @@ class DisputeTest extends TestCase
         $this->assertSame('received', $dispute->fresh()->status);
 
         $claire = User::where('email', 'claire.vermeulen@example.test')->first();
+        $this->actingAs($claire)->get("/admin/disputes/{$dispute->id}");
         $this->actingAs($claire)->post($url, ['decision' => 'rejected', 'decision_note' => 'Aucun justificatif d’un imprévu grave.'])->assertSessionHasNoErrors();
         $this->assertSame('rejected', $dispute->fresh()->status);
+    }
+
+    public function test_a_request_must_be_opened_before_a_decision(): void
+    {
+        $dispute = $this->open();
+
+        $this->actingAs($this->marc)->post("/admin/disputes/{$dispute->id}/decision", ['decision' => 'rejected', 'decision_note' => 'Aucun justificatif d’un imprévu grave.'])
+            ->assertSessionHasErrors(['decision' => __('Ouvrez d’abord la demande.')]);
+        $this->assertSame('received', $dispute->fresh()->status);
     }
 }

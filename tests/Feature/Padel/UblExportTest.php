@@ -114,7 +114,8 @@ class UblExportTest extends TestCase
     {
         $booking = $this->paidBooking($this->lucas);
         $number = Invoice::where('booking_id', $booking->id)->sole()->number;
-        $other = User::where('role', 'player')->where('id', '!=', $this->lucas->id)->firstOrFail();
+        // Un joueur précis : sans ordre, la base pouvait rendre un compte que le site redirige avant la facture.
+        $other = User::where('email', 'ines.laurent@example.test')->firstOrFail();
 
         $this->actingAs($other)->get("/bookings/{$booking->public_id}/invoices/{$number}/ubl")->assertNotFound();
     }
