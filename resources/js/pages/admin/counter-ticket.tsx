@@ -45,7 +45,7 @@ export default function CounterTicket({ booking, qr, qr_window }: { booking: Tic
                 <div className="print:hidden">
                     <PageHeader eyebrow={t('Comptoir')} title={t('Ticket du client')}>
                         <Button onClick={() => window.print()} variant="outline" className="bg-transparent text-[#F7F6F1]">
-                            <Printer className="size-4" aria-hidden /> {t('Imprimer')}
+                            <Printer className="size-5" aria-hidden /> {t('Imprimer')}
                         </Button>
                     </PageHeader>
                 </div>
@@ -55,8 +55,8 @@ export default function CounterTicket({ booking, qr, qr_window }: { booking: Tic
                     aria-label={t('Ticket')}
                     className="bg-card mx-auto w-full max-w-sm rounded-2xl border p-5 text-center print:border-0 print:shadow-none"
                 >
-                    <p className="font-mono text-xs tracking-widest uppercase">ArenaBxl</p>
-                    <h2 className="mt-1 text-xl font-extrabold">{booking.name}</h2>
+                    <p className="font-mono text-xs font-bold tracking-widest uppercase">ArenaBxl</p>
+                    <h2 className="mt-1 text-[22px] font-bold">{booking.name}</h2>
                     <p className="mt-2">
                         {booking.court} · {booking.date} · {booking.time}
                     </p>
@@ -95,7 +95,7 @@ export default function CounterTicket({ booking, qr, qr_window }: { booking: Tic
                             </a>
                         ))}
                     {booking.cancellable && (
-                        <Button variant="outline" className="border-[#CC3342]/40 text-[#9E2833] hover:bg-[#FCE6E8]" onClick={cancel}>
+                        <Button variant="destructive" onClick={cancel}>
                             {t('Annuler la réservation')}
                         </Button>
                     )}

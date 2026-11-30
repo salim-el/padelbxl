@@ -56,7 +56,7 @@ export default function TwoFactor({ enabled, qr, secret }: { enabled: boolean; q
                                 )}
                                 <span className="mt-2 block">
                                     {t('Pas d’appareil photo ? Saisissez cette clé à la main :')}{' '}
-                                    <code className="bg-muted rounded px-1.5 py-0.5 font-mono break-all select-all">{secret}</code>
+                                    <code className="bg-muted rounded px-1.5 py-0.5 font-sans break-all select-all">{secret}</code>
                                 </span>
                             </li>
                             <li>{t('Entrez le code affiché par l’application pour confirmer.')}</li>
@@ -86,7 +86,7 @@ export default function TwoFactor({ enabled, qr, secret }: { enabled: boolean; q
                                 maxLength={6}
                                 value={data.code}
                                 onChange={(e) => setData('code', e.target.value)}
-                                className="w-40 font-mono tracking-widest"
+                                className="w-40 tracking-widest"
                             />
                             <InputError message={errors.code} />
                         </div>

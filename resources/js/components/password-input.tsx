@@ -21,7 +21,7 @@ const PasswordInput = React.forwardRef<HTMLInputElement, Omit<React.ComponentPro
                 title={label}
                 className="text-muted-foreground hover:text-foreground absolute inset-y-0 right-0 flex items-center px-3 transition-colors"
             >
-                {visible ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+                {visible ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
             </button>
         </div>
     );

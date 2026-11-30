@@ -5,7 +5,7 @@ import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
 import { SPORT_LABELS, euros } from '@/lib/money';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { CalendarCheck, Gauge, TrendingUp, Wallet } from 'lucide-react';
+import { CalendarCheck, Gauge, ShieldAlert, TrendingUp, Wallet } from 'lucide-react';
 import { useState } from 'react';
 
 type Stats = { bookings_today: number; occupancy: number; revenue_today_cents: number; revenue_month_cents: number };
@@ -26,7 +26,7 @@ const ROLES: Record<string, string> = { player: 'Joueur', manager: 'Gérant', ad
 const ACCOUNT: Record<string, [string, string]> = {
     active: ['Actif', 'bg-[#EEF4D6] text-[#4E6600]'],
     suspended: ['Suspendu', 'bg-[#FCE6E8] text-[#9E2833]'],
-    revoked: ['Révoqué', 'bg-[#0E1B2C] text-[#F7F6F1]'],
+    revoked: ['Révoqué', 'bg-[#FCE6E8] text-[#9E2833]'],
     pending: ['En attente', 'bg-[#E6ECF2] text-[#17304A]'],
 };
 // F30 et F18 : motifs des signalements, traduits à l'affichage.
@@ -45,7 +45,7 @@ const SPORT_PILL: Record<string, string> = { padel: 'bg-[#EEF4D6] text-[#4E6600]
 function Stat({ label, value, icon: Icon }: { label: string; value: string; icon: typeof Gauge }) {
     return (
         <div className="bg-card flex items-center gap-4 rounded-2xl border p-5 shadow-sm">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#0E1B2C] text-[#C8E64A]">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#0E1B2C] text-[#F7F6F1]">
                 <Icon className="size-6" aria-hidden />
             </span>
             <div>
@@ -245,7 +245,7 @@ function PriceRow({ rule }: { rule: Rule }) {
                 {!rule.valid_until && (
                     <Button
                         type="button"
-                        variant="ghost"
+                        variant="outline"
                         size="sm"
                         onClick={() => {
                             const until = prompt(t('Dernier jour de ce tarif (AAAA-MM-JJ) :'), new Date().toISOString().slice(0, 10));
@@ -358,7 +358,8 @@ export default function Dashboard({
 
                 {flags.length > 0 && (
                     <section aria-labelledby="signalements" className="flex flex-col gap-2 rounded-2xl border border-[#CC3342]/30 p-4">
-                        <h2 id="signalements" className="text-lg font-semibold">
+                        <h2 id="signalements" className="flex items-center gap-2 text-[22px] font-bold">
+                            <ShieldAlert className="size-5" aria-hidden />
                             {t('Signalements à examiner')}
                         </h2>
                         <p className="text-sm text-[#5F6B78]">
@@ -368,7 +369,7 @@ export default function Dashboard({
 
                             {(disputes.length > 0 || appeals.length > 0) && (
                                 <section aria-labelledby="decisions" className="flex flex-col gap-2 rounded-2xl border p-4">
-                                    <h2 id="decisions" className="text-lg font-semibold">
+                                    <h2 id="decisions" className="text-[22px] font-bold">
                                         {t('En attente de décision')}
                                     </h2>
                                     <ul className="flex flex-col gap-2">
@@ -410,7 +411,7 @@ export default function Dashboard({
                                             {t(FLAG_LABELS[f.type] ?? f.type)} · {f.user.name} ({f.user.email})
                                         </p>
                                         {f.details && <p className="text-[#5F6B78]">{f.details}</p>}
-                                        <p className="text-xs text-[#6B7480]">{f.created_at}</p>
+                                        <p className="text-xs text-[#5F6B78]">{f.created_at}</p>
                                     </div>
                                     <div className="flex gap-3">
                                         <button
@@ -440,14 +441,14 @@ export default function Dashboard({
 
                 <section className="flex flex-col gap-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="text-lg font-semibold">{t('Réservations du jour')}</h2>
+                        <h2 className="text-[22px] font-bold">{t('Réservations du jour')}</h2>
                         <label className="flex items-center gap-2 text-sm">
                             {t('Jour affiché')}
                             <input
                                 type="date"
                                 value={day}
                                 onChange={(e) => showDay(e.target.value)}
-                                className="bg-background rounded-md border px-2 py-1"
+                                className="bg-card rounded-md border px-2 py-1"
                             />
                         </label>
                     </div>
@@ -483,12 +484,7 @@ export default function Dashboard({
                                             </td>
                                             <td className="p-2 text-right">
                                                 {b.cancellable && (
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        className="border-[#CC3342]/40 text-[#9E2833] hover:bg-[#FCE6E8]"
-                                                        onClick={() => cancelBooking(b)}
-                                                    >
+                                                    <Button variant="destructive" size="sm" onClick={() => cancelBooking(b)}>
                                                         {t('Annuler et rembourser')}
                                                     </Button>
                                                 )}
@@ -503,7 +499,7 @@ export default function Dashboard({
 
                 <section className="flex flex-col gap-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="text-lg font-semibold">
+                        <h2 className="text-[22px] font-bold">
                             {t('Comptes')} <span className="text-muted-foreground text-sm font-normal">({users.total})</span>
                         </h2>
                         <form onSubmit={find} role="search" className="flex gap-2">
@@ -554,7 +550,7 @@ export default function Dashboard({
                                             <td className="p-2">{u.email}</td>
                                             <td className="p-2">
                                                 <span
-                                                    className={`${pill} ${u.verified ? 'bg-[#EEF4D6] text-[#4E6600]' : 'bg-[#ECEAE3] text-[#6B7480]'}`}
+                                                    className={`${pill} ${u.verified ? 'bg-[#EEF4D6] text-[#4E6600]' : 'bg-[#ECEAE3] text-[#5F6B78]'}`}
                                                 >
                                                     {u.verified ? t('Confirmé') : t('Non confirmé')}
                                                 </span>
@@ -581,20 +577,15 @@ export default function Dashboard({
                                                     </Button>
                                                 )}
                                                 {u.role === 'player' && u.status === 'active' && (
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        className="border-[#CC3342]/40 text-[#9E2833] hover:bg-[#FCE6E8]"
-                                                        onClick={() => setTarget({ user: u, action: 'suspend' })}
-                                                    >
+                                                    <Button variant="destructive" size="sm" onClick={() => setTarget({ user: u, action: 'suspend' })}>
                                                         {t('Suspendre')}
                                                     </Button>
                                                 )}
                                                 {u.role === 'player' && ['active', 'suspended'].includes(u.status) && (
                                                     <Button
-                                                        variant="ghost"
+                                                        variant="destructive"
                                                         size="sm"
-                                                        className="ml-1 text-[#9E2833]"
+                                                        className="ml-1"
                                                         onClick={() => setTarget({ user: u, action: 'revoke' })}
                                                     >
                                                         {t('Révoquer')}
@@ -610,7 +601,7 @@ export default function Dashboard({
                     {target && (
                         <form
                             onSubmit={confirmDecision}
-                            className={`flex flex-col gap-3 rounded-xl border p-4 text-sm ${target.action === 'credits' ? 'bg-card' : 'border-[#CC3342]/40 bg-[#FFF7F7]'}`}
+                            className={`flex flex-col gap-3 rounded-xl border p-4 text-sm ${target.action === 'credits' ? 'bg-card' : 'border-[#CC3342]/40 bg-[#FCE6E8]'}`}
                         >
                             <p className="font-semibold">
                                 {target.action === 'suspend'
@@ -676,7 +667,7 @@ export default function Dashboard({
                                 <Button
                                     type="submit"
                                     disabled={decision.processing}
-                                    className={target.action === 'credits' ? undefined : 'bg-[#9E2833] text-white hover:bg-[#82202A]'}
+                                    variant={target.action === 'credits' ? 'default' : 'destructive'}
                                 >
                                     {target.action === 'suspend' ? t('Suspendre') : target.action === 'credits' ? t('Offrir') : t('Révoquer')}
                                 </Button>
@@ -708,12 +699,12 @@ export default function Dashboard({
                 </section>
 
                 <section aria-labelledby="disciplines" className="flex flex-col gap-2">
-                    <h2 id="disciplines" className="text-lg font-semibold">
+                    <h2 id="disciplines" className="text-[22px] font-bold">
                         {t('Terrains et tarifs par discipline')}
                     </h2>
                     <div className="grid gap-4 md:grid-cols-2">
                         <div className="bg-card rounded-2xl border p-5">
-                            <h3 className="font-semibold">{t('Terrains')}</h3>
+                            <h3 className="text-[22px] font-bold">{t('Terrains')}</h3>
                             <p className="text-muted-foreground mb-2 text-sm">
                                 {t('Chaque terrain a sa discipline. La discipline fixe la durée du créneau et le nombre de joueurs.')}
                             </p>
@@ -744,7 +735,7 @@ export default function Dashboard({
                         </div>
 
                         <div className="bg-card rounded-2xl border p-5">
-                            <h3 className="font-semibold">{t('Tarifs par discipline')}</h3>
+                            <h3 className="text-[22px] font-bold">{t('Tarifs par discipline')}</h3>
                             <p className="text-muted-foreground mb-2 text-sm">
                                 {t('Prix TTC par créneau. Les réservations déjà payées gardent leur prix.')}
                             </p>
@@ -779,13 +770,13 @@ export default function Dashboard({
 
                 <section className="grid gap-4 md:grid-cols-2">
                     <div className="bg-card rounded-2xl border p-5">
-                        <h2 className="text-lg font-semibold">{t('Horaires')}</h2>
+                        <h2 className="text-[22px] font-bold">{t('Horaires')}</h2>
                         <p className="text-muted-foreground mb-2 text-sm">{t('Les réservations déjà faites gardent leurs heures.')}</p>
                         <Settings settings={settings} />
                     </div>
 
                     <div className="bg-card rounded-2xl border p-5">
-                        <h2 className="text-lg font-semibold">{t('Fermer un terrain')}</h2>
+                        <h2 className="text-[22px] font-bold">{t('Fermer un terrain')}</h2>
                         <form
                             onSubmit={(e) => {
                                 e.preventDefault();
@@ -839,7 +830,7 @@ export default function Dashboard({
                                     {errors.closure ?? t('Vérifiez le terrain, les dates et le motif.')}
                                 </p>
                             )}
-                            <Button type="submit" disabled={closure.processing} className="md:col-span-2">
+                            <Button type="submit" variant="destructive" disabled={closure.processing} className="md:col-span-2">
                                 {t('Fermer ce terrain')}
                             </Button>
                         </form>

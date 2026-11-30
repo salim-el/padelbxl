@@ -48,7 +48,7 @@ function Decision({ appeal }: { appeal: Appeal }) {
                     className="rounded-lg border border-[#DAD7CC] bg-white p-2"
                 />
             </label>
-            <Button type="submit" size="sm" disabled={processing} className="self-start">
+            <Button type="submit" variant="secondary" size="sm" disabled={processing} className="self-start">
                 {t('Enregistrer la décision')}
             </Button>
         </form>

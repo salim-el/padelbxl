@@ -14,8 +14,8 @@ export default function Pass({ court, date, time, window, qr, used }: Props) {
             <Head title={t('Mon QR code')}>
                 <meta name="robots" content="noindex" />
             </Head>
-            <p className="font-mono text-xs tracking-widest text-[#4E6600] uppercase">Arena Padel Club</p>
-            <h1 className="text-2xl font-extrabold">
+            <p className="font-mono text-xs font-bold tracking-widest text-[#4E6600] uppercase">Arena Padel Club</p>
+            <h1 className="text-[34px] font-bold">
                 {court} · {date} · {time}
             </h1>
             {qr ? (
