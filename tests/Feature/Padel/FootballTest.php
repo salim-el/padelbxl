@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 use Mockery\MockInterface;
 use RuntimeException;
+use Stripe\Refund as StripeRefund;
 use Tests\TestCase;
 
 /** Foot à 5 en salle : 4 terrains à côté des 6 de padel, des créneaux d'une heure, 10 joueurs et ses propres tarifs. */
@@ -303,7 +304,7 @@ class FootballTest extends TestCase
                     throw new BookingException('Le remboursement n’a pas abouti. Réessayez dans un instant.');
                 }
 
-                return 're_test_'.$calls;
+                return StripeRefund::constructFrom(['id' => 're_test_'.$calls, 'status' => 'succeeded']);
             });
         });
         $service = app(BookingService::class);

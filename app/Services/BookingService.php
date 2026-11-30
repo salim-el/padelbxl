@@ -648,15 +648,52 @@ class BookingService
                 : null;
             $refund = Refund::create([
                 'payment_id' => $payment->id, 'amount_cents' => $part, 'reason' => $code, 'method' => $method,
-                'status' => 'succeeded', 'credit_note_id' => $creditNote->id, 'stripe_refund_id' => $stripeRefund,
+                'status' => self::refundStatus($stripeRefund?->status), 'credit_note_id' => $creditNote->id, 'stripe_refund_id' => $stripeRefund?->id,
             ]);
             if ($method === 'store_credit') {
                 $this->credits->grant(User::findOrFail($payment->payer_id), $part, $asCredit ? 'dispute' : 'refund', $refund);
             }
         }
-        $payment->update(['status' => $amount === $refundable ? 'refunded' : 'partially_refunded']);
+        self::settleStatus($payment);
 
         return $creditNote;
+    }
+
+    /** Notification de Stripe : un remboursement en attente aboutit ou échoue. Un échec ne compte plus dans le total remboursé. */
+    public function refundUpdated(string $stripeRefundId, string $stripeStatus): void
+    {
+        DB::transaction(function () use ($stripeRefundId, $stripeStatus) {
+            $refund = Refund::where('stripe_refund_id', $stripeRefundId)->lockForUpdate()->first();
+            if ($refund === null) {
+                return;
+            }
+            $refund->update(['status' => self::refundStatus($stripeStatus)]);
+            $payment = Payment::whereKey($refund->payment_id)->lockForUpdate()->firstOrFail();
+            if (in_array($payment->status, ['succeeded', 'partially_refunded', 'refunded'], true)) {
+                self::settleStatus($payment);
+            }
+        });
+    }
+
+    /** F9 : état d'un remboursement selon Stripe. Sans Stripe (avoir, comptoir, paiement simulé), il est fait tout de suite. */
+    public static function refundStatus(?string $stripeStatus): string
+    {
+        return match ($stripeStatus) {
+            null, 'succeeded' => 'succeeded',
+            'failed', 'canceled' => 'failed',
+            default => 'pending',
+        };
+    }
+
+    /** L'état du paiement suit ce qui est rendu ou en cours de l'être ; un remboursement en échec n'y entre pas. */
+    private static function settleStatus(Payment $payment): void
+    {
+        $left = self::refundable($payment);
+        $payment->update(['status' => match (true) {
+            $left === 0 => 'refunded',
+            $left < $payment->amount_cents => 'partially_refunded',
+            default => 'succeeded',
+        }]);
     }
 
     /** Ce qui reste remboursable sur un paiement, une fois retirés les remboursements déjà faits. */
