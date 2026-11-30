@@ -209,7 +209,7 @@ class BookingService
             } catch (QueryException $e) {
                 // 23P01 : la contrainte d'exclusion refuse un chevauchement.
                 if ($e->getCode() === '23P01') {
-                    throw new BookingException(__('Ce créneau vient d’être réservé par quelqu’un d’autre.'));
+                    throw new BookingException(__('Créneau indisponible. Il vient d’être réservé par quelqu’un d’autre.'));
                 }
                 throw $e;
             }
@@ -817,7 +817,7 @@ class BookingService
                 ]));
             } catch (QueryException $e) {
                 if ($e->getCode() === '23P01') {
-                    throw new BookingException(__('Ce créneau vient d’être réservé par quelqu’un d’autre.'));
+                    throw new BookingException(__('Créneau indisponible. Il vient d’être réservé par quelqu’un d’autre.'));
                 }
                 throw $e;
             }
@@ -893,6 +893,10 @@ class BookingService
                 // Les partenaires n'ont rien décidé : ils apprennent l'annulation et ce qui leur est rendu.
                 foreach ($booking->players()->where('is_organizer', false)->whereIn('status', ['invited', 'paid'])->get() as $player) {
                     $this->notifyCancelled($booking, $player, $back[$player->user_id] ?? 0, 'L’organisateur a annulé la partie.');
+                }
+                // F16 : l'organisateur reçoit aussi l'e-mail de son remboursement. Un ticket du comptoir n'a pas de compte.
+                if ($booking->walk_in_name === null) {
+                    $this->notifyCancelled($booking, $booking->players()->where('is_organizer', true)->firstOrFail(), $back[$booking->organizer_id] ?? 0, 'Annulation à votre demande.');
                 }
             }
             if (! $refundable) {

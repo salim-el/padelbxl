@@ -61,7 +61,7 @@ class AdminController extends Controller
                 'id' => $b->public_id,
                 'court' => $b->court->name,
                 'time' => Clock::local($b->starts_at)->format('H:i').' – '.Clock::local($b->ends_at)->format('H:i'),
-                'player' => $b->walk_in_name ? $b->walk_in_name.' (comptoir)' : $b->organizer->name,
+                'player' => $b->walk_in_name ? $b->walk_in_name.' '.__('(comptoir)') : $b->organizer->name,
                 'status' => $b->status,
                 // Le club annule aussi un ticket du comptoir : remboursé en entier, comme une réservation en ligne.
                 'cancellable' => $b->status === 'confirmed' && $b->starts_at->isFuture() && ($b->walk_in_name !== null || $b->organizer_id !== $request->user()->id),
@@ -130,7 +130,7 @@ class AdminController extends Controller
                     'at' => $a->created_at->setTimezone(Clock::ZONE)->format('d/m/Y H:i'),
                     'log' => $a->log_name,
                     'event' => $a->event,
-                    'description' => $a->description,
+                    'description' => __($a->description),
                     'causer' => $a->causer?->name,
                     'subject' => $this->subjectLabel($a),
                     'details' => $this->details($a),
@@ -158,7 +158,7 @@ class AdminController extends Controller
         return match ($a->event) {
             'price-updated' => number_format($p['old_cents'] / 100, 2, ',', ' ').' € → '.number_format($p['new_cents'] / 100, 2, ',', ' ').' €',
             'closure-deleted' => Clock::local(CarbonImmutable::parse($p['from']))->format('d/m/Y H:i').' → '.Clock::local(CarbonImmutable::parse($p['to']))->format('d/m/Y H:i'),
-            'staff-invited', 'staff-role-changed' => isset($p['old']) ? self::ROLE_LABELS[$p['old']].' → '.self::ROLE_LABELS[$p['role']] : self::ROLE_LABELS[$p['role']],
+            'staff-invited', 'staff-role-changed' => isset($p['old']) ? __(self::ROLE_LABELS[$p['old']]).' → '.__(self::ROLE_LABELS[$p['role']]) : __(self::ROLE_LABELS[$p['role']]),
             'booking-cancelled-by-club' => $p['reason'] ?? null,
             default => null,
         };
