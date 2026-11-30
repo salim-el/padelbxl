@@ -2,8 +2,9 @@ import LegalLayout, { clubAddress, type Club } from '@/layouts/legal-layout';
 import { useT } from '@/lib/i18n';
 import { usePage } from '@inertiajs/react';
 
-// À changer à chaque modification du texte : c'est la version que le joueur accepte au paiement (2026.2, avec le foot à 5).
-const VERSION = '26/11/2026';
+// À changer à chaque modification du texte : c'est la version que le joueur accepte au paiement
+// (2026.3 : plus de blocage après des paiements abandonnés, numéro d'entreprise du club).
+const VERSION = '30/11/2026';
 
 // Chaque règle reprend ce que fait le code (BookingService) : si l'un change, l'autre suit.
 export default function Terms({ club }: { club: Club }) {
@@ -24,6 +25,7 @@ export default function Terms({ club }: { club: Club }) {
                         address !== null && t('Adresse : :address.', { address }),
                         !!club.email && t('E-mail : :email.', { email: club.email }),
                         club.vat !== null && t('Numéro de TVA : :vat.', { vat: club.vat }),
+                        club.vat !== null && t('Numéro d’entreprise : :number.', { number: club.vat.slice(2) }),
                         t('Ces conditions valent pour toute réservation faite sur ArenaBxl ou à l’accueil du club.'),
                     ],
                 },
@@ -58,12 +60,6 @@ export default function Terms({ club }: { club: Club }) {
                     lines: [
                         t(
                             'Le créneau choisi est bloqué 10 minutes pendant le paiement. Sans paiement dans ce délai, il est libéré et rien n’est débité.',
-                        ),
-                        t(
-                            'Après trois paiements abandonnés pour un même créneau en 24 heures, ce créneau ne peut plus être bloqué avant que 24 heures soient passées depuis le premier.',
-                        ),
-                        t(
-                            'Après dix paiements abandonnés en 24 heures, tous créneaux confondus, on ne peut plus réserver avant que 24 heures soient passées depuis le premier.',
                         ),
                         t('Le paiement se fait par carte en ligne, ou en espèces et par terminal à l’accueil.'),
                         stripe

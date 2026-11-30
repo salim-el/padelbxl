@@ -85,9 +85,9 @@ class DemoSeederTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $this->seed(DemoSeeder::class);
 
-        // Conditions du foot à 5 en vigueur : un joueur de la démo, inscrit avant elles, réserve sans passer par leur acceptation.
+        // Conditions 2026.3 en vigueur : un joueur de la démo, inscrit avant elles, réserve sans passer par leur acceptation.
         $consents = app(LegalConsents::class);
-        $this->assertSame('2026.2', $consents->current('fr')->firstWhere('type', 'terms')->version);
+        $this->assertSame('2026.3', $consents->current('fr')->firstWhere('type', 'terms')->version);
         $players = User::where('role', 'player')->get();
         $this->assertGreaterThanOrEqual(10, $players->count());
         foreach ($players as $player) {
