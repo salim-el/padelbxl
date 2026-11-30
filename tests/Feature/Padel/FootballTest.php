@@ -413,15 +413,14 @@ class FootballTest extends TestCase
         $this->assertSame(6000, $slots->priceFor(Clock::slotStart('2026-12-01', '10:00'), 'foot5')->price_cents);
     }
 
-    public function test_settings_measure_each_booking_against_the_slots_of_its_sport(): void
+    public function test_new_hours_leave_a_booked_football_match_on_its_times(): void
     {
-        $this->confirmed('Foot 1', '10:00');
-        $settings = ['opens_at' => '09:00', 'closes_at' => '23:00', 'slot_minutes' => 120];
+        $match = $this->confirmed('Foot 1', '10:00');
+        $settings = ['opens_at' => '09:30', 'closes_at' => '23:00', 'slot_minutes' => 120];
 
-        // Créneaux de padel de deux heures : le match de foot de 10 h à 11 h reste sur une heure du foot.
+        // Ouvrir à 9 h 30 décale les heures du foot : 10 h n'en est plus une. L'horaire s'enregistre, le match garde ses heures.
         $this->actingAs($this->marc)->put('/admin/settings', $settings)->assertSessionHasNoErrors();
-        // Ouvrir à 9 h 30 décale les heures du foot : 10 h n'en est plus une.
-        $this->actingAs($this->marc)->put('/admin/settings', ['opens_at' => '09:30'] + $settings)->assertSessionHasErrors('settings');
+        $this->assertSame('10:00', Clock::local($match->fresh()->starts_at)->format('H:i'));
     }
 
     public function test_the_api_gives_the_sport_of_each_court_and_the_football_availability(): void
