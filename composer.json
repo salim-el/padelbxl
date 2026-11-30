@@ -8,7 +8,7 @@
         "padel",
         "reservation"
     ],
-    "license": "MIT",
+    "license": "proprietary",
     "require": {
         "php": "^8.4.27",
         "barryvdh/laravel-dompdf": "^3.1",
