@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\BlockedIdentity;
+use App\Models\FraudFlag;
 use App\Models\User;
 use App\Rules\NotDisposableEmail;
 use App\Rules\UniqueMailbox;
@@ -42,6 +43,12 @@ class RegisteredUserController extends Controller
             'name' => 'required|string|max:255',
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', new UniqueMailbox, new NotDisposableEmail, function (string $attribute, mixed $value, \Closure $fail) {
                 if (BlockedIdentity::blocksEmail((string) $value)) {
+                    // 5.4 : un compte révoqué qui tente de revenir est signalé au gérant.
+                    $revoked = User::where('email_canonical', User::canonicalEmail((string) $value))->where('status', 'revoked')->first();
+                    if ($revoked !== null) {
+                        FraudFlag::firstOrCreate(['user_id' => $revoked->id, 'type' => 'blocked_identity', 'status' => 'open'],
+                            ['details' => 'Nouvelle inscription tentée avec l’adresse de ce compte révoqué.']);
+                    }
                     $fail(__('Cette adresse ne peut pas être utilisée pour créer un compte.'));
                 }
             }],

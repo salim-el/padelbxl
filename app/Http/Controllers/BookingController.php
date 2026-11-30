@@ -350,7 +350,7 @@ class BookingController extends Controller
     // Une facture ne regarde que celui qui l'a payée (organisateur ou partenaire) et le personnel du club.
     private function ensurePayerOrStaff(Request $request, Invoice $invoice): void
     {
-        abort_unless(Payment::whereKey($invoice->payment_id)->where('payer_id', $request->user()->id)->exists() || $request->user()->can('manage-club'), 403);
+        abort_unless(Payment::whereKey($invoice->payment_id)->where('payer_id', $request->user()->id)->exists() || $request->user()->can('manage-club'), 404);
         // Le PDF ne demande que le nom du club : une TVA ou une adresse manquante ne bloque que l'UBL (5.4).
         abort_if(blank(config('invoicing.seller.name')), 503, 'Le nom du club (CLUB_LEGAL_NAME dans .env) manque.');
     }
