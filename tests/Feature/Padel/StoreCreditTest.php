@@ -5,6 +5,7 @@ namespace Tests\Feature\Padel;
 use App\Models\Booking;
 use App\Models\Court;
 use App\Models\CreditNote;
+use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Refund;
 use App\Models\StoreCredit;
@@ -12,6 +13,7 @@ use App\Models\User;
 use App\Services\BookingService;
 use App\Services\Clock;
 use App\Services\DisputeService;
+use App\Services\InvoicePdf;
 use App\Services\StoreCreditService;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
@@ -62,11 +64,12 @@ class StoreCreditTest extends TestCase
         $credit = $this->credit(6000);
         $payment = Payment::where('booking_id', $this->book()->id)->sole();
 
-        $this->assertSame('store_credit', $payment->method);
+        $this->assertSame('card', $payment->method);
         $this->assertNull($payment->provider_reference);
         $this->assertSame(4800, $payment->amount_cents);
         $this->assertSame(1200, $credit->fresh()->remaining_cents);
         $this->assertSame(1200, StoreCreditService::balance($this->lucas));
+        $this->assertStringContainsString('par avoir', app(InvoicePdf::class)->html(Invoice::where('payment_id', $payment->id)->sole()));
     }
 
     public function test_the_card_pays_only_what_the_credit_does_not_cover(): void

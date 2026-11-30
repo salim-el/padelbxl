@@ -51,6 +51,7 @@ class CounterBookingTest extends TestCase
         $this->assertSame('0470 12 34 56', $booking->walk_in_contact);
         $payment = Payment::where('booking_id', $booking->id)->sole();
         $this->assertSame('cash', $payment->method);
+        $this->assertNull($payment->payer_id);
         $this->assertNull($payment->provider_reference);
         $this->assertSame('Sofia Janssens', Invoice::where('booking_id', $booking->id)->sole()->customer_name);
         $this->assertSame('counter-booking-created', Activity::sole()->event);

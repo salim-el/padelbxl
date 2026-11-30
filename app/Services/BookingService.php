@@ -289,7 +289,7 @@ class BookingService
             foreach ($this->reserveItems($booking, array_filter($items)) as $item) {
                 $lines[] = ['label' => $item->product->name, 'quantity' => $item->quantity, 'unit' => $item->unit_price_cents, 'vat' => (float) $item->vat_rate];
             }
-            // Au comptoir, le payeur est le membre du personnel : aucun avoir n'entre en jeu.
+            // Au comptoir, le membre du personnel encaisse : aucun avoir n'entre en jeu.
             $this->charge($booking, $player, $user, $lines, $method, useCredit: $method === 'card', reference: $reference, received: $received);
             $player->update(['status' => 'paid']);
             $booking->update(['hold_expires_at' => null]);
@@ -543,9 +543,6 @@ class BookingService
         if ($received !== null && $amount - $byCredit !== $received) {
             throw new BookingException(__('Le montant payé ne correspond plus à la commande.'));
         }
-        if ($byCredit === $amount) {
-            $method = 'store_credit';
-        }
         // F9 : la carte gardée en garantie est débitée chez Stripe, hors session.
         if ($guarantee && $this->stripe->enabled() && $booking->guarantee_payment_method_id !== null) {
             $reference = $this->stripe->chargeGuarantee($payer, $booking->guarantee_payment_method_id, $amount,
@@ -553,16 +550,17 @@ class BookingService
         }
         // F9 : Stripe actif, une carte n'est jamais débitée « pour de faux ». Sans référence Stripe, seul l'avoir peut
         // payer : sinon la place serait gratuite (part d'invité, partie ouverte, supplément, partie partagée sans carte gardée).
-        if ($method === 'card' && $reference === null && $this->stripe->enabled()) {
+        if ($method === 'card' && $byCredit < $amount && $reference === null && $this->stripe->enabled()) {
             throw new BookingException(__('Ce paiement n’est pas encore possible par carte en ligne. Rien n’a été débité.'));
         }
         $payment = Payment::create([
             'booking_id' => $booking->id,
             'booking_player_id' => $player->id,
-            'payer_id' => $payer->id,
+            // Le client du comptoir n'a pas de compte : son paiement n'a pas de payeur.
+            'payer_id' => $booking->walk_in_name === null ? $payer->id : null,
             'method' => $method,
-            // Espèces et terminal du club n'ont pas de référence chez un prestataire de paiement.
-            'provider_reference' => $reference ?? ($method === 'card' ? 'test_'.Str::uuid() : null),
+            // Espèces, terminal du club et avoir n'ont pas de référence chez un prestataire de paiement.
+            'provider_reference' => $reference ?? ($method === 'card' && $byCredit < $amount ? 'test_'.Str::uuid() : null),
             'amount_cents' => $amount,
             'status' => 'succeeded',
             'paid_at' => now(),
@@ -770,7 +768,7 @@ class BookingService
             foreach ($this->openPayments($booking)->where('payer_id', $user->id)->sortByDesc('id') as $payment) {
                 $part = min($left, self::refundable($payment));
                 if ($part > 0) {
-                    $this->refund($payment, $part, 'Réservation déplacée sur un créneau moins cher.', 'booking_moved');
+                    $this->refund($payment, $part, 'Réservation déplacée sur un créneau moins cher.', 'cancellation_24h');
                     $left -= $part;
                 }
             }
