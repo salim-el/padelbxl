@@ -32,7 +32,7 @@ Pour le joueur :
 - QR code personnel, valable de 15 minutes avant le créneau jusqu'à sa fin.
 - Annulation remboursée jusqu'à 24 h avant, avec note de crédit. Déplacement vers un autre créneau jusqu'à 24 h avant.
 - Demande exceptionnelle pour un imprévu grave, acceptée en remboursement ou en avoir. L'avoir se déduit au paiement suivant.
-- Une adresse e-mail sert à un seul compte. Dix paiements abandonnés en 24 h au plus.
+- Une adresse e-mail sert à un seul compte.
 - Interface en français, en néerlandais et en anglais.
 - Export de ses données, désactivation du compte, réactivation pendant 30 jours, effacement immédiat.
 

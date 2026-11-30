@@ -244,6 +244,7 @@ const nl: Record<string, string> = {
         ':name baat zes padelterreinen en vier minivoetbalvelden uit, allemaal overdekt, in Anderlecht.',
     'Adresse : :address.': 'Adres: :address.',
     'Numéro de TVA : :vat.': 'Btw-nummer: :vat.',
+    'Numéro d’entreprise : :number.': 'Ondernemingsnummer: :number.',
     'Ces conditions valent pour toute réservation faite sur ArenaBxl ou à l’accueil du club.':
         'Deze voorwaarden gelden voor elke reservering via ArenaBxl of aan het onthaal van de club.',
     'Le compte': 'Het account',
@@ -254,10 +255,6 @@ const nl: Record<string, string> = {
     'Un joueur a au plus trois réservations à venir.': 'Je hebt hoogstens drie komende reserveringen.',
     'Au-delà de trois annulations en 30 jours, le compte est signalé au gérant, qui examine la situation. Le signalement seul ne bloque rien.':
         'Na meer dan drie annuleringen in 30 dagen wordt het account gemeld aan de clubbeheerder, die de situatie bekijkt. De melding alleen blokkeert niets.',
-    'Après trois paiements abandonnés pour un même créneau en 24 heures, ce créneau ne peut plus être bloqué avant que 24 heures soient passées depuis le premier.':
-        'Na drie afgebroken betalingen voor hetzelfde tijdslot in 24 uur kan dat tijdslot pas opnieuw worden vastgehouden als er 24 uur voorbij zijn sinds de eerste.',
-    'Après dix paiements abandonnés en 24 heures, tous créneaux confondus, on ne peut plus réserver avant que 24 heures soient passées depuis le premier.':
-        'Na tien afgebroken betalingen in 24 uur, alle tijdsloten samen, kun je pas opnieuw reserveren als er 24 uur voorbij zijn sinds de eerste.',
     'Le club peut suspendre un compte. Un compte suspendu ne peut plus réserver ni payer. Cette décision est toujours prise par une personne du club.':
         'De club kan een account schorsen. Met een geschorst account kun je niet meer reserveren of betalen. Die beslissing neemt altijd een medewerker van de club.',
     'Les créneaux et les prix': 'Tijdsloten en prijzen',

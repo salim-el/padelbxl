@@ -25,6 +25,9 @@ class DatabaseSeeder extends Seeder
     // Date du texte, pour une base neuve. En UTC, sans zone, comme Laravel écrit les dates. Une base en service reçoit la version au déploiement.
     public const TERMS_2026_2_PUBLISHED_AT = '2026-11-26 00:00:00';
 
+    // Conditions 2026.3, sans blocage après des paiements abandonnés. La migration 2026_11_30_000002 les publie sur une base en service.
+    public const TERMS_2026_3_PUBLISHED_AT = '2026-11-30 00:00:00';
+
     public function run(): void
     {
         foreach (range(1, 6) as $i) {
@@ -86,6 +89,8 @@ class DatabaseSeeder extends Seeder
         foreach (['fr', 'nl', 'en'] as $locale) {
             LegalDocument::firstOrCreate(['type' => 'terms', 'version' => '2026.2', 'locale' => $locale],
                 ['content' => LegalDocument::fullText('terms', '2026.2', $locale), 'published_at' => self::TERMS_2026_2_PUBLISHED_AT]);
+            LegalDocument::firstOrCreate(['type' => 'terms', 'version' => '2026.3', 'locale' => $locale],
+                ['content' => LegalDocument::fullText('terms', '2026.3', $locale), 'published_at' => self::TERMS_2026_3_PUBLISHED_AT]);
         }
     }
 }

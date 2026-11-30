@@ -1,0 +1,63 @@
+Algemene voorwaarden
+
+De club
+:name baat zes padelterreinen en vier minivoetbalvelden uit, allemaal overdekt, in Anderlecht.
+Adres: :address.
+E-mail: :email.
+Btw-nummer: :vat.
+Ondernemingsnummer: :number.
+Deze voorwaarden gelden voor elke reservering via ArenaBxl of aan het onthaal van de club.
+
+Het account
+Om te reserveren heb je een actief account en een bevestigd e-mailadres nodig.
+Een e-mailadres dient voor één account. Een variant van hetzelfde adres, met een „+” of, bij Gmail, extra punten, telt als hetzelfde adres.
+Je hebt hoogstens drie komende reserveringen.
+Na meer dan drie annuleringen in 30 dagen wordt het account gemeld aan de clubbeheerder, die de situatie bekijkt. De melding alleen blokkeert niets.
+De club kan een account schorsen. Met een geschorst account kun je niet meer reserveren of betalen. Die beslissing neemt altijd een medewerker van de club.
+
+Tijdsloten en prijzen
+Bij padel duurt een tijdslot 90 minuten. Het eerste begint om 9 uur, het laatste om 21 uur.
+Bij minivoetbal duurt een tijdslot 60 minuten. Het eerste begint om 9 uur, het laatste om 22 uur.
+Je reserveert tot 30 dagen vooraf.
+De prijzen zijn inclusief btw. De btw bedraagt 6 % op de toegang tot het terrein en 21 % op gehuurd of gekocht materiaal.
+Een reservering behoudt de prijs van het moment waarop ze gemaakt werd, ook als het tarief daarna verandert.
+
+Reservering en betaling
+Het gekozen tijdslot wordt 10 minuten vastgehouden tijdens de betaling. Betaal je niet binnen die tijd, dan komt het weer vrij en wordt er niets aangerekend.
+Je betaalt online met je kaart, of aan het onthaal contant of met de betaalterminal.
+[stripe] Online betalen verloopt via Stripe, in testmodus: er wordt geen echte kaart gedebiteerd.
+[simulé] Alfaversie: de betaling is gesimuleerd. Er wordt geen kaart gedebiteerd.
+Elke betaling geeft een pdf-factuur op naam van wie betaalt. Een terugbetaling geeft een pdf-creditnota. Een onderneming krijgt haar factuur ook in het elektronische UBL-formaat.
+
+De prijs delen
+Voor een match over meer dan 24 uur kan de organisator de prijs delen met andere spelers: hoogstens drie bij padel, hoogstens negen bij minivoetbal. Hij nodigt hen uit per e-mail.
+Alleen bij padel kan hij ook plaatsen openstellen voor de leden van de club.
+De prijs wordt in gelijke delen verdeeld. De overblijvende centen betaalt de organisator.
+Elke speler betaalt zijn deel en krijgt een eigen factuur en een eigen QR-code.
+De organisator staat borg: 24 uur voor de match betaalt hij de delen die nog openstaan.
+Een genodigde kan weigeren tot 24 uur voor de match. Bij padel wordt zijn plaats dan aangeboden aan de leden van de club. Bij minivoetbal blijft zijn deel ten laste van de organisator.
+Bij padel gaat een open plaats naar het eerste lid dat zijn deel betaalt. Is het spel volzet, dan kun je je op de wachtlijst zetten. Komt er een plaats vrij, dan krijgt iedereen op de lijst een e-mail en wie eerst betaalt, krijgt de plaats.
+
+Annuleren
+De organisator annuleert in zijn ruimte.
+Tot 24 uur voor het begin wordt elke betaling van het spel volledig terugbetaald. Een creditnota verwijst naar de oorspronkelijke factuur.
+Minder dan 24 uur voor het begin wordt de organisator niet terugbetaald en betaalt hij het hele terrein. Hij betaalt de delen die nog niet betaald zijn. Een deel dat een partner al betaald heeft, krijgt die partner terug en wordt van de kaart van de organisator afgehouden.
+Als de club een reservatie annuleert, wordt elke betaling volledig terugbetaald en krijgen de spelers een e-mail.
+Is het tijdslot begonnen, dan kun je de reservering niet meer annuleren.
+Bij annulering worden de QR-codes van het spel uitgeschakeld.
+Een reservering aan het onthaal volgt dezelfde regels.
+
+Geen herroepingsrecht
+Een terreinreservering is een vrijetijdsdienst op een vaste datum. Het herroepingsrecht van 14 dagen geldt dus niet (Wetboek van economisch recht, artikel VI.53, 12°).
+De terugbetaling tot 24 uur voor de match is een gebaar van de club, geen verplichting.
+
+Toegang tot het terrein
+Elke speler van het spel heeft een eigen QR-code.
+Hij opent alleen dit terrein, van 15 minuten voor het begin tot het einde van het tijdslot. Hij werkt maar één keer.
+Elke doorgang aan de toegangszuil wordt geregistreerd, toegelaten of geweigerd.
+De club kan een terrein niet sluiten op een gereserveerd tijdslot: de sluiting wordt geweigerd zolang de reservering actief is.
+
+Vragen en geschillen
+Met een vraag of klacht kun je terecht aan het onthaal van de club.
+Je kunt de club ook mailen: :email.
+Bij een geschil kun je ook terecht bij de Consumentenombudsdienst.

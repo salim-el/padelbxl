@@ -39,8 +39,8 @@ class LegalConsentTest extends TestCase
         $user = User::where('email', 'emma.lejeune@example.test')->firstOrFail();
         $this->assertSame('1998-03-02', $user->birth_date->toDateString());
         $this->assertEquals(4, $user->level);
-        // Les conditions en vigueur sont la version 2026.2, publiée avec le foot à 5 ; la vie privée reste en 2026.1.
-        $this->assertSame(['privacy:2026.1', 'terms:2026.2'], Consent::where('user_id', $user->id)->with('document')->get()
+        // Les conditions en vigueur sont la version 2026.3 ; la vie privée reste en 2026.1.
+        $this->assertSame(['privacy:2026.1', 'terms:2026.3'], Consent::where('user_id', $user->id)->with('document')->get()
             ->map(fn ($c) => "{$c->document->type}:{$c->document->version}")->sort()->values()->all());
     }
 
@@ -145,5 +145,20 @@ class LegalConsentTest extends TestCase
         LegalDocument::where('type', 'privacy')->update(['content' => 'Texte complet : /confidentialite.']);
         (require database_path('migrations/2026_11_30_000001_store_full_legal_texts.php'))->up();
         $this->assertStringContainsString('Qui traite vos données', $text('privacy', '2026.1', 'fr'));
+    }
+
+    public function test_the_2026_3_terms_drop_the_abandoned_payments_rule_and_reach_a_database_in_service(): void
+    {
+        // Base en service qui n'a pas encore la version 2026.3 : la migration la publie au déploiement, une seule fois.
+        LegalDocument::create(['type' => 'terms', 'version' => '2026.2', 'locale' => 'fr', 'content' => 'Conditions générales, version 2026.2.', 'published_at' => '2026-11-26 00:00:00']);
+        $migration = require database_path('migrations/2026_11_30_000002_publish_terms_version_2026_3.php');
+        $this->travelTo(CarbonImmutable::parse('2026-12-02 09:00', Clock::ZONE));
+        $migration->up();
+        $migration->up();
+        $this->assertSame(['en', 'fr', 'nl'], LegalDocument::where('version', '2026.3')->orderBy('locale')->pluck('locale')->all());
+
+        $fr = LegalDocument::where(['type' => 'terms', 'version' => '2026.3', 'locale' => 'fr'])->firstOrFail()->content;
+        $this->assertStringNotContainsString('paiements abandonnés', $fr);
+        $this->assertStringNotContainsString(':number', $fr);
     }
 }

@@ -32,6 +32,8 @@ class LegalDocument extends Model
                 ? "{$seller['street']}, {$seller['postcode']} {$seller['city']}" : null,
             ':email' => $seller['email'] ?? null,
             ':vat' => $seller['vat'] ?? null,
+            // Numéro d'entreprise : le numéro de TVA sans le préfixe BE, comme dans l'UBL.
+            ':number' => isset($seller['vat']) ? substr($seller['vat'], 2) : null,
         ];
         $stripe = filled(config('services.stripe.secret'));
         $lines = [];
