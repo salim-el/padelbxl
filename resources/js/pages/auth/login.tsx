@@ -85,7 +85,13 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                     </div>
 
                     <div className="flex items-center space-x-3">
-                        <Checkbox id="remember" name="remember" tabIndex={3} />
+                        <Checkbox
+                            id="remember"
+                            name="remember"
+                            checked={data.remember}
+                            onCheckedChange={(v) => setData('remember', v === true)}
+                            tabIndex={3}
+                        />
                         <Label htmlFor="remember">{t('Rester connecté')}</Label>
                     </div>
 

@@ -41,11 +41,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     // Mêmes valeurs par défaut que la base, pour un modèle tout juste créé.
     protected $attributes = ['role' => 'player', 'status' => 'active'];
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var list<string>
-     */
+    /** @var list<string> */
     protected $fillable = [
         'name',
         'email',
@@ -58,11 +54,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'level',
     ];
 
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var list<string>
-     */
+    /** @var list<string> */
     protected $hidden = [
         'password',
         'remember_token',
@@ -71,11 +63,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'stripe_customer_id',
     ];
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
+    /** @return array<string, string> */
     protected function casts(): array
     {
         return [

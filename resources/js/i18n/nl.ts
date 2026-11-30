@@ -524,7 +524,6 @@ const nl: Record<string, string> = {
     'Contenu du QR code (simulation du lecteur)': 'Inhoud van de QR-code (simulatie van de lezer)',
     Contestations: 'Bezwaren',
     'Contestations de suspension': 'Bezwaren tegen een schorsing',
-    'Créneau terminé': 'Tijdslot afgelopen',
     De: 'Van',
     'Demande :id': 'Aanvraag :id',
     'Demande de :name': 'Aanvraag van :name',
@@ -550,7 +549,6 @@ const nl: Record<string, string> = {
     'Enregistrer la décision': 'Beslissing opslaan',
     'Espace gérant': 'Ruimte van de clubbeheerder',
     Espèces: 'Contant',
-    Examiner: 'Bekijken',
     'Facture PDF': 'Factuur (pdf)',
     'Fermer ce terrain': 'Dit terrein sluiten',
     'Fermer un terrain': 'Een terrein sluiten',
@@ -602,6 +600,7 @@ const nl: Record<string, string> = {
     Précédent: 'Vorige',
     'QR code déjà utilisé': 'QR-code al gebruikt',
     'QR code d’accès de :name': 'Toegangs-QR-code van :name',
+    'QR code expiré': 'QR-code verlopen',
     'QR code inconnu': 'Onbekende QR-code',
     'Qui a fait quoi, et quand. Les entrées sont gardées un an, puis effacées automatiquement. Le journal ne peut pas être modifié depuis l’application.':
         'Wie deed wat, en wanneer. De regels worden een jaar bewaard en daarna automatisch gewist. Het logboek kan niet worden gewijzigd vanuit de applicatie.',
@@ -748,6 +747,26 @@ const nl: Record<string, string> = {
         'Elk terrein heeft zijn sport. De sport bepaalt de duur van het tijdslot en het aantal spelers.',
     Joueurs: 'Spelers',
     'Tarifs par discipline': 'Tarieven per sport',
+    'Code de vérification': 'Verificatiecode',
+    'Entrez le code à six chiffres affiché par votre application d’authentification.': 'Voer de zescijferige code in die je authenticatie-app toont.',
+    Code: 'Code',
+    'Obligatoire pour le personnel : en plus du mot de passe, un code à six chiffres change toutes les 30 secondes sur votre téléphone.':
+        'Verplicht voor het personeel: naast het wachtwoord verandert elke 30 seconden een zescijferige code op je telefoon.',
+    'Activée. Le code vous est demandé à chaque connexion.': 'Ingeschakeld. De code wordt bij elke aanmelding gevraagd.',
+    'Installez une application d’authentification sur votre téléphone (Microsoft Authenticator, Google Authenticator, FreeOTP…).':
+        'Installeer een authenticatie-app op je telefoon (Microsoft Authenticator, Google Authenticator, FreeOTP…).',
+    'Scannez ce code avec l’application.': 'Scan deze code met de app.',
+    'Code QR à scanner avec l’application d’authentification': 'QR-code om te scannen met de authenticatie-app',
+    'Pas d’appareil photo ? Saisissez cette clé à la main :': 'Geen camera? Voer deze sleutel met de hand in:',
+    'Entrez le code affiché par l’application pour confirmer.': 'Voer de code in die de app toont om te bevestigen.',
+    'Code actuel, pour désactiver': 'Huidige code, om uit te schakelen',
+    'Code à six chiffres': 'Zescijferige code',
+    Désactiver: 'Uitschakelen',
+    Activer: 'Inschakelen',
+    'Masquer le mot de passe': 'Wachtwoord verbergen',
+    'Afficher le mot de passe': 'Wachtwoord tonen',
+    'Accepter et rembourser tout': 'Aanvaarden en volledig terugbetalen',
+    'Accepter et rembourser une partie': 'Aanvaarden en gedeeltelijk terugbetalen',
 };
 
 export default nl;

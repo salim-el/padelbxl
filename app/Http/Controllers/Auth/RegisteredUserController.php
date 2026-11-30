@@ -23,19 +23,12 @@ use Inertia\Response;
 
 class RegisteredUserController extends Controller
 {
-    /**
-     * Show the registration page.
-     */
     public function create(): Response
     {
         return Inertia::render('auth/register');
     }
 
-    /**
-     * Handle an incoming registration request.
-     *
-     * @throws ValidationException
-     */
+    /** @throws ValidationException */
     public function store(Request $request): RedirectResponse
     {
         $request->merge(['vat_number' => self::normalizeVat($request->input('vat_number'))]);

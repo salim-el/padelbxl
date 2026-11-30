@@ -32,7 +32,7 @@ class TwoFactorChallengeController extends Controller
         $code = $request->validate(['code' => ['required', 'digits:6']])['code'];
         $user = $this->pendingUser($request);
         if ($user === null) {
-            return to_route('login')->withErrors(['email' => 'La vérification a expiré. Reconnectez-vous.']);
+            return to_route('login')->withErrors(['email' => __('La vérification a expiré. Reconnectez-vous.')]);
         }
         // Compté par compte et non par adresse IP : changer de réseau ne donne pas de nouveaux essais.
         // L'essai est compté avant la vérification : des requêtes envoyées en même temps ne passent pas entre les mailles.
@@ -40,10 +40,10 @@ class TwoFactorChallengeController extends Controller
         if (RateLimiter::hit($key, 15 * 60) > self::MAX_ATTEMPTS) {
             $request->session()->forget(['login.id', 'login.remember', 'login.at']);
 
-            return to_route('login')->withErrors(['email' => 'Trop de codes incorrects. Réessayez dans 15 minutes.']);
+            return to_route('login')->withErrors(['email' => __('Trop de codes incorrects. Réessayez dans 15 minutes.')]);
         }
         if (! $user->verifyTwoFactorCode($code)) {
-            return back()->withErrors(['code' => 'Code incorrect.']);
+            return back()->withErrors(['code' => __('Code incorrect.')]);
         }
         RateLimiter::clear($key);
         Auth::login($user, (bool) $request->session()->pull('login.remember'));

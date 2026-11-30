@@ -1,3 +1,4 @@
+import LanguageSwitcher from '@/components/language-switcher';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/lib/i18n';
 import { Head, router, useForm } from '@inertiajs/react';
@@ -9,7 +10,7 @@ const REASONS: Record<string, string> = {
     revoked: 'Réservation annulée',
     wrong_court: 'Mauvais terrain',
     too_early: 'Trop tôt : accès 15 minutes avant le créneau',
-    expired: 'Créneau terminé',
+    expired: 'QR code expiré',
     already_used: 'QR code déjà utilisé',
 };
 
@@ -56,7 +57,8 @@ export default function Kiosk({ courts, result }: { courts: { id: number; name: 
     }, [camera, data.court_id]);
 
     return (
-        <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-[#0E1B2C] p-6 text-[#F7F6F1]">
+        <div className="relative flex min-h-screen flex-col items-center justify-center gap-6 bg-[#0E1B2C] p-6 text-[#F7F6F1]">
+            <LanguageSwitcher className="absolute top-4 right-4" />
             <Head title={t('Borne d’accès')}>
                 <meta name="robots" content="noindex" />
             </Head>
