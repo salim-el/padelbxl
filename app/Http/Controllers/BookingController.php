@@ -38,9 +38,9 @@ class BookingController extends Controller
         $user = $request->user();
         $items = Booking::with('court')->where('organizer_id', $user->id)->whereNull('walk_in_name')->orderByDesc('starts_at')->limit(50)->get();
         // Parties où un autre joueur m'a invité, retrouvées aussi par l'adresse si l'invitation précède mon compte.
+        // Comme ses propres réservations : les cinquante dernières, passées comme à venir.
         $invited = BookingService::invitationsOf(BookingPlayer::with('booking.court', 'booking.organizer'), $user)
-            ->whereHas('booking', fn ($q) => $q->where('starts_at', '>', now()->subDays(30)))
-            ->get()->sortByDesc('booking.starts_at')->values();
+            ->latest('id')->limit(50)->get()->sortByDesc('booking.starts_at')->values();
 
         return Inertia::render('bookings/index', [
             'bookings' => $items->map(fn ($b) => $this->present($b))->all(),
