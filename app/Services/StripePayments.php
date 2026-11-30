@@ -121,7 +121,9 @@ class StripePayments
 
     private function client(): StripeClient
     {
-        return $this->client ??= new StripeClient((string) config('services.stripe.secret'));
+        // Une coupure réseau est réessayée deux fois. Le SDK met alors une clé d'idempotence sur chaque POST :
+        // Stripe reconnaît le nouvel essai et ne crée rien en double.
+        return $this->client ??= new StripeClient(['api_key' => (string) config('services.stripe.secret'), 'max_network_retries' => 2]);
     }
 
     /**
