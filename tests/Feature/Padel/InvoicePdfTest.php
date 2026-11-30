@@ -52,7 +52,7 @@ class InvoicePdfTest extends TestCase
         $this->assertStringStartsWith('%PDF', $response->getContent());
 
         $this->actingAs(User::where('email', 'marc.dumont@example.test')->firstOrFail())->get($this->pdfUrl())->assertOk();
-        $this->actingAs(User::where('email', 'ines.laurent@example.test')->firstOrFail())->get($this->pdfUrl())->assertForbidden();
+        $this->actingAs(User::where('email', 'ines.laurent@example.test')->firstOrFail())->get($this->pdfUrl())->assertNotFound();
     }
 
     public function test_the_invoice_follows_the_language_of_the_player(): void

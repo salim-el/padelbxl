@@ -8,6 +8,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class TokenController extends Controller
@@ -22,11 +24,19 @@ class TokenController extends Controller
             'password' => ['required', 'string'],
             'device_name' => ['required', 'string', 'max:100'],
         ]);
+        // T16 : même compteur que le formulaire web. Cinq échecs bloquent le couple e-mail et IP quinze minutes.
+        $key = Str::transliterate(Str::lower($data['email']).'|'.$request->ip());
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            $seconds = RateLimiter::availableIn($key);
+            throw ValidationException::withMessages(['email' => __('auth.throttle', ['seconds' => $seconds, 'minutes' => ceil($seconds / 60)])]);
+        }
         $user = User::where('email', $data['email'])->first();
         // Même message pour un e-mail inconnu et un mauvais mot de passe : l'API ne révèle pas qui est inscrit.
         if ($user === null || ! Hash::check($data['password'], $user->password)) {
+            RateLimiter::hit($key, 900);
             throw ValidationException::withMessages(['email' => 'Identifiants incorrects.']);
         }
+        RateLimiter::clear($key);
         if ($user->status !== 'active' || $user->email_verified_at === null) {
             return response()->json(['message' => 'Votre compte doit être actif et votre e-mail confirmé.'], 403);
         }
