@@ -314,13 +314,18 @@ export default function Dashboard({
             router.post(`/admin/users/${u.id}/reactivate`, {}, { preserveScroll: true });
     };
     // F28 : suspension et révocation toujours motivées ; le motif part chez le joueur.
-    const [target, setTarget] = useState<{ user: Account; action: 'suspend' | 'revoke' } | null>(null);
-    const decision = useForm({ reason: '', days: '7' });
+    // F15 : un avoir offert par le club garde son motif au journal.
+    const [target, setTarget] = useState<{ user: Account; action: 'suspend' | 'revoke' | 'credits' } | null>(null);
+    const decision = useForm({ reason: '', days: '7', euros: '' });
     const confirmDecision = (e: React.FormEvent) => {
         e.preventDefault();
         if (!target) return;
         decision.transform((d) =>
-            target.action === 'suspend' ? { reason: d.reason, days: d.days === '' ? null : Number(d.days) } : { reason: d.reason },
+            target.action === 'suspend'
+                ? { reason: d.reason, days: d.days === '' ? null : Number(d.days) }
+                : target.action === 'credits'
+                  ? { reason: d.reason, cents: Math.round(Number(d.euros) * 100) }
+                  : { reason: d.reason },
         );
         decision.post(`/admin/users/${target.user.id}/${target.action}`, {
             preserveScroll: true,
@@ -526,6 +531,16 @@ export default function Dashboard({
                                                     <Button
                                                         variant="outline"
                                                         size="sm"
+                                                        className="mr-1"
+                                                        onClick={() => setTarget({ user: u, action: 'credits' })}
+                                                    >
+                                                        {t('Offrir un avoir')}
+                                                    </Button>
+                                                )}
+                                                {u.role === 'player' && u.status === 'active' && (
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
                                                         className="border-[#CC3342]/40 text-[#9E2833] hover:bg-[#FCE6E8]"
                                                         onClick={() => setTarget({ user: u, action: 'suspend' })}
                                                     >
@@ -552,15 +567,17 @@ export default function Dashboard({
                     {target && (
                         <form
                             onSubmit={confirmDecision}
-                            className="flex flex-col gap-3 rounded-xl border border-[#CC3342]/40 bg-[#FFF7F7] p-4 text-sm"
+                            className={`flex flex-col gap-3 rounded-xl border p-4 text-sm ${target.action === 'credits' ? 'bg-card' : 'border-[#CC3342]/40 bg-[#FFF7F7]'}`}
                         >
                             <p className="font-semibold">
                                 {target.action === 'suspend'
                                     ? t('Suspendre le compte de :name', { name: target.user.name })
-                                    : t('Révoquer définitivement le compte de :name', { name: target.user.name })}
+                                    : target.action === 'credits'
+                                      ? t('Offrir un avoir à :name', { name: target.user.name })
+                                      : t('Révoquer définitivement le compte de :name', { name: target.user.name })}
                             </p>
                             <label className="flex flex-col gap-1">
-                                {t('Motif (envoyé au joueur)')}
+                                {target.action === 'credits' ? t('Motif (gardé dans le journal)') : t('Motif (envoyé au joueur)')}
                                 <textarea
                                     required
                                     minLength={10}
@@ -587,14 +604,38 @@ export default function Dashboard({
                                     </select>
                                 </label>
                             )}
+                            {target.action === 'credits' && (
+                                <label className="flex flex-col gap-1">
+                                    {t('Montant en euros')}
+                                    <input
+                                        required
+                                        type="number"
+                                        min={1}
+                                        max={1000}
+                                        step="0.01"
+                                        value={decision.data.euros}
+                                        onChange={(e) => decision.setData('euros', e.target.value)}
+                                        className="h-9 w-56 rounded-md border border-[#DAD7CC] bg-white px-2"
+                                    />
+                                </label>
+                            )}
+                            {decision.errors.cents && (
+                                <p role="alert" className="text-[#9E2833]">
+                                    {decision.errors.cents}
+                                </p>
+                            )}
                             {decision.errors.reason && (
                                 <p role="alert" className="text-[#9E2833]">
                                     {decision.errors.reason}
                                 </p>
                             )}
                             <div className="flex gap-2">
-                                <Button type="submit" disabled={decision.processing} className="bg-[#9E2833] text-white hover:bg-[#82202A]">
-                                    {target.action === 'suspend' ? t('Suspendre') : t('Révoquer')}
+                                <Button
+                                    type="submit"
+                                    disabled={decision.processing}
+                                    className={target.action === 'credits' ? undefined : 'bg-[#9E2833] text-white hover:bg-[#82202A]'}
+                                >
+                                    {target.action === 'suspend' ? t('Suspendre') : target.action === 'credits' ? t('Offrir') : t('Révoquer')}
                                 </Button>
                                 <Button type="button" variant="outline" onClick={() => setTarget(null)}>
                                     {t('Annuler')}

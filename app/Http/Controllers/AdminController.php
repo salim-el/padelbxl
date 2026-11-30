@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\AccountStatusService;
 use App\Services\BookingService;
 use App\Services\Clock;
+use App\Services\StoreCreditService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -212,6 +213,23 @@ class AdminController extends Controller
         $accounts->revoke($user, $request->user(), $data['reason']);
 
         return back()->with('success', __('Le compte de :name est révoqué.', ['name' => $user->name]));
+    }
+
+    /** F15 : geste du club. L'avoir vaut un an comme les autres ; son motif reste dans le journal. */
+    public function grantCredit(Request $request, User $user, StoreCreditService $credits): RedirectResponse
+    {
+        $this->ensurePlayer($request, $user);
+        $data = $request->validate([
+            'cents' => ['required', 'integer', 'min:100', 'max:100000'],
+            'reason' => ['required', 'string', 'min:10', 'max:200'],
+        ]);
+        $credits->grant($user, $data['cents'], 'goodwill');
+        activity('staff')->performedOn($user)->causedBy($request->user())->event('credit-granted')
+            ->withProperties(['cents' => $data['cents'], 'reason' => $data['reason']])->log('Avoir offert');
+
+        return back()->with('success', __('Un avoir de :amount est offert à :name.', [
+            'amount' => number_format($data['cents'] / 100, 2, ',', ' ').' €', 'name' => $user->name,
+        ]));
     }
 
     // Chiffre d'affaires TTC encaissé : factures émises moins notes de crédit sur la période.

@@ -20,6 +20,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
 /** F15 : l'avoir se déduit en priorité au paiement, vaut un an, et ce qu'il a payé revient en avoir. */
@@ -145,5 +146,20 @@ class StoreCreditTest extends TestCase
         $credit = StoreCredit::where('refund_id', $refund->id)->sole();
         $this->assertSame(['dispute', 4800], [$credit->origin, $credit->amount_cents]);
         $this->assertSame(4800, StoreCreditService::balance($this->lucas));
+    }
+
+    public function test_the_manager_grants_a_goodwill_credit_and_its_reason_stays_in_the_log(): void
+    {
+        $marc = User::where('email', 'marc.dumont@example.test')->firstOrFail();
+        $data = ['cents' => 1500, 'reason' => 'Éclairage en panne pendant la partie.'];
+        $this->actingAs($marc)->post("/admin/users/{$this->lucas->id}/credits", $data)->assertSessionHasNoErrors();
+
+        $this->assertSame(1500, StoreCreditService::balance($this->lucas));
+        $this->assertSame('goodwill', StoreCredit::where('user_id', $this->lucas->id)->sole()->origin);
+        $this->assertSame($data['reason'], Activity::where('event', 'credit-granted')->sole()->properties['reason']);
+
+        // Un joueur ne s'offre rien, et un motif trop court est refusé.
+        $this->actingAs($this->lucas)->post("/admin/users/{$this->lucas->id}/credits", $data)->assertForbidden();
+        $this->actingAs($marc)->post("/admin/users/{$this->lucas->id}/credits", ['cents' => 1500, 'reason' => 'Court'])->assertSessionHasErrors('reason');
     }
 }
