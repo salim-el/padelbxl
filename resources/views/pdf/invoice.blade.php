@@ -33,8 +33,10 @@
             <td>
                 <strong>{{ $seller['name'] }}</strong><br>
                 {{ $seller['street'] }}<br>
-                {{ $seller['postcode'] }} {{ $seller['city'] }}<br>
-                {{ __('TVA :vat', ['vat' => $seller['vat']]) }}
+                {{ $seller['postcode'] }} {{ $seller['city'] }}
+                @if (! empty($seller['vat']))
+                    <br>{{ __('TVA :vat', ['vat' => $seller['vat']]) }}
+                @endif
                 @if (! empty($seller['email']))
                     <br>{{ $seller['email'] }}
                 @endif

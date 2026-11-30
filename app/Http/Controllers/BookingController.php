@@ -351,8 +351,8 @@ class BookingController extends Controller
     private function ensurePayerOrStaff(Request $request, Invoice $invoice): void
     {
         abort_unless(Payment::whereKey($invoice->payment_id)->where('payer_id', $request->user()->id)->exists() || $request->user()->can('manage-club'), 403);
-        // Sans les coordonnées du club, le document n'aurait pas les mentions obligatoires du vendeur.
-        abort_unless(UblInvoice::sellerIsConfigured(), 503, 'Les coordonnées du club (CLUB_* dans .env) ne sont pas complètes.');
+        // Le PDF ne demande que le nom du club : une TVA ou une adresse manquante ne bloque que l'UBL (5.4).
+        abort_if(blank(config('invoicing.seller.name')), 503, 'Le nom du club (CLUB_LEGAL_NAME dans .env) manque.');
     }
 
     private function pdfResponse(string $pdf, string $number): HttpResponse
