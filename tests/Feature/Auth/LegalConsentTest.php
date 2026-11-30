@@ -125,4 +125,25 @@ class LegalConsentTest extends TestCase
         // Le personnel n'est pas renvoyé vers la page d'acceptation.
         $this->assertNotSame(url('/legal/accept'), $this->actingAs($manager)->get('/admin')->headers->get('Location'));
     }
+
+    public function test_each_version_keeps_its_complete_text_in_every_language(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $text = fn (string $type, string $version, string $locale) => LegalDocument::where(['type' => $type, 'version' => $version, 'locale' => $locale])->firstOrFail()->content;
+
+        $fr = $text('terms', '2026.2', 'fr');
+        $this->assertStringContainsString('Un joueur a au plus trois réservations à venir.', $fr);
+        // Sans Stripe, le texte décrit le paiement simulé ; les données du club remplacent leurs repères.
+        $this->assertStringContainsString('Version alpha : le paiement est simulé.', $fr);
+        $this->assertStringNotContainsString('[stripe]', $fr);
+        $this->assertStringNotContainsString(':name', $fr);
+        $this->assertNotSame($fr, $text('terms', '2026.2', 'nl'));
+        // La version 2026.1 garde le texte d'alors : padel seul, sans le foot.
+        $this->assertStringContainsString('six terrains de padel couverts', $text('terms', '2026.1', 'fr'));
+
+        // Une base en service ne gardait qu'une phrase de renvoi : la migration y met le texte complet.
+        LegalDocument::where('type', 'privacy')->update(['content' => 'Texte complet : /confidentialite.']);
+        (require database_path('migrations/2026_11_30_000001_store_full_legal_texts.php'))->up();
+        $this->assertStringContainsString('Qui traite vos données', $text('privacy', '2026.1', 'fr'));
+    }
 }

@@ -22,13 +22,6 @@ class DatabaseSeeder extends Seeder
         ['name' => 'Heures pleines', 'sport' => 'foot5', 'start_time' => '17:00', 'end_time' => '23:00', 'price_cents' => 9000, 'vat_rate' => 6, 'valid_from' => '2026-01-01'],
     ];
 
-    /** Conditions générales 2026.2, qui ajoutent le foot à 5. La migration 2026_11_26_000003 les publie sur une base déjà en service. */
-    public const TERMS_2026_2 = [
-        'fr' => 'Conditions générales d’ArenaBxl, version 2026.2. Elles ajoutent le foot à 5. Texte complet : /conditions-generales.',
-        'nl' => 'Algemene voorwaarden van ArenaBxl, versie 2026.2. Ze voegen minivoetbal toe. Volledige tekst: /conditions-generales.',
-        'en' => 'ArenaBxl terms and conditions, version 2026.2. They add 5-a-side football. Full text: /conditions-generales.',
-    ];
-
     // Date du texte, pour une base neuve. En UTC, sans zone, comme Laravel écrit les dates. Une base en service reçoit la version au déploiement.
     public const TERMS_2026_2_PUBLISHED_AT = '2026-11-26 00:00:00';
 
@@ -83,17 +76,16 @@ class DatabaseSeeder extends Seeder
     /** Versions 2026.1 des conditions générales et de la politique de vie privée, puis 2026.2 des conditions. Le texte complet est la page publique. */
     public static function legalDocuments(): void
     {
-        $texts = [
-            'terms' => ['fr' => 'Conditions générales d’ArenaBxl, version 2026.1. Texte complet : /conditions-generales.', 'nl' => 'Algemene voorwaarden van ArenaBxl, versie 2026.1. Volledige tekst: /conditions-generales.', 'en' => 'ArenaBxl terms and conditions, version 2026.1. Full text: /conditions-generales.'],
-            'privacy' => ['fr' => 'Politique de vie privée d’ArenaBxl, version 2026.1. Texte complet : /confidentialite.', 'nl' => 'Privacybeleid van ArenaBxl, versie 2026.1. Volledige tekst: /confidentialite.', 'en' => 'ArenaBxl privacy policy, version 2026.1. Full text: /confidentialite.'],
-        ];
-        foreach ($texts as $type => $byLocale) {
-            foreach ($byLocale as $locale => $content) {
-                LegalDocument::firstOrCreate(['type' => $type, 'version' => '2026.1', 'locale' => $locale], ['content' => $content, 'published_at' => '2026-01-01 00:00:00+01']);
+        // T09 : le texte complet de chaque version, dans chaque langue (resources/legal).
+        foreach (['terms', 'privacy'] as $type) {
+            foreach (['fr', 'nl', 'en'] as $locale) {
+                LegalDocument::firstOrCreate(['type' => $type, 'version' => '2026.1', 'locale' => $locale],
+                    ['content' => LegalDocument::fullText($type, '2026.1', $locale), 'published_at' => '2026-01-01 00:00:00+01']);
             }
         }
-        foreach (self::TERMS_2026_2 as $locale => $content) {
-            LegalDocument::firstOrCreate(['type' => 'terms', 'version' => '2026.2', 'locale' => $locale], ['content' => $content, 'published_at' => self::TERMS_2026_2_PUBLISHED_AT]);
+        foreach (['fr', 'nl', 'en'] as $locale) {
+            LegalDocument::firstOrCreate(['type' => 'terms', 'version' => '2026.2', 'locale' => $locale],
+                ['content' => LegalDocument::fullText('terms', '2026.2', $locale), 'published_at' => self::TERMS_2026_2_PUBLISHED_AT]);
         }
     }
 }
