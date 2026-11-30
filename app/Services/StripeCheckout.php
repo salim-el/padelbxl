@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\BookingException;
 use App\Models\Booking;
+use App\Models\BookingPlayer;
 use App\Models\Court;
 use App\Models\Payment;
 use App\Models\User;
@@ -22,7 +23,7 @@ class StripeCheckout
     /**
      * Ouvre la page de Stripe et met la commande de côté, un jour au plus.
      *
-     * @param  string  $purpose  booking, share, join ou move
+     * @param  string  $purpose  booking, share, join, move ou cover
      * @param  array<string, mixed>  $order
      */
     public function start(Booking $booking, User $user, string $purpose, int $cents, string $label, string $cancelUrl, array $order = []): Session
@@ -79,6 +80,7 @@ class StripeCheckout
                 'booking' => $this->bookings->confirmPayment($booking, $user, $order['items'], 'card', $order['guests'], $order['open'],
                     $intent->id, $order['guarantee'] ?? null, received: $paid),
                 'share' => $this->bookings->payShare($booking, $user, $intent->id, $paid),
+                'cover' => $this->bookings->coverShare($booking, BookingPlayer::findOrFail($order['player']), $intent->id, $paid),
                 'join' => $this->bookings->joinOpenMatch($booking, $user, $intent->id, $paid),
                 'move' => $this->bookings->move($booking, $user, Court::findOrFail($order['court']), CarbonImmutable::parse($order['starts_at']), $intent->id, $paid),
             };

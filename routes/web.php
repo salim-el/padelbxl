@@ -78,6 +78,7 @@ Route::middleware(['auth', 'verified', 'consented'])->group(function () {
     Route::get('bookings/{booking}/share', [BookingController::class, 'share'])->name('bookings.share');
     Route::post('bookings/{booking}/share', [BookingController::class, 'payShare'])->middleware('throttle:10,1')->name('bookings.share.pay');
     Route::post('bookings/{booking}/share/decline', [BookingController::class, 'declineShare'])->middleware('throttle:10,1')->name('bookings.share.decline');
+    Route::post('bookings/{booking}/cover/{player}', [BookingController::class, 'cover'])->scopeBindings()->middleware('throttle:10,1')->name('bookings.cover');
     Route::get('open-matches', [OpenMatchController::class, 'index'])->name('open-matches.index');
     Route::post('open-matches/{booking}/join', [OpenMatchController::class, 'join'])->middleware('throttle:10,1')->name('open-matches.join');
     Route::post('open-matches/{booking}/waitlist', [OpenMatchController::class, 'wait'])->middleware('throttle:10,1')->name('open-matches.wait');

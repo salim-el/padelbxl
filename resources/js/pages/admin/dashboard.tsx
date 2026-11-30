@@ -34,7 +34,7 @@ const FLAG_LABELS: Record<string, string> = {
     shared_card: 'Même carte sur plusieurs comptes',
     repeated_cancellations: 'Annulations répétées',
     blocked_identity: 'Identité bloquée',
-    late_payment: 'Paiement tardif',
+    late_payment: 'Paiement en retard',
 };
 const pill = 'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold';
 // Couleur de la discipline d'un terrain, comme sur la maquette : vert pour le padel, bleu pour le foot à 5.

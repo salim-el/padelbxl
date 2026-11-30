@@ -679,7 +679,8 @@ const nl: Record<string, string> = {
     'Même carte sur plusieurs comptes': 'Dezelfde kaart op meerdere accounts',
     'Annulations répétées': 'Herhaalde annuleringen',
     'Identité bloquée': 'Geblokkeerde identiteit',
-    'Paiement tardif': 'Laattijdige betaling',
+    'Paiement en retard': 'Laattijdige betaling',
+    'Régler cette part': 'Dit aandeel betalen',
     'Signalements à examiner': 'Te onderzoeken meldingen',
     'Le système signale, il ne sanctionne jamais seul. Vérifiez, puis classez le signalement ; une suspension se décide dans la liste des comptes.':
         'Het systeem meldt, het straft nooit zelf. Controleer en sluit de melding af; een schorsing beslist u in de lijst van accounts.',

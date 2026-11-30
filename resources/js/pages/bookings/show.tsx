@@ -1,6 +1,7 @@
 import { BackButton } from '@/components/back-button';
 import InvoiceLinks from '@/components/invoice-links';
 import { StatusBadge } from '@/components/status-badge';
+import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
 import { euros, SHARE_LABELS, ucfirst } from '@/lib/money';
@@ -26,7 +27,17 @@ type Props = {
     date_local: string;
     items: { name: string; quantity: number; total_cents: number }[];
     invoices: { number: string; total_cents: number; vat_cents: number; ubl: boolean; credit_notes: string[] }[];
-    players: { name: string | null; is_organizer: boolean; open: boolean; declined: boolean; taken: boolean; share_cents: number; status: string }[];
+    players: {
+        id: number;
+        name: string | null;
+        is_organizer: boolean;
+        open: boolean;
+        declined: boolean;
+        taken: boolean;
+        share_cents: number;
+        status: string;
+        coverable: boolean;
+    }[];
 };
 
 export default function Show({ booking, qr, qr_window, movable, date_local, items, invoices, players }: Props) {
@@ -152,6 +163,12 @@ export default function Show({ booking, qr, qr_window, movable, date_local, item
                                     <span className="flex shrink-0 items-center gap-2">
                                         <span className="text-[#5F6B78]">{t(SHARE_LABELS[p.status] ?? p.status)}</span>
                                         <strong>{euros(p.share_cents)}</strong>
+                                        {/* F10 : la carte de garantie a été refusée, l'organisateur règle la part lui-même. */}
+                                        {p.coverable && (
+                                            <Button size="sm" variant="outline" onClick={() => router.post(`/bookings/${booking.id}/cover/${p.id}`)}>
+                                                {t('Régler cette part')}
+                                            </Button>
+                                        )}
                                     </span>
                                 </li>
                             ))}

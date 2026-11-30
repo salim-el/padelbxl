@@ -31,7 +31,8 @@ class StripePayments
     /**
      * Page de paiement hébergée par Stripe (3-D Secure compris), par carte ou Bancontact.
      *
-     * @param  string  $purpose  booking (organisateur), share (invité), join (partie ouverte) ou move (supplément d'un déplacement)
+     * @param  string  $purpose  booking (organisateur), share (invité), join (partie ouverte), move (supplément d'un déplacement)
+     *                           ou cover (part que l'organisateur reprend après le refus de sa carte de garantie)
      */
     public function checkout(Booking $booking, User $user, int $amountCents, string $label, string $purpose = 'booking', ?string $cancelUrl = null): Session
     {
