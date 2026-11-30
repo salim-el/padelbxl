@@ -47,7 +47,7 @@ class StripeWebhookTest extends TestCase
         $this->partialMock(StripePayments::class, function (MockInterface $mock) {
             $mock->shouldReceive('enabled')->andReturn(true);
             $mock->shouldReceive('session')->andReturn(Session::constructFrom([
-                'id' => 'cs_test_9', 'object' => 'checkout.session', 'payment_status' => 'paid', 'currency' => 'eur',
+                'id' => 'cs_test_9', 'object' => 'checkout.session', 'mode' => 'payment', 'payment_status' => 'paid', 'currency' => 'eur',
                 'metadata' => ['booking' => $this->booking->public_id, 'purpose' => 'booking', 'user' => (string) $this->lucas->id],
                 'payment_intent' => ['id' => 'pi_test_9', 'object' => 'payment_intent', 'payment_method' => 'pm_card_visa', 'amount_received' => 4800],
             ]));
