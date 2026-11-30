@@ -297,8 +297,8 @@ class BookingController extends Controller
             'booking' => $this->present($booking),
             'qr' => $qr,
             'qr_window' => $pass ? Clock::local($pass->valid_from)->format('H:i').' – '.Clock::local($pass->valid_until)->format('H:i') : null,
-            // F14 : seule une partie jouée seul se déplace, et jusqu'à 24 h avant.
-            'movable' => $booking->status === 'confirmed' && $booking->walk_in_name === null && $booking->players->count() < 2
+            // F14 : une réservation se déplace jusqu'à 24 h avant le match, partagée ou non.
+            'movable' => $booking->status === 'confirmed' && $booking->walk_in_name === null
                 && now()->lte($booking->starts_at->subHours(BookingService::FREE_CANCELLATION_HOURS)),
             'date_local' => Clock::local($booking->starts_at)->toDateString(),
             'items' => $booking->items->map(fn ($i) => ['name' => $i->product->name, 'quantity' => $i->quantity, 'total_cents' => $i->quantity * $i->unit_price_cents])->all(),
@@ -399,7 +399,7 @@ class BookingController extends Controller
     {
         $this->ensureOwner($request, $booking);
         $data = $request->validate(['court_id' => ['required', 'integer', 'exists:courts,id'], 'starts_at' => ['required', 'date']]);
-        $before = $booking->price_cents;
+        $before = $booking->players()->where('is_organizer', true)->value('share_cents');
         $court = Court::findOrFail($data['court_id']);
         $start = CarbonImmutable::parse($data['starts_at'])->utc();
         try {
@@ -414,7 +414,8 @@ class BookingController extends Controller
         } catch (BookingException $e) {
             return back()->withErrors(['booking' => $e->getMessage()]);
         }
-        $diff = $booking->price_cents - $before;
+        // L'organisateur paie ou récupère la différence de sa part ; celles de ses partenaires restent égales (F10).
+        $diff = $booking->players()->where('is_organizer', true)->value('share_cents') - $before;
         $amount = $this->euros(abs($diff));
         $message = match (true) {
             $diff > 0 => __('Réservation déplacée. Le supplément de :amount est payé.', ['amount' => $amount]),
