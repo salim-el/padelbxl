@@ -1,0 +1,62 @@
+Terms and conditions
+
+The club
+:name runs six indoor padel courts in Anderlecht.
+Address: :address.
+E-mail: :email.
+VAT number: :vat.
+These terms apply to every booking made on PadelBxl or at the club reception.
+
+Your account
+To book, you need an active account and a confirmed e-mail address.
+An e-mail address serves one account only. A variant of the same address, with a “+” or, at Gmail, extra dots, counts as the same address.
+A player has at most three upcoming bookings.
+Beyond three cancellations in 30 days, the account is flagged to the manager, who looks into it. The flag alone blocks nothing.
+The club can suspend an account. A suspended account can no longer book or pay. This decision is always taken by a member of the club staff.
+
+Slots and prices
+A slot lasts 90 minutes. The first one starts at 9 am, the last one at 9 pm.
+You can book up to 30 days ahead.
+Prices include VAT. VAT is 6% on court access and 21% on equipment rented or sold.
+A booking keeps the price shown when it was made, even if the rate changes later.
+
+Booking and payment
+The chosen slot is held for 10 minutes during payment. Without payment in that time, it is released and nothing is charged.
+After three abandoned payments for the same slot in 24 hours, that slot cannot be held again until 24 hours have passed since the first one.
+After ten abandoned payments in 24 hours, across all slots, you cannot book again until 24 hours have passed since the first one.
+You pay by card online, or in cash or by card terminal at the reception.
+[stripe] Online payment goes through Stripe, in test mode: no real card is charged.
+[simulé] Alpha version: payment is simulated. No card is charged.
+Each payment gives a PDF invoice in the name of the payer. A refund gives a PDF credit note. A company also receives its invoice in the electronic UBL format.
+
+Sharing the price
+For a match more than 24 hours away, the organiser can share the price with up to three other players. They invite them by e-mail or open spots to club members.
+The price is split into equal shares. The organiser pays any remaining cents.
+Each player pays their share and gets their own invoice and their own QR code.
+The organiser is the guarantor: 24 hours before the match, they pay the shares still unpaid.
+A guest can decline up to 24 hours before the match. Their spot is then offered to club members.
+An open spot goes to the first member who pays their share. When the match is full, a member can join the waiting list. If a spot frees up, everyone on the list gets an e-mail and the first to pay takes the spot.
+
+Cancellation
+The organiser cancels from their account.
+Up to 24 hours before the start, every payment for the match is refunded in full. A credit note refers to the original invoice.
+Less than 24 hours before the start, the organiser is not refunded and pays for the whole court. He pays the shares that are still unpaid. A share already paid by a partner is refunded to that partner and charged to the organiser's card.
+If the club cancels a booking, every payment is refunded in full and the players are told by e-mail.
+Once the slot has started, the booking can no longer be cancelled.
+On cancellation, the QR codes of the match are disabled.
+A booking made at the reception follows the same rules.
+
+No right of withdrawal
+A court booking is a leisure service on a fixed date. The 14-day right of withdrawal therefore does not apply (Belgian Code of Economic Law, article VI.53, 12°).
+The refund up to 24 hours before the match is a goodwill gesture from the club, not an obligation.
+
+Court access
+Each player in the match has their own QR code.
+It opens that court only, from 15 minutes before the start until the end of the slot. It works only once.
+Every scan at the access terminal is logged, whether granted or refused.
+The club cannot close a court on a booked slot: the closure is refused as long as the booking is active.
+
+Questions and disputes
+Questions and complaints go to the club reception.
+You can also e-mail the club: :email.
+In case of a dispute, the player can also contact the Consumer Mediation Service.

@@ -1,6 +1,6 @@
 <?php
 
-use Database\Seeders\DatabaseSeeder;
+use App\Models\LegalDocument;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -14,8 +14,9 @@ return new class extends Migration
             return;
         }
         // En vigueur au déploiement, jamais avant : un joueur inscrit entre-temps a bien accepté la version 2026.1, alors en vigueur.
-        foreach (DatabaseSeeder::TERMS_2026_2 as $locale => $content) {
-            DB::table('legal_documents')->insertOrIgnore(['type' => 'terms', 'version' => '2026.2', 'locale' => $locale, 'content' => $content, 'published_at' => now()]);
+        foreach (['fr', 'nl', 'en'] as $locale) {
+            DB::table('legal_documents')->insertOrIgnore(['type' => 'terms', 'version' => '2026.2', 'locale' => $locale,
+                'content' => LegalDocument::fullText('terms', '2026.2', $locale), 'published_at' => now()]);
         }
     }
 
