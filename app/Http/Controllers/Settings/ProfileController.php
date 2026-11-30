@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use App\Models\AccountStatusHistory;
 use App\Models\Booking;
+use App\Models\User;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -67,6 +68,10 @@ class ProfileController extends Controller
             ->exists();
         if ($upcoming) {
             return back()->withErrors(['password' => __('Annulez d’abord vos réservations à venir.')]);
+        }
+        // Le dernier administrateur reste : sans lui, plus personne ne gère les comptes du personnel.
+        if ($user->isAdmin() && ! User::where('role', 'admin')->whereKeyNot($user->id)->exists()) {
+            return back()->withErrors(['password' => __('Le dernier administrateur ne peut pas supprimer son compte.')]);
         }
 
         Auth::logout();

@@ -59,6 +59,7 @@
     "espèces": "cash",
     "terminal de paiement": "payment terminal",
     "avoir": "store credit",
+    "Le dernier administrateur ne peut pas supprimer son compte.": "The last administrator cannot delete their account.",
     "Désactivé par son titulaire.": "Deactivated by its owner.",
     "Réactivé par son titulaire.": "Reactivated by its owner.",
     "Données anonymisées.": "Data anonymised.",
