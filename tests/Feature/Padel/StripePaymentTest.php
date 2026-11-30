@@ -266,12 +266,14 @@ class StripePaymentTest extends TestCase
         $service = app(BookingService::class);
         $service->confirmPayment($this->booking, $this->lucas, [], 'card', ['ines.laurent@example.test'], 0, 'pi_test_2', 'pm_card_chargeDeclined');
         $this->travelTo(CarbonImmutable::parse('2026-10-23 19:45', Clock::ZONE));
+        // Un joueur est passé à la borne : la réservation est utilisée, la part reste due.
+        $service->markUsed($this->booking->fresh());
 
         $service->chargeUnpaidShares();
         $service->chargeUnpaidShares();
 
         // Le match n'est pas annulé : le gérant reçoit un seul signal « paiement en retard ».
-        $this->assertSame('confirmed', $this->booking->fresh()->status);
+        $this->assertSame('used', $this->booking->fresh()->status);
         $this->assertSame(1, FraudFlag::where('user_id', $this->lucas->id)->where('type', 'late_payment')->count());
     }
 }
