@@ -44,6 +44,8 @@ class DemoSeeder extends Seeder
 
     public function run(): void
     {
+        // La démo simule ses paiements, même avec des clés Stripe dans .env : ses parties n'ont pas de vraie carte.
+        config(['services.stripe.secret' => null]);
         if (Court::count() === 0) {
             $this->call(DatabaseSeeder::class);
         }

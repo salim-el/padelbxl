@@ -38,9 +38,9 @@ class BookingController extends Controller
         $user = $request->user();
         $items = Booking::with('court')->where('organizer_id', $user->id)->whereNull('walk_in_name')->orderByDesc('starts_at')->limit(50)->get();
         // Parties où un autre joueur m'a invité, retrouvées aussi par l'adresse si l'invitation précède mon compte.
+        // Comme ses propres réservations : les cinquante dernières, passées comme à venir.
         $invited = BookingService::invitationsOf(BookingPlayer::with('booking.court', 'booking.organizer'), $user)
-            ->whereHas('booking', fn ($q) => $q->where('starts_at', '>', now()->subDays(30)))
-            ->get()->sortByDesc('booking.starts_at')->values();
+            ->latest('id')->limit(50)->get()->sortByDesc('booking.starts_at')->values();
 
         return Inertia::render('bookings/index', [
             'bookings' => $items->map(fn ($b) => $this->present($b))->all(),
@@ -351,8 +351,8 @@ class BookingController extends Controller
     private function ensurePayerOrStaff(Request $request, Invoice $invoice): void
     {
         abort_unless(Payment::whereKey($invoice->payment_id)->where('payer_id', $request->user()->id)->exists() || $request->user()->can('manage-club'), 403);
-        // Sans les coordonnées du club, le document n'aurait pas les mentions obligatoires du vendeur.
-        abort_unless(UblInvoice::sellerIsConfigured(), 503, 'Les coordonnées du club (CLUB_* dans .env) ne sont pas complètes.');
+        // Le PDF ne demande que le nom du club : une TVA ou une adresse manquante ne bloque que l'UBL (5.4).
+        abort_if(blank(config('invoicing.seller.name')), 503, 'Le nom du club (CLUB_LEGAL_NAME dans .env) manque.');
     }
 
     private function pdfResponse(string $pdf, string $number): HttpResponse

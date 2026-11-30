@@ -106,4 +106,12 @@ class DemoSeederTest extends TestCase
         $this->assertTrue(Hash::check('genere-par-render', $admin));
         $this->assertFalse(Hash::check(DatabaseSeeder::DEMO_PASSWORD, $admin));
     }
+
+    public function test_the_demo_seeds_even_with_stripe_keys_in_the_environment(): void
+    {
+        config(['services.stripe.secret' => 'sk_test_demo']);
+        $this->seed(DemoSeeder::class);
+
+        $this->assertGreaterThan(0, Booking::count());
+    }
 }

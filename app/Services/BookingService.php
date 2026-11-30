@@ -460,7 +460,7 @@ class BookingService
             $spot = $booking->players()->where('is_organizer', false)->whereNull('user_id')->whereNull('guest_email')
                 ->where('status', 'invited')->lockForUpdate()->first()
                 ?? throw new BookingException(__('Cette partie est complète. Inscrivez-vous sur la liste d’attente.'));
-            $spot->update(['user_id' => $user->id]);
+            $spot->forceFill(['user_id' => $user->id, 'joined_at' => now()])->save();
             $this->charge($booking, $spot, $user, [$this->courtLine($booking, $spot)], 'card', useCredit: true, reference: $reference, received: $received);
             $spot->update(['status' => 'paid']);
             WaitlistEntry::where('booking_id', $booking->id)->where('user_id', $user->id)->delete();

@@ -126,6 +126,8 @@ class UblExportTest extends TestCase
         $number = Invoice::where('booking_id', $booking->id)->sole()->number;
 
         $this->actingAs($this->lucas)->get("/bookings/{$booking->public_id}/invoices/{$number}/ubl")->assertStatus(503);
+        // La facture PDF reste disponible.
+        $this->actingAs($this->lucas)->get("/bookings/{$booking->public_id}/invoices/{$number}/pdf")->assertOk();
 
         // L'adresse du club manque à son tour : toujours pas de facture incomplète.
         config(['invoicing.seller.vat' => 'BE0999999999', 'invoicing.seller.street' => null]);
@@ -141,5 +143,15 @@ class UblExportTest extends TestCase
         $xml = $this->ubl($booking);
         $this->assertSame('contact@club.example.test', (string) $xml->xpath('cac:AccountingSupplierParty/cac:Party/cac:Contact/cbc:ElectronicMail')[0]);
         $this->assertSame([], $xml->xpath('cac:AccountingCustomerParty//cbc:ElectronicMail'));
+    }
+
+    public function test_without_any_club_line_neither_the_pdf_nor_the_ubl_is_issued(): void
+    {
+        config(['invoicing.seller' => array_fill_keys(array_keys(config('invoicing.seller')), null)]);
+        $booking = $this->paidBooking($this->lucas);
+        $number = Invoice::where('booking_id', $booking->id)->sole()->number;
+
+        $this->actingAs($this->lucas)->get("/bookings/{$booking->public_id}/invoices/{$number}/pdf")->assertStatus(503);
+        $this->actingAs($this->lucas)->get("/bookings/{$booking->public_id}/invoices/{$number}/ubl")->assertStatus(503);
     }
 }

@@ -171,4 +171,10 @@ class AccountDeletionTest extends TestCase
         $this->assertSame(['invited', null, null], [$share->status, $share->user_id, $share->guest_email]);
         Notification::assertSentTo($lucas, ShareDeclined::class);
     }
+
+    public function test_the_log_purge_needs_no_confirmation_and_the_nightly_tasks_follow_brussels_time(): void
+    {
+        $this->artisan('schedule:list')->expectsOutputToContain('activitylog:clean --force')->assertSuccessful();
+        $this->assertSame('Europe/Brussels', config('app.schedule_timezone'));
+    }
 }
