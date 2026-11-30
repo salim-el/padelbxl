@@ -278,11 +278,11 @@ class BookingService
             $player = $booking->players()->where('is_organizer', true)->firstOrFail();
             if ($guests !== [] || $openSpots > 0) {
                 $this->splitShares($booking, $player, $user, $guests, $openSpots);
-                // F10 : avec Stripe, la garantie se débite sur la carte gardée. L'avoir seul ne répond pas des parts des autres.
+                // F10 : avec Stripe, la garantie se débite sur la carte enregistrée. L'avoir seul ne répond pas des parts des autres.
                 if ($guaranteeMethod === null && $this->stripe->enabled()) {
-                    throw new BookingException(__('Un prix partagé se garantit par une carte. Votre avoir paie déjà toute votre part : réservez sans partager le prix.'));
+                    throw new BookingException(__('Un prix partagé se garantit par une carte enregistrée.'));
                 }
-                // L'organisateur a accepté la garantie avant de payer ; avec Stripe, sa carte est gardée pour la débiter.
+                // L'organisateur a accepté la garantie avant de payer ; avec Stripe, sa carte est enregistrée pour la débiter.
                 $booking->update(['guarantee_accepted_at' => now(), 'guarantee_payment_method_id' => $guaranteeMethod]);
             }
             $lines = [$this->courtLine($booking, $player)];

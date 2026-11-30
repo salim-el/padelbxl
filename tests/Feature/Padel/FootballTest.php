@@ -254,18 +254,20 @@ class FootballTest extends TestCase
 
     public function test_with_stripe_a_shared_football_match_needs_a_guarantee_card(): void
     {
-        // L'avoir de Lucas couvre sa part de 9 € : sans carte gardée, la garantie ne pourrait pas payer les neuf autres parts.
         $this->mock(StripePayments::class, function (MockInterface $mock) {
             $mock->shouldReceive('enabled')->andReturn(true);
-            $mock->shouldNotReceive('checkout');
         });
         app(StoreCreditService::class)->grant($this->lucas, 1000, 'goodwill');
         $foot = $this->hold('Foot 1', '17:00');
         $guests = array_map(fn (int $i) => "joueur$i@example.test", range(1, 9));
 
-        $this->actingAs($this->lucas)->post("/bookings/{$foot->public_id}/pay", ['accept_terms' => '1', 'accept_guarantee' => '1', 'guests' => $guests])
-            ->assertSessionHasErrors(['booking' => __('Un prix partagé se garantit par une carte. Votre avoir paie déjà toute votre part : réservez sans partager le prix.')]);
-
+        // Sans carte enregistrée, la garantie ne pourrait pas payer les neuf autres parts : même l'avoir ne suffit pas.
+        try {
+            app(BookingService::class)->confirmPayment($foot, $this->lucas, [], 'card', $guests, received: 0);
+            $this->fail('Le partage sans carte enregistrée aurait dû être refusé.');
+        } catch (BookingException $e) {
+            $this->assertSame(__('Un prix partagé se garantit par une carte enregistrée.'), $e->getMessage());
+        }
         $this->assertSame('pending_payment', $foot->fresh()->status);
         $this->assertSame(0, Payment::count());
     }

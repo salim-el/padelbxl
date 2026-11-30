@@ -109,13 +109,18 @@ class BookingController extends Controller
             // F9 : avec Stripe, le joueur paie sur la page de Stripe ; la réservation se confirme à son retour (paid())
             // ou à la notification signée, selon ce qui arrive en premier. Ce que l'avoir couvre en entier ne passe pas par Stripe.
             $card = $stripe->enabled() ? $this->bookings->cardAmount($booking, $request->user(), $order['items'], count($guests), $open) : 0;
-            if ($card > 0) {
+            // F10 : pour partager le prix, la carte de garantie s'enregistre d'abord, même quand l'avoir paie toute la part.
+            // Une place ouverte hors padel est refusée par le service : rien ne doit partir chez Stripe.
+            $sharing = $stripe->enabled() && ($guests !== [] || ($open > 0 && $booking->court->sport === 'padel'));
+            if ($card > 0 || $sharing) {
                 if ($booking->status !== 'pending_payment' || $booking->hold_expires_at?->isPast()) {
                     throw new BookingException(__('Les dix minutes sont écoulées. Le créneau a été libéré, rien n’a été débité.'));
                 }
+                $session = $sharing
+                    ? $checkout->startGuarantee($booking, $request->user(), $card, $this->label($booking), route('bookings.checkout', $booking), $order)
+                    : $checkout->start($booking, $request->user(), 'booking', $card, $this->label($booking), route('bookings.checkout', $booking), $order);
 
-                return Inertia::location($checkout->start($booking, $request->user(), 'booking', $card, $this->label($booking),
-                    $guests !== [] || $open > 0, route('bookings.checkout', $booking), $order)->url);
+                return Inertia::location($session->url);
             }
             // Avec Stripe, l'avoir doit encore tout couvrir à la confirmation : received 0 refuse un avoir dépensé entre-temps.
             $this->bookings->confirmPayment($booking, $request->user(), $order['items'], 'card', $guests, $open, received: $stripe->enabled() ? 0 : null);
@@ -143,21 +148,26 @@ class BookingController extends Controller
         $purpose = (string) ($session->metadata['purpose'] ?? 'booking');
         $done = in_array($purpose, ['share', 'join'], true) ? route('bookings.share', $booking) : route('bookings.show', $booking);
         $failed = match ($purpose) {
-            'booking' => route('bookings.checkout', $booking),
+            'booking', 'guarantee' => route('bookings.checkout', $booking),
             'join' => route('open-matches.index'),
             default => $done,
         };
-        if ($session->payment_status !== 'paid') {
+        // Une page d'enregistrement de carte ne débite rien : elle est terminée, pas payée.
+        if ($purpose === 'guarantee' ? $session->status !== 'complete' : $session->payment_status !== 'paid') {
             return redirect($failed)->withErrors(['booking' => __('Le paiement n’a pas abouti. Rien n’a été débité.')]);
         }
         try {
-            $order = $checkout->complete($session);
+            $order = $checkout->complete($session, back: true);
         } catch (BookingException $e) {
-            return redirect($purpose === 'booking' ? $done : $failed)->withErrors(['booking' => $e->getMessage()]);
+            return redirect(in_array($purpose, ['booking', 'guarantee'], true) ? $done : $failed)->withErrors(['booking' => $e->getMessage()]);
         }
         // null : déjà terminé par la notification de Stripe ou par un premier retour.
         if ($order === null) {
             return redirect($done);
+        }
+        // Carte de garantie enregistrée : la part de l'organisateur se paie maintenant, par carte ou Bancontact.
+        if (isset($order['next'])) {
+            return redirect()->away($order['next']);
         }
 
         return redirect($done)->with('success', match ($purpose) {
@@ -226,7 +236,7 @@ class BookingController extends Controller
             // F9 : avec Stripe, l'invité paie sa part sur la page de Stripe, sauf si son avoir la couvre.
             $card = $stripe->enabled() ? $this->bookings->shareAmount($booking, $request->user()) : 0;
             if ($card > 0) {
-                return Inertia::location($checkout->start($booking, $request->user(), 'share', $card, $this->label($booking), false, route('bookings.share', $booking))->url);
+                return Inertia::location($checkout->start($booking, $request->user(), 'share', $card, $this->label($booking), route('bookings.share', $booking))->url);
             }
             $this->bookings->payShare($booking, $request->user(), received: $stripe->enabled() ? 0 : null);
         } catch (BookingException $e) {
@@ -377,7 +387,7 @@ class BookingController extends Controller
             $card = $stripe->enabled() ? $this->bookings->moveAmount($booking, $request->user(), $court, $start) : 0;
             if ($card > 0) {
                 return Inertia::location($checkout->start($booking, $request->user(), 'move', $card,
-                    'Supplément de déplacement : '.$court->name.' – '.Clock::local($start)->format('d/m/Y H:i'), false,
+                    'Supplément de déplacement : '.$court->name.' – '.Clock::local($start)->format('d/m/Y H:i'),
                     route('bookings.show', $booking), ['court' => $court->id, 'starts_at' => $start->toIso8601String()])->url);
             }
             $booking = $this->bookings->move($booking, $request->user(), $court, $start, received: $stripe->enabled() ? 0 : null);
