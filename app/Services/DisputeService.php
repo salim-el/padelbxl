@@ -28,7 +28,7 @@ class DisputeService
 
     public function open(User $user, Booking $booking, string $reason, ?UploadedFile $file): Dispute
     {
-        // Au comptoir, le paiement est au nom du personnel : il pourrait sinon s'accorder un avoir.
+        // Le client du comptoir n'a pas de compte : son paiement n'a pas de payeur à qui rendre un avoir.
         if ($booking->walk_in_name !== null) {
             throw new BookingException(__('Une réservation encodée au comptoir ne fait pas l’objet d’une demande en ligne.'));
         }
