@@ -278,10 +278,9 @@ class BookingService
             $player = $booking->players()->where('is_organizer', true)->firstOrFail();
             if ($guests !== [] || $openSpots > 0) {
                 $this->splitShares($booking, $player, $user, $guests, $openSpots);
-                // Avec Stripe, la garantie se débite sur la carte gardée. Au foot, elle répond de neuf parts : l'avoir seul ne suffit pas.
-                // shortcut: au padel, l'avoir couvre encore seul la part d'un prix partagé, comme en v1.0.0 ; à fermer avec une carte gardée en mode setup.
-                if ($guaranteeMethod === null && $this->stripe->enabled() && $booking->court->sport !== 'padel') {
-                    throw new BookingException(__('Un match de foot partagé se garantit par une carte. Votre avoir paie déjà toute votre part : réservez sans partager le prix.'));
+                // F10 : avec Stripe, la garantie se débite sur la carte gardée. L'avoir seul ne répond pas des parts des autres.
+                if ($guaranteeMethod === null && $this->stripe->enabled()) {
+                    throw new BookingException(__('Un prix partagé se garantit par une carte. Votre avoir paie déjà toute votre part : réservez sans partager le prix.'));
                 }
                 // L'organisateur a accepté la garantie avant de payer ; avec Stripe, sa carte est gardée pour la débiter.
                 $booking->update(['guarantee_accepted_at' => now(), 'guarantee_payment_method_id' => $guaranteeMethod]);

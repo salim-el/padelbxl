@@ -125,17 +125,19 @@ class StripePaymentTest extends TestCase
         $this->assertSame(0, Payment::count());
     }
 
-    public function test_with_stripe_no_card_is_charged_for_pretend_but_a_full_credit_still_pays(): void
+    public function test_with_stripe_a_shared_price_needs_a_guarantee_card_and_no_share_is_paid_for_pretend(): void
     {
         $this->stripe(function (MockInterface $mock) {
             $mock->shouldNotReceive('checkout');
         });
-        // L'avoir de Lucas couvre sa part de 24 € : rien ne passe par Stripe.
+        // L'avoir de Lucas couvre sa part de 24 € : sans carte gardée, rien ne répondrait de la part d'Inès.
         app(StoreCreditService::class)->grant($this->lucas, 6000, 'goodwill');
-        $this->pay(['guests' => ['ines.laurent@example.test'], 'accept_guarantee' => '1'])->assertSessionHasNoErrors();
-        $this->assertSame('store_credit', Payment::sole()->method);
+        $this->pay(['guests' => ['ines.laurent@example.test'], 'accept_guarantee' => '1'])
+            ->assertSessionHasErrors(['booking' => __('Un prix partagé se garantit par une carte. Votre avoir paie déjà toute votre part : réservez sans partager le prix.')]);
+        $this->assertSame([0, 'pending_payment'], [Payment::count(), $this->booking->fresh()->status]);
 
-        // La part d'Inès passerait par une carte simulée : refusée, sa place n'est pas offerte.
+        // Avec une carte gardée, le partage passe. La part d'Inès passerait par une carte simulée : refusée, sa place n'est pas offerte.
+        app(BookingService::class)->confirmPayment($this->booking, $this->lucas, guests: ['ines.laurent@example.test'], guaranteeMethod: 'pm_test_1', received: 0);
         $this->expectExceptionMessage('pas encore possible par carte en ligne');
         app(BookingService::class)->payShare($this->booking, User::where('email', 'ines.laurent@example.test')->firstOrFail());
     }

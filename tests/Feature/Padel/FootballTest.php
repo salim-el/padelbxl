@@ -261,7 +261,7 @@ class FootballTest extends TestCase
         $guests = array_map(fn (int $i) => "joueur$i@example.test", range(1, 9));
 
         $this->actingAs($this->lucas)->post("/bookings/{$foot->public_id}/pay", ['accept_terms' => '1', 'accept_guarantee' => '1', 'guests' => $guests])
-            ->assertSessionHasErrors(['booking' => __('Un match de foot partagé se garantit par une carte. Votre avoir paie déjà toute votre part : réservez sans partager le prix.')]);
+            ->assertSessionHasErrors(['booking' => __('Un prix partagé se garantit par une carte. Votre avoir paie déjà toute votre part : réservez sans partager le prix.')]);
 
         $this->assertSame('pending_payment', $foot->fresh()->status);
         $this->assertSame(0, Payment::count());
