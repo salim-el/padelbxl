@@ -35,7 +35,7 @@ export default function TwoFactorChallenge() {
                         autoFocus
                         value={data.code}
                         onChange={(e) => setData('code', e.target.value)}
-                        className="font-mono tracking-widest"
+                        className="tracking-widest"
                     />
                     <InputError message={errors.code} />
                 </div>

@@ -9,6 +9,9 @@
 @theme {
     --font-sans: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
 
+    /* T10 : les grilles de deux ou trois colonnes passent à une colonne sous 760 px. */
+    --breakpoint-md: 47.5rem;
+
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
     --radius-sm: calc(var(--radius) - 4px);
@@ -109,7 +112,7 @@
     --sidebar-accent: #17304a;
     --sidebar-accent-foreground: #ffffff;
     --sidebar-border: #17304a;
-    --sidebar-ring: #c8e64a;
+    --sidebar-ring: #1d5c7a;
 }
 
 .dark {
@@ -156,6 +159,13 @@
     body {
         @apply bg-background text-foreground;
     }
+
+    /* T10 : le focus est un contour bleu terrain de 2 px ; le liseré crème le garde lisible sur le marine. */
+    :focus-visible {
+        outline: 2px solid #1d5c7a;
+        outline-offset: 2px;
+        box-shadow: 0 0 0 2px #f7f6f1;
+    }
 }
 
 /* Barre de chargement d'Inertia (nprogress), reprise ici pour respecter la CSP. */
@@ -170,7 +180,7 @@
     z-index: 1031;
     width: 100%;
     height: 2px;
-    background: #c8e64a;
+    background: #1d5c7a;
 }
 
 #nprogress .peg {
@@ -180,8 +190,8 @@
     width: 100px;
     height: 100%;
     box-shadow:
-        0 0 10px #c8e64a,
-        0 0 5px #c8e64a;
+        0 0 10px #1d5c7a,
+        0 0 5px #1d5c7a;
     transform: rotate(3deg) translate(0, -4px);
 }
 

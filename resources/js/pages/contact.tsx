@@ -76,7 +76,7 @@ export default function Contact({ club, sent }: { club: Club; sent: boolean }) {
                                 onChange={(e) => setData('message', e.target.value)}
                                 aria-invalid={!!errors.message}
                                 aria-describedby={errors.message ? 'message-error' : undefined}
-                                className="border-input bg-background focus-visible:ring-ring w-full rounded-md border px-3 py-2 text-base focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden md:text-sm"
+                                className="border-input bg-card focus-visible:ring-ring w-full rounded-md border px-3 py-2 text-base focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden md:text-sm"
                             />
                             <InputError id="message-error" message={errors.message} />
                         </div>

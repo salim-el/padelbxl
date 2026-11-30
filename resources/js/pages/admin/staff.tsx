@@ -18,7 +18,7 @@ function Invite() {
                 e.preventDefault();
                 form.post('/admin/staff', { preserveScroll: true, onSuccess: () => form.reset() });
             }}
-            className="grid gap-2 text-sm sm:grid-cols-4"
+            className="grid gap-2 text-sm md:grid-cols-2"
         >
             <label>
                 {t('Nom')}
@@ -70,7 +70,7 @@ export default function Staff({ staff }: { staff: Member[] }) {
             <div className="flex flex-col gap-6 p-4">
                 <PageHeader eyebrow={t('Administration')} title={t('Personnel du club')} />
                 <section>
-                    <h2 className="text-lg font-semibold">{t('Ajouter un membre')}</h2>
+                    <h2 className="text-[22px] font-bold">{t('Ajouter un membre')}</h2>
                     <p className="mb-2 text-sm text-[#5F6B78]">
                         {t(
                             'Un nouveau compte reçoit un lien pour choisir son mot de passe. La double authentification est demandée à la première connexion.',

@@ -4,7 +4,7 @@ import { useT } from '@/lib/i18n';
 import { SPORT_LABELS, euros, ucfirst } from '@/lib/money';
 import { type SharedData } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Zap } from 'lucide-react';
 
 type Cell = {
     court_id: number;
@@ -35,11 +35,11 @@ type Props = {
 };
 
 const NAV =
-    'inline-flex size-9 items-center justify-center rounded-lg border border-[#F7F6F1]/30 text-[#F7F6F1] transition hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent';
+    'inline-flex h-9 items-center justify-center gap-1 rounded-lg border px-2 text-sm font-semibold border-[#F7F6F1]/30 text-[#F7F6F1] transition hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent';
 // Onglet de sport dans le bandeau marine : l'actif prend le vert citron des boutons du site.
-// L'anneau de focus est détaché par un liseré marine : sinon il se confond avec l'onglet actif, du même vert.
+// L'anneau de focus bleu terrain est détaché par un liseré crème, lisible sur le bandeau marine.
 const TAB =
-    'rounded-full border px-3 py-1 text-sm font-semibold transition focus-visible:ring-2 focus-visible:ring-[#C8E64A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0E1B2C] focus-visible:outline-none';
+    'rounded-full border px-3 py-1 text-sm font-semibold transition focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F6F1] focus-visible:outline-none';
 // Textes des boutons de l'écran de choix, repris de la maquette.
 const CHOICE: Record<string, string> = { padel: 'Voir les créneaux padel', foot5: 'Voir les créneaux foot' };
 
@@ -66,7 +66,6 @@ export default function Planning({ date, today, max, courts, rows, moving, sport
     };
 
     const slotClass = (cell: Cell) => {
-        if (cell.flash) return 'border-[#CC3342]/40 bg-[#FCE6E8] text-[#9E2833] hover:bg-[#f8d5d9]';
         if (cell.off_peak) return 'border-[#1D5C7A]/25 bg-[#E3F0F7] text-[#1D5C7A] hover:bg-[#cfe6f2]';
         return 'border-[#DAD7CC] bg-white text-[#0E1B2C] hover:border-[#C8E64A] hover:bg-[#EEF4D6]';
     };
@@ -83,7 +82,7 @@ export default function Planning({ date, today, max, courts, rows, moving, sport
                     <div className="grid gap-4 md:grid-cols-2">
                         {sports.map((s) => (
                             <article key={s} className="bg-card flex flex-col overflow-hidden rounded-2xl border shadow-sm">
-                                <h2 className="bg-[#0E1B2C] px-6 py-5 text-2xl font-extrabold text-[#F7F6F1] uppercase">{t(SPORT_LABELS[s])}</h2>
+                                <h2 className="bg-[#0E1B2C] px-6 py-5 text-[22px] font-bold text-[#F7F6F1] uppercase">{t(SPORT_LABELS[s])}</h2>
                                 <div className="flex flex-1 flex-col gap-4 p-6">
                                     <ul className="list-disc space-y-1 pl-5 marker:text-[#1D5C7A]">
                                         <li>{t(':n joueurs par terrain', { n: players[s] })}</li>
@@ -99,7 +98,7 @@ export default function Planning({ date, today, max, courts, rows, moving, sport
                                     )}
                                     <Link
                                         href={`/planning?sport=${s}&date=${date}`}
-                                        className="mt-auto self-start rounded-lg bg-[#C8E64A] px-5 py-2.5 font-bold text-[#0E1B2C] transition hover:bg-[#b5d23c] focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:ring-offset-2 focus-visible:outline-none"
+                                        className={`mt-auto self-start rounded-md px-5 py-2.5 text-[15px] font-bold transition focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:ring-offset-2 focus-visible:outline-none ${s === 'padel' ? 'bg-[#C8E64A] text-[#0E1B2C] hover:bg-[#b5d23c]' : 'bg-[#17304A] text-[#F7F6F1] hover:bg-[#17304A]/80'}`}
                                     >
                                         {t(CHOICE[s])}
                                     </Link>
@@ -136,22 +135,16 @@ export default function Planning({ date, today, max, courts, rows, moving, sport
                                         aria-pressed={s === sport}
                                         // preserveState garde la page montée : le focus clavier reste sur l'onglet choisi.
                                         onClick={() => router.get('/planning', { date, sport: s }, { preserveScroll: true, preserveState: true })}
-                                        className={`${TAB} ${s === sport ? 'border-[#C8E64A] bg-[#C8E64A] text-[#0E1B2C]' : 'border-[#F7F6F1]/30 text-[#F7F6F1] hover:bg-white/10'}`}
+                                        className={`${TAB} ${s === sport ? 'border-[#F7F6F1] bg-[#F7F6F1] text-[#0E1B2C]' : 'border-[#F7F6F1]/30 text-[#F7F6F1] hover:bg-white/10'}`}
                                     >
                                         {t(SPORT_LABELS[s])} · {t(':n min', { n: minutes[s] })}
                                     </button>
                                 ))}
                             </div>
                         )}
-                        <div className="flex items-center gap-2">
-                            <button
-                                type="button"
-                                className={NAV}
-                                disabled={date <= today}
-                                onClick={() => goTo(shift(-1))}
-                                aria-label={t('Jour précédent')}
-                            >
-                                <ChevronLeft className="size-5" />
+                        <div className="flex flex-wrap items-center gap-2">
+                            <button type="button" className={NAV} disabled={date <= today} onClick={() => goTo(shift(-1))}>
+                                <ChevronLeft className="size-5" aria-hidden /> {t('Jour précédent')}
                             </button>
                             <label className="sr-only" htmlFor="date">
                                 {t('Date')}
@@ -165,21 +158,15 @@ export default function Planning({ date, today, max, courts, rows, moving, sport
                                 className="rounded-lg border border-[#F7F6F1]/30 bg-[#17304A] px-3 py-1.5 text-[#F7F6F1] [color-scheme:dark]"
                                 onChange={(e) => /^20\d{2}-\d{2}-\d{2}$/.test(e.target.value) && goTo(e.target.value)}
                             />
-                            <button
-                                type="button"
-                                className={NAV}
-                                disabled={date >= max}
-                                onClick={() => goTo(shift(1))}
-                                aria-label={t('Jour suivant')}
-                            >
-                                <ChevronRight className="size-5" />
+                            <button type="button" className={NAV} disabled={date >= max} onClick={() => goTo(shift(1))}>
+                                {t('Jour suivant')} <ChevronRight className="size-5" aria-hidden />
                             </button>
                         </div>
                     </div>
                 </PageHeader>
 
                 {moving && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#C8E64A] bg-[#F4F9E1] p-4 text-sm text-[#0E1B2C]">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#4E6600]/30 bg-[#EEF4D6] p-4 text-sm text-[#0E1B2C]">
                         <p>
                             {t('Réservation actuelle : :court, :when. La différence de prix est payée ou remboursée.', {
                                 court: moving.court,
@@ -203,7 +190,7 @@ export default function Planning({ date, today, max, courts, rows, moving, sport
                 )}
 
                 <section className="bg-card overflow-hidden rounded-2xl border shadow-sm">
-                    <h2 className="border-b px-4 py-3 font-semibold">
+                    <h2 className="border-b px-4 py-3 text-[22px] font-bold">
                         {ucfirst(label)} · {t(SPORT_LABELS[sport])} · {t(':n joueurs par terrain', { n: players[sport] })}
                     </h2>
                     <div className="overflow-x-auto">
@@ -223,7 +210,7 @@ export default function Planning({ date, today, max, courts, rows, moving, sport
                             <tbody>
                                 {rows.map((row) => (
                                     <tr key={row.time}>
-                                        <td className="px-2 font-mono text-xs font-semibold whitespace-nowrap text-[#17304A] dark:text-[#F7F6F1]">
+                                        <td className="px-2 text-xs font-semibold whitespace-nowrap text-[#17304A] dark:text-[#F7F6F1]">
                                             {row.time}
                                             <span className="block text-[#5F6B78]">{row.end}</span>
                                         </td>
@@ -237,15 +224,17 @@ export default function Planning({ date, today, max, courts, rows, moving, sport
                                                     >
                                                         {euros(cell.price_cents)}
                                                         {cell.flash ? (
-                                                            <span className="block text-[11px] font-bold">{t('flash −20 %')}</span>
+                                                            <span className="flex items-center gap-0.5 text-[11px] font-bold">
+                                                                <Zap className="size-5" aria-hidden /> {t('flash −20 %')}
+                                                            </span>
                                                         ) : (
                                                             cell.off_peak && (
-                                                                <span className="block text-[11px] font-normal opacity-80">{t('heure creuse')}</span>
+                                                                <span className="block text-[11px] font-normal">{t('heure creuse')}</span>
                                                             )
                                                         )}
                                                     </button>
                                                 ) : (
-                                                    <span className="flex h-14 flex-col items-center justify-center rounded-lg border border-dashed border-[#DAD7CC] px-2 text-center text-xs text-[#6B7480]">
+                                                    <span className="flex h-14 flex-col items-center justify-center rounded-lg border border-dashed border-[#DAD7CC] bg-[#ECEAE3] px-2 text-center text-xs text-[#6B7480]">
                                                         {t(cell.past ? 'Passé' : cell.closed ? 'Fermé' : 'Complet')}
                                                         {!cell.past && cell.closed_reason && (
                                                             <span className="text-[11px]">{cell.closed_reason}</span>
@@ -269,7 +258,9 @@ export default function Planning({ date, today, max, courts, rows, moving, sport
                         <span className="size-3 rounded-sm bg-[#E3F0F7]" aria-hidden /> {t('Heure creuse')}
                     </span>
                     <span className="flex items-center gap-2">
-                        <span className="size-3 rounded-sm bg-[#FCE6E8] ring-1 ring-[#CC3342]/40" aria-hidden />{' '}
+                        <span className="flex items-center rounded-sm border border-[#DAD7CC] bg-white p-0.5" aria-hidden>
+                            <Zap className="size-5" />
+                        </span>{' '}
                         {t('Flash : −20 % à moins de 3 h du début')}
                     </span>
                     <span>

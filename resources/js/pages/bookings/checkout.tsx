@@ -6,7 +6,7 @@ import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
 import { SPORT_LABELS, euros, ucfirst } from '@/lib/money';
 import { Head, useForm, usePage } from '@inertiajs/react';
-import { CalendarDays, Clock, ShieldAlert, ShieldCheck, Timer } from 'lucide-react';
+import { CalendarDays, Clock, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 type Booking = {
@@ -99,34 +99,34 @@ export default function Checkout({
                 <PageHeader eyebrow={t('Dernière étape')} title={t('Paiement')}>
                     <span
                         aria-live="polite"
-                        className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 font-mono text-sm font-bold ${urgent ? 'bg-[#CC3342] text-white' : 'bg-[#C8E64A] text-[#0E1B2C]'}`}
+                        className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-bold ${urgent ? 'bg-[#CC3342] text-white' : 'bg-[#17304A] text-[#F7F6F1]'}`}
                     >
-                        <Timer className="size-4" aria-hidden />
+                        <Clock className="size-5" aria-hidden />
                         {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
                         <span className="sr-only">{t('avant la libération du créneau')}</span>
                     </span>
                 </PageHeader>
 
                 <section className="bg-card rounded-2xl border p-6 shadow-sm">
-                    <h2 className="text-xl font-bold">{booking.court}</h2>
+                    <h2 className="text-[22px] font-bold">{booking.court}</h2>
                     <p className="text-muted-foreground text-sm">
                         {t(SPORT_LABELS[sport])} · {t(':n joueurs par terrain', { n: max_guests + 1 })}
                     </p>
                     <ul className="mt-3 space-y-2 text-sm">
                         <li className="flex items-center gap-2">
-                            <CalendarDays className="size-4 text-[#1D5C7A]" aria-hidden /> {ucfirst(booking.date)}
+                            <CalendarDays className="size-5 text-[#1D5C7A]" aria-hidden /> {ucfirst(booking.date)}
                         </li>
                         <li className="flex items-center gap-2">
-                            <Clock className="size-4 text-[#1D5C7A]" aria-hidden /> {booking.time}
+                            <Clock className="size-5 text-[#1D5C7A]" aria-hidden /> {booking.time}
                         </li>
                         {booking.refundable ? (
                             <li className="flex items-center gap-2">
-                                <ShieldCheck className="size-4 text-[#4E6600]" aria-hidden />{' '}
+                                <ShieldCheck className="size-5 text-[#4E6600]" aria-hidden />{' '}
                                 {t('Annulation gratuite jusqu’au :date', { date: booking.free_cancellation_until })}
                             </li>
                         ) : (
                             <li className="flex items-center gap-2 font-semibold text-[#9E2833]">
-                                <ShieldAlert className="size-4" aria-hidden />{' '}
+                                <ShieldAlert className="size-5" aria-hidden />{' '}
                                 {t('Match dans moins de 24 h : une annulation ne sera pas remboursée.')}
                             </li>
                         )}
@@ -136,7 +136,7 @@ export default function Checkout({
                         <span className="text-3xl font-extrabold">{euros(total)}</span>
                     </div>
                     {byCredit > 0 && (
-                        <p className="mt-3 rounded-lg bg-[#F4F9E1] p-3 text-sm text-[#17304A]">
+                        <p className="mt-3 rounded-lg bg-[#EEF4D6] p-3 text-sm text-[#17304A]">
                             {t('Votre avoir paie :credit. Reste à payer par carte ou Bancontact : :card.', {
                                 credit: euros(byCredit),
                                 card: euros(byCard),
@@ -344,7 +344,7 @@ export default function Checkout({
                     </label>
                     <TermsLink />
                     {errors.accept_terms && <p className="text-sm text-[#9E2833]">{t('Vous devez accepter les conditions pour réserver.')}</p>}
-                    <Button type="submit" size="lg" className="h-12 text-base font-bold" disabled={processing || left === 0}>
+                    <Button type="submit" size="lg" className="h-12" disabled={processing || left === 0}>
                         {byCard === 0 ? t('Payer avec mon avoir') : t('Payer :amount', { amount: euros(byCard) })}
                     </Button>
                     {left === 0 && (
