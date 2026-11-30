@@ -296,8 +296,8 @@ class AdminController extends Controller
     }
 
     /**
-     * F24 : heures d'ouverture et durée des créneaux. Refusé si une réservation à venir ne tombe plus sur un créneau :
-     * le gérant la déplace ou l'annule d'abord, comme pour une fermeture de terrain.
+     * F24 : heures d'ouverture et durée des créneaux. Le changement vaut pour les créneaux à venir : les réservations
+     * déjà faites gardent leurs heures (A.7.3).
      */
     public function updateSettings(Request $request): RedirectResponse
     {
@@ -310,14 +310,6 @@ class AdminController extends Controller
         $next = new ClubSetting($data);
         if ($next->slots() === []) {
             return back()->withErrors(['settings' => __('Aucun créneau ne tient entre ces heures.')]);
-        }
-        // Chaque réservation se mesure aux créneaux de son sport : le foot garde ses créneaux d'une heure.
-        // diffInMinutes rend un float (Carbon 3) : sans (int), aucune durée ne serait jamais égale.
-        $misplaced = Booking::with('court')->whereIn('status', ['pending_payment', 'confirmed'])->where('starts_at', '>', now())->get(['court_id', 'starts_at', 'ends_at'])
-            ->filter(fn (Booking $b) => ! in_array(Clock::local($b->starts_at)->format('H:i'), $next->slots($b->court->sport), true)
-                || (int) $b->starts_at->diffInMinutes($b->ends_at) !== $next->minutes($b->court->sport))->count();
-        if ($misplaced > 0) {
-            return back()->withErrors(['settings' => __(':count réservation(s) à venir ne tomberai(en)t plus sur un créneau. Déplacez-les ou annulez-les d’abord.', ['count' => $misplaced])]);
         }
         $settings = ClubSetting::firstOrFail();
         $old = $settings->only(['opens_at', 'closes_at', 'slot_minutes']);
