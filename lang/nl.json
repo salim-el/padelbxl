@@ -189,7 +189,6 @@
     "Tarif « :name » enregistré.": "Tarief „:name” opgeslagen.",
     "Tarif « :name » valable jusqu’au :date.": "Tarief „:name” geldig tot :date.",
     "Aucun créneau ne tient entre ces heures.": "Er past geen tijdslot tussen deze uren.",
-    ":count réservation(s) à venir ne tomberai(en)t plus sur un créneau. Déplacez-les ou annulez-les d’abord.": ":count komende reservering(en) zou(den) niet meer op een tijdslot vallen. Verplaats of annuleer ze eerst.",
     "Horaires enregistrés.": "Openingsuren opgeslagen.",
     ":count réservation(s) active(s) sur cette période. Annulez-les d’abord.": ":count actieve reservering(en) in deze periode. Annuleer ze eerst.",
     "Fermeture enregistrée. Le planning n’affiche plus ces créneaux.": "Sluiting opgeslagen. De planning toont deze tijdsloten niet meer.",

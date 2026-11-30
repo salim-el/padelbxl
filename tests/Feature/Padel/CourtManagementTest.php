@@ -57,6 +57,7 @@ class CourtManagementTest extends TestCase
         $this->actingAs($this->marc)->post('/admin/closures', ['court_id' => $this->court(5)->id, 'from' => '2026-10-23T17:00', 'to' => '2026-10-23T23:00', 'reason' => 'Vitre à remplacer'])->assertSessionHasNoErrors();
         $row = collect(app(SlotService::class)->forDate('2026-10-23')['rows'])->firstWhere('time', '19:30');
         $this->assertTrue($row['cells'][4]['closed']);
+        $this->assertSame('Vitre à remplacer', $row['cells'][4]['closed_reason']);
         $this->assertFalse($row['cells'][4]['available']);
         $this->expectException(BookingException::class);
         app(BookingService::class)->hold($this->lucas, $this->court(5), Clock::slotStart('2026-10-23', '19:30'));

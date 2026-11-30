@@ -54,7 +54,7 @@ class SlotService
             ->where(fn ($q) => $q->where('status', '!=', 'pending_payment')->orWhere('hold_expires_at', '>', now()))
             ->get(['court_id', 'starts_at', 'ends_at']);
 
-        $closures = CourtClosure::where('starts_at', '<', $dayStart->addDay())->where('ends_at', '>', $dayStart)->get(['court_id', 'starts_at', 'ends_at']);
+        $closures = CourtClosure::where('starts_at', '<', $dayStart->addDay())->where('ends_at', '>', $dayStart)->get(['court_id', 'starts_at', 'ends_at', 'reason']);
 
         $rows = [];
         foreach (Clock::slots($sport) as $time) {
@@ -62,7 +62,8 @@ class SlotService
             $end = $start->addMinutes(Clock::slotMinutes($sport));
             $cells = [];
             foreach ($courts as $court) {
-                $closed = $closures->contains(fn ($c) => $c->court_id === $court->id && $c->starts_at < $end && $c->ends_at > $start);
+                $closure = $closures->first(fn ($c) => $c->court_id === $court->id && $c->starts_at < $end && $c->ends_at > $start);
+                $closed = $closure !== null;
                 $taken = $closed || $busy->contains(fn ($b) => $b->court_id === $court->id && $b->starts_at < $end && $b->ends_at > $start);
                 $rule = $this->priceFor($start, $sport);
                 $cells[] = [
@@ -72,6 +73,8 @@ class SlotService
                     'flash' => $rule !== null && ! $taken && $this->isFlash($start),
                     'past' => ! $start->isFuture(),
                     'closed' => $closed,
+                    // Le motif tapé par le gérant, affiché aux joueurs sous « Fermé ».
+                    'closed_reason' => $closure?->reason,
                     'off_peak' => $rule !== null && str_contains(strtolower($rule->name), 'creuses'),
                 ];
             }

@@ -173,7 +173,6 @@
     "Tarif « :name » enregistré.": "Rate “:name” saved.",
     "Tarif « :name » valable jusqu’au :date.": "Rate “:name” valid until :date.",
     "Aucun créneau ne tient entre ces heures.": "No slot fits between these hours.",
-    ":count réservation(s) à venir ne tomberai(en)t plus sur un créneau. Déplacez-les ou annulez-les d’abord.": ":count upcoming booking(s) would no longer fall on a slot. Move or cancel them first.",
     "Horaires enregistrés.": "Opening hours saved.",
     ":count réservation(s) active(s) sur cette période. Annulez-les d’abord.": ":count active booking(s) in this period. Cancel them first.",
     "Fermeture enregistrée. Le planning n’affiche plus ces créneaux.": "Closure saved. The schedule no longer shows these slots.",

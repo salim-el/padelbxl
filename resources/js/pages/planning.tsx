@@ -6,7 +6,16 @@ import { type SharedData } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-type Cell = { court_id: number; available: boolean; price_cents: number | null; past: boolean; off_peak: boolean; flash: boolean; closed: boolean };
+type Cell = {
+    court_id: number;
+    available: boolean;
+    price_cents: number | null;
+    past: boolean;
+    off_peak: boolean;
+    flash: boolean;
+    closed: boolean;
+    closed_reason: string | null;
+};
 type Row = { time: string; end: string; starts_at: string; cells: Cell[] };
 type Court = { id: number; name: string };
 type Moving = { id: string; court: string; when: string };
@@ -236,8 +245,11 @@ export default function Planning({ date, today, max, courts, rows, moving, sport
                                                         )}
                                                     </button>
                                                 ) : (
-                                                    <span className="flex h-14 items-center justify-center rounded-lg border border-dashed border-[#DAD7CC] px-2 text-center text-xs text-[#6B7480]">
+                                                    <span className="flex h-14 flex-col items-center justify-center rounded-lg border border-dashed border-[#DAD7CC] px-2 text-center text-xs text-[#6B7480]">
                                                         {t(cell.past ? 'Passé' : cell.closed ? 'Fermé' : 'Complet')}
+                                                        {!cell.past && cell.closed_reason && (
+                                                            <span className="text-[11px]">{cell.closed_reason}</span>
+                                                        )}
                                                     </span>
                                                 )}
                                             </td>

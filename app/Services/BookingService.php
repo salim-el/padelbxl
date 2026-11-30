@@ -336,7 +336,8 @@ class BookingService
     public function chargeUnpaidShares(): int
     {
         $ids = BookingPlayer::where('status', 'invited')->where('is_organizer', false)
-            ->whereHas('booking', fn ($q) => $q->where('status', 'confirmed')->where('starts_at', '<=', now()->addHours(self::FREE_CANCELLATION_HOURS)))
+            // Après le passage à la borne (used), la part reste due : la garantie la reprend, sinon un signal remonte.
+            ->whereHas('booking', fn ($q) => $q->whereIn('status', ['confirmed', 'used'])->where('starts_at', '<=', now()->addHours(self::FREE_CANCELLATION_HOURS)))
             ->pluck('id');
         $charged = 0;
         foreach ($ids as $id) {
@@ -345,7 +346,7 @@ class BookingService
                     $booking = Booking::whereKey(BookingPlayer::whereKey($id)->value('booking_id'))->lockForUpdate()->firstOrFail();
                     $player = BookingPlayer::findOrFail($id);
                     // Relu sous verrou : le joueur a pu payer entre la recherche et le verrou.
-                    if ($player->status !== 'invited' || $booking->status !== 'confirmed') {
+                    if ($player->status !== 'invited' || ! in_array($booking->status, ['confirmed', 'used'], true)) {
                         return 0;
                     }
                     $this->coverByOrganizer($booking, $player, guarantee: true);
@@ -566,7 +567,7 @@ class BookingService
             ]);
             // Envoyé seulement si le paiement aboutit : une transaction annulée n'invite personne.
             self::mailAfterCommit(function () use ($booking, $user, $share, $email, $invited) {
-                $mail = (new ShareInvitation($booking, $user->name, $share))->locale($invited?->locale ?? app()->getLocale());
+                $mail = (new ShareInvitation($booking, strtok($user->name, ' '), $share))->locale($invited?->locale ?? app()->getLocale());
                 $invited ? $invited->notify($mail) : Notification::route('mail', $email)->notify($mail);
             });
         }
@@ -1048,6 +1049,14 @@ class BookingService
     {
         if ($booking->status === 'confirmed') {
             $this->transition($booking, 'frozen', $reason);
+        }
+    }
+
+    /** Premier passage validé à la borne : la réservation confirmée devient utilisée, par le même chemin que les autres états. */
+    public function markUsed(Booking $booking): void
+    {
+        if ($booking->status === 'confirmed') {
+            $this->transition($booking, 'used', 'Accès validé à la borne.');
         }
     }
 

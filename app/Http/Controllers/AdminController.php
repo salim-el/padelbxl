@@ -7,8 +7,10 @@ use App\Models\Booking;
 use App\Models\ClubSetting;
 use App\Models\Court;
 use App\Models\CourtClosure;
+use App\Models\Dispute;
 use App\Models\FraudFlag;
 use App\Models\PricingRule;
+use App\Models\SuspensionAppeal;
 use App\Models\User;
 use App\Services\AccountStatusService;
 use App\Services\BookingService;
@@ -70,6 +72,14 @@ class AdminController extends Controller
                 'id' => $f->id, 'type' => $f->type, 'details' => $f->details,
                 'user' => ['id' => $f->user->id, 'name' => $f->user->name, 'email' => $f->user->email, 'status' => $f->user->status],
                 'created_at' => Clock::local($f->created_at)->format('d/m/Y H:i'),
+            ])->all(),
+            // Litiges, demandes exceptionnelles et contestations : ce qui attend une décision, sur le même écran.
+            'disputes' => Dispute::with(['booking.court', 'user'])->whereIn('status', Dispute::OPEN)->latest('id')->limit(20)->get()->map(fn (Dispute $d) => [
+                'id' => $d->id, 'user' => $d->user->name, 'court' => $d->booking->court->name,
+                'date' => Clock::local($d->booking->starts_at)->format('d/m/Y H:i'), 'status' => $d->status,
+            ])->all(),
+            'appeals' => SuspensionAppeal::with('user')->where('status', 'received')->latest('id')->limit(20)->get()->map(fn (SuspensionAppeal $a) => [
+                'id' => $a->id, 'user' => $a->user->name, 'created_at' => Clock::local($a->created_at)->format('d/m/Y H:i'),
             ])->all(),
             'settings' => ['opens_at' => substr(app(ClubSetting::class)->opens_at, 0, 5), 'closes_at' => substr(app(ClubSetting::class)->closes_at, 0, 5),
                 'slot_minutes' => app(ClubSetting::class)->slot_minutes],
@@ -296,8 +306,8 @@ class AdminController extends Controller
     }
 
     /**
-     * F24 : heures d'ouverture et durée des créneaux. Refusé si une réservation à venir ne tombe plus sur un créneau :
-     * le gérant la déplace ou l'annule d'abord, comme pour une fermeture de terrain.
+     * F24 : heures d'ouverture et durée des créneaux. Le changement vaut pour les créneaux à venir : les réservations
+     * déjà faites gardent leurs heures (A.7.3).
      */
     public function updateSettings(Request $request): RedirectResponse
     {
@@ -310,14 +320,6 @@ class AdminController extends Controller
         $next = new ClubSetting($data);
         if ($next->slots() === []) {
             return back()->withErrors(['settings' => __('Aucun créneau ne tient entre ces heures.')]);
-        }
-        // Chaque réservation se mesure aux créneaux de son sport : le foot garde ses créneaux d'une heure.
-        // diffInMinutes rend un float (Carbon 3) : sans (int), aucune durée ne serait jamais égale.
-        $misplaced = Booking::with('court')->whereIn('status', ['pending_payment', 'confirmed'])->where('starts_at', '>', now())->get(['court_id', 'starts_at', 'ends_at'])
-            ->filter(fn (Booking $b) => ! in_array(Clock::local($b->starts_at)->format('H:i'), $next->slots($b->court->sport), true)
-                || (int) $b->starts_at->diffInMinutes($b->ends_at) !== $next->minutes($b->court->sport))->count();
-        if ($misplaced > 0) {
-            return back()->withErrors(['settings' => __(':count réservation(s) à venir ne tomberai(en)t plus sur un créneau. Déplacez-les ou annulez-les d’abord.', ['count' => $misplaced])]);
         }
         $settings = ClubSetting::firstOrFail();
         $old = $settings->only(['opens_at', 'closes_at', 'slot_minutes']);

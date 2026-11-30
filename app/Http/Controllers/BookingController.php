@@ -44,7 +44,7 @@ class BookingController extends Controller
 
         return Inertia::render('bookings/index', [
             'bookings' => $items->map(fn ($b) => $this->present($b))->all(),
-            'invitations' => $invited->map(fn ($p) => [...$this->present($p->booking), 'organizer' => $p->guest_email === null ? strtok($p->booking->organizer->name, ' ') : $p->booking->organizer->name, 'share_cents' => $p->share_cents, 'share_status' => $p->status])->all(),
+            'invitations' => $invited->map(fn ($p) => [...$this->present($p->booking), 'organizer' => strtok($p->booking->organizer->name, ' '), 'share_cents' => $p->share_cents, 'share_status' => $p->status])->all(),
             'store_credit' => $this->credit($user),
         ]);
     }
@@ -213,8 +213,8 @@ class BookingController extends Controller
 
         return Inertia::render('bookings/share', [
             'booking' => $this->present($booking),
-            // Un inconnu venu par une place ouverte ne voit que le prénom : l'organisateur ne l'a pas choisi.
-            'organizer' => $player->guest_email === null ? strtok($booking->organizer->name, ' ') : $booking->organizer->name,
+            // 5.7 : un partenaire voit le prénom de l'organisateur, jamais son nom complet.
+            'organizer' => strtok($booking->organizer->name, ' '),
             // Le message de refus dépend du sport : seule une place de padel est proposée aux membres.
             'sport' => $booking->court->sport,
             'share_cents' => $player->share_cents,

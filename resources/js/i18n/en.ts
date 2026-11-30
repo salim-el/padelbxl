@@ -572,6 +572,8 @@ const en: Record<string, string> = {
     'Mauvais terrain': 'Wrong court',
     'Montant à rembourser (€)': 'Amount to refund (€)',
     'Motif (envoyé au joueur)': 'Reason (sent to the player)',
+    'En attente de décision': 'Awaiting a decision',
+    'Contestation d’une suspension': 'Appeal against a suspension',
     'Offrir un avoir': 'Grant a credit',
     'Offrir un avoir à :name': 'Grant a credit to :name',
     'Motif (gardé dans le journal)': 'Reason (kept in the log)',
