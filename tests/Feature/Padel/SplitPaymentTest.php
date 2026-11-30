@@ -277,4 +277,13 @@ class SplitPaymentTest extends TestCase
         $this->actingAs($this->ines)->get('/bookings')->assertInertia(fn ($page) => $page
             ->has('invitations', 1)->where('invitations.0.id', $booking->public_id)->where('invitations.0.share_cents', 2400));
     }
+
+    public function test_an_invited_partner_sees_only_the_organizer_first_name(): void
+    {
+        [$booking] = $this->share(['ines.laurent@example.test']);
+        $ines = User::where('email', 'ines.laurent@example.test')->firstOrFail();
+
+        $this->actingAs($ines)->get("/bookings/{$booking->public_id}/share")->assertInertia(fn ($page) => $page->where('organizer', 'Lucas'));
+        $this->actingAs($ines)->get('/bookings')->assertInertia(fn ($page) => $page->where('invitations.0.organizer', 'Lucas'));
+    }
 }

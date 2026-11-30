@@ -567,7 +567,7 @@ class BookingService
             ]);
             // Envoyé seulement si le paiement aboutit : une transaction annulée n'invite personne.
             self::mailAfterCommit(function () use ($booking, $user, $share, $email, $invited) {
-                $mail = (new ShareInvitation($booking, $user->name, $share))->locale($invited?->locale ?? app()->getLocale());
+                $mail = (new ShareInvitation($booking, strtok($user->name, ' '), $share))->locale($invited?->locale ?? app()->getLocale());
                 $invited ? $invited->notify($mail) : Notification::route('mail', $email)->notify($mail);
             });
         }

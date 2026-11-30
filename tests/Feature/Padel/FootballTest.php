@@ -343,7 +343,7 @@ class FootballTest extends TestCase
         $foot = $this->service->confirmPayment($this->hold('Foot 1', '17:00'), $this->lucas, guests: [$this->marc->email]);
 
         Notification::assertSentTo($this->marc, ShareInvitation::class,
-            fn (ShareInvitation $n) => $n->toMail($this->marc)->subject === 'Lucas Martin vous invite à un match de foot à 5');
+            fn (ShareInvitation $n) => $n->toMail($this->marc)->subject === 'Lucas vous invite à un match de foot à 5');
         // Les clés reprennent la phrase française mot pour mot : une clé mal recopiée laisserait le sujet en français.
         foreach (['en' => 'Lucas Martin invites you to a 5-a-side football match', 'nl' => 'Lucas Martin nodigt je uit voor een minivoetbalmatch'] as $locale => $subject) {
             app()->setLocale($locale);
