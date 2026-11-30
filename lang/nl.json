@@ -75,6 +75,8 @@
     "espèces": "contant",
     "terminal de paiement": "betaalterminal",
     "avoir": "tegoed",
+    "Un avoir de :amount est offert à :name.": "Er is een tegoed van :amount geschonken aan :name.",
+    "Avoir offert": "Tegoed geschonken",
     "Note de crédit": "Creditnota",
     "Facture": "Factuur",
     "TVA :vat": "Btw :vat",

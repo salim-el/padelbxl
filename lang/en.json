@@ -59,6 +59,8 @@
     "espèces": "cash",
     "terminal de paiement": "payment terminal",
     "avoir": "store credit",
+    "Un avoir de :amount est offert à :name.": "A credit of :amount is granted to :name.",
+    "Avoir offert": "Credit granted",
     "Note de crédit": "Credit note",
     "Facture": "Invoice",
     "TVA :vat": "VAT :vat",
