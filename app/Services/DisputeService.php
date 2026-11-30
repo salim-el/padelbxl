@@ -69,6 +69,10 @@ class DisputeService
             if (! $dispute->isOpen()) {
                 throw new BookingException(__('Cette demande a déjà reçu une décision.'));
             }
+            // 8.18 : une décision part d'« En examen ». La demande s'ouvre d'abord, l'écran le fait à l'affichage.
+            if ($dispute->status !== 'in_review') {
+                throw new BookingException(__('Ouvrez d’abord la demande.'));
+            }
             $payments = $this->payments($dispute->booking, $dispute->user);
             $refundable = $payments->sum(fn (Payment $p) => $p->amount_cents - $p->refunds()->where('status', '<>', 'failed')->sum('amount_cents'));
             $amount = match ($decision) {
