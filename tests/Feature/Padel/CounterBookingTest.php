@@ -4,13 +4,16 @@ namespace Tests\Feature\Padel;
 
 use App\Models\Booking;
 use App\Models\Court;
+use App\Models\CreditNote;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\User;
+use App\Notifications\MatchCancelled;
 use App\Services\Clock;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Activitylog\Models\Activity;
@@ -115,5 +118,21 @@ class CounterBookingTest extends TestCase
         $lucas = User::where('email', 'lucas.martin@example.test')->firstOrFail();
         $this->actingAs($lucas)->get('/admin/counter')->assertForbidden();
         $this->actingAs($lucas)->post('/admin/counter', [])->assertForbidden();
+    }
+
+    public function test_the_club_cancels_a_counter_booking_on_the_day_and_refunds_it_in_full(): void
+    {
+        Notification::fake();
+        // Ticket du jour même : à moins de 24 h, seule l'annulation par le club rembourse.
+        $this->book(['date' => '2026-10-20', 'contact' => 'sofia.janssens@example.test'])->assertRedirect();
+        $booking = Booking::where('walk_in_name', 'Sofia Janssens')->sole();
+
+        $this->actingAs($this->marc)->post("/admin/bookings/{$booking->public_id}/cancel", ['reason' => 'Fuite d’eau sur le terrain 2.'])
+            ->assertSessionHas('success', __('Annulée. Rendez le montant au client : une note de crédit a été émise.'));
+
+        $payment = Payment::where('booking_id', $booking->id)->sole();
+        $this->assertSame(['cancelled_refunded', 'refunded'], [$booking->fresh()->status, $payment->fresh()->status]);
+        $this->assertSame($payment->amount_cents, CreditNote::sole()->total_cents);
+        Notification::assertSentOnDemand(MatchCancelled::class);
     }
 }

@@ -30,6 +30,7 @@ class MatchCancelled extends Notification
             $mail->line(__('Vous êtes remboursé de :amount.', ['amount' => number_format($this->refundedCents / 100, 2, ',', ' ').' €']));
         }
 
-        return $mail->action(__('Voir mes réservations'), route('bookings.index'));
+        // Le client du comptoir n'a pas de compte : pas de lien vers ses réservations.
+        return $this->booking->walk_in_name === null ? $mail->action(__('Voir mes réservations'), route('bookings.index')) : $mail;
     }
 }
