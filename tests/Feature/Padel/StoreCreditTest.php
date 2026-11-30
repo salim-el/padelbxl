@@ -9,6 +9,7 @@ use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Refund;
 use App\Models\StoreCredit;
+use App\Models\StoreCreditUsage;
 use App\Models\User;
 use App\Services\BookingService;
 use App\Services\Clock;
@@ -75,8 +76,9 @@ class StoreCreditTest extends TestCase
 
     public function test_the_card_pays_only_what_the_credit_does_not_cover(): void
     {
-        $old = $this->credit(500, now()->addMonth());
+        // Créé en second, l'avoir qui expire dans un mois doit pourtant servir le premier.
         $new = $this->credit(1000);
+        $old = $this->credit(500, now()->addMonth());
         $payment = Payment::where('booking_id', $this->book()->id)->sole();
 
         $this->assertSame('card', $payment->method);
@@ -84,6 +86,7 @@ class StoreCreditTest extends TestCase
         // L'avoir qui expire le plus tôt sert d'abord.
         $this->assertSame([0, 0], [$old->fresh()->remaining_cents, $new->fresh()->remaining_cents]);
         $this->assertSame(1500, StoreCreditService::creditPart($payment));
+        $this->assertSame([$old->id, $new->id], StoreCreditUsage::where('payment_id', $payment->id)->orderBy('id')->pluck('store_credit_id')->all());
     }
 
     public function test_an_expired_credit_is_not_used(): void

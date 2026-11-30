@@ -126,6 +126,10 @@ class UblExportTest extends TestCase
         $number = Invoice::where('booking_id', $booking->id)->sole()->number;
 
         $this->actingAs($this->lucas)->get("/bookings/{$booking->public_id}/invoices/{$number}/ubl")->assertStatus(503);
+
+        // L'adresse du club manque à son tour : toujours pas de facture incomplète.
+        config(['invoicing.seller.vat' => 'BE0999999999', 'invoicing.seller.street' => null]);
+        $this->actingAs($this->lucas)->get("/bookings/{$booking->public_id}/invoices/{$number}/ubl")->assertStatus(503);
     }
 
     public function test_the_club_email_is_the_seller_contact_but_stays_optional(): void
