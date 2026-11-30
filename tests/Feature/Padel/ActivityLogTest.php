@@ -110,7 +110,7 @@ class ActivityLogTest extends TestCase
             ->where('entries.data.0.event', 'price-updated')
             ->where('entries.data.0.causer', $this->marc->name)
             ->where('entries.data.0.subject', $rule->name)
-            ->where('entries.data.0.details', number_format($old / 100, 2, ',', ' ').' € → '.number_format(($old + 500) / 100, 2, ',', ' ').' €')
+            ->where('entries.data.0.details', number_format($old / 100, 2, ',', ' ') . ' € → ' . number_format(($old + 500) / 100, 2, ',', ' ') . ' €')
             ->where('entries.data.1.subject', $this->lucas->name));
     }
 
@@ -118,7 +118,7 @@ class ActivityLogTest extends TestCase
     {
         $court = Court::where('name', 'Terrain 2')->firstOrFail();
         $this->actingAs($this->marc)->post('/admin/closures', ['court_id' => $court->id, 'from' => '2026-12-01T08:00', 'to' => '2026-12-01T12:00', 'reason' => 'Entretien']);
-        $this->actingAs($this->marc)->delete('/admin/closures/'.CourtClosure::sole()->id);
+        $this->actingAs($this->marc)->delete('/admin/closures/' . CourtClosure::sole()->id);
         $this->postJson('/api/v1/tokens', ['email' => 'lucas.martin@example.test', 'password' => DatabaseSeeder::DEMO_PASSWORD, 'device_name' => 'tests']);
 
         $this->actingAs($this->marc)->get('/admin/journal?log=staff')->assertInertia(fn (Assert $page) => $page

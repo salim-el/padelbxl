@@ -13,7 +13,7 @@ class LiftSuspensions extends Command
 
     public function handle(AccountStatusService $accounts): int
     {
-        $this->info($accounts->liftExpired().' suspension(s) levée(s).');
+        $this->info($accounts->liftExpired() . ' suspension(s) levée(s).');
 
         return self::SUCCESS;
     }

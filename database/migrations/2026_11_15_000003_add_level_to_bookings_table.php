@@ -6,8 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 // F11 : niveau demandé dans l'appel à joueurs, sur l'échelle 1 à 7 du profil.
-return new class extends Migration
-{
+return new class () extends Migration {
     public function up(): void
     {
         Schema::table('bookings', function (Blueprint $table) {

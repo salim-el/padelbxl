@@ -57,9 +57,9 @@ class StripeWebhookTest extends TestCase
     /** @param array<string, mixed> $object */
     private function notify(string $type, array $object, ?string $secret = null): TestResponse
     {
-        $payload = json_encode(['id' => 'evt_'.md5($type.json_encode($object)), 'object' => 'event', 'type' => $type, 'data' => ['object' => $object]]);
+        $payload = json_encode(['id' => 'evt_' . md5($type . json_encode($object)), 'object' => 'event', 'type' => $type, 'data' => ['object' => $object]]);
         $time = time();
-        $signature = 't='.$time.',v1='.hash_hmac('sha256', $time.'.'.$payload, $secret ?? self::SECRET);
+        $signature = 't=' . $time . ',v1=' . hash_hmac('sha256', $time . '.' . $payload, $secret ?? self::SECRET);
 
         return $this->call('POST', '/stripe/webhook', [], [], [], ['HTTP_STRIPE_SIGNATURE' => $signature, 'CONTENT_TYPE' => 'application/json'], $payload);
     }

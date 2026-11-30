@@ -10,7 +10,9 @@ use Illuminate\Notifications\Notification;
 /** Une place s'est libérée sur une partie ouverte : le premier joueur de la liste d'attente qui paie la prend. */
 class SpotAvailable extends Notification
 {
-    public function __construct(private Booking $booking) {}
+    public function __construct(private Booking $booking)
+    {
+    }
 
     /** @return list<string> */
     public function via(object $notifiable): array
@@ -22,7 +24,7 @@ class SpotAvailable extends Notification
     {
         $start = Clock::local($this->booking->starts_at)->locale($this->locale ?? app()->getLocale());
 
-        return (new MailMessage)
+        return (new MailMessage())
             ->subject(__('Une place s’est libérée dans une partie de padel'))
             ->line(__('Une place est libre sur le :court le :date à :time.', [
                 'court' => $this->booking->court->name,

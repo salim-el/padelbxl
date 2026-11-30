@@ -9,7 +9,9 @@ use Illuminate\Support\Facades\DB;
 
 class AccessService
 {
-    public function __construct(private BookingService $bookings) {}
+    public function __construct(private BookingService $bookings)
+    {
+    }
 
     /** Valide un QR code à la borne. Chaque passage, autorisé ou refusé, est journalisé. */
     public function validate(string $token, Court $court): array

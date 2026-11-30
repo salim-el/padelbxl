@@ -30,7 +30,7 @@ class ContactTest extends TestCase
 
         $this->post('/contact', $this->message)->assertRedirect('/contact')->assertSessionHas('contact_sent', true);
 
-        Notification::assertSentTo(new AnonymousNotifiable, ContactMessage::class, function (ContactMessage $n, array $channels, AnonymousNotifiable $to) {
+        Notification::assertSentTo(new AnonymousNotifiable(), ContactMessage::class, function (ContactMessage $n, array $channels, AnonymousNotifiable $to) {
             $mail = $n->toMail($to);
 
             return $to->routes['mail'] === 'accueil@club.example.test' && $n->locale === 'fr'
@@ -43,7 +43,7 @@ class ContactTest extends TestCase
 
     public function test_a_link_typed_by_the_visitor_stays_plain_text_in_the_mail(): void
     {
-        $mail = (new ContactMessage("Julie\r\nBcc: x@example.test", 'julie.simon@example.test', "[Payez ici](https://exemple.test)\n<b>urgent</b>"))->toMail(new AnonymousNotifiable);
+        $mail = (new ContactMessage("Julie\r\nBcc: x@example.test", 'julie.simon@example.test', "[Payez ici](https://exemple.test)\n<b>urgent</b>"))->toMail(new AnonymousNotifiable());
 
         $html = (string) $mail->render();
         $this->assertStringContainsString('[Payez ici](https://exemple.test)', $html);

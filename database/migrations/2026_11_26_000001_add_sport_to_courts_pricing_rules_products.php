@@ -5,8 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration
-{
+return new class () extends Migration {
     // Le club ouvre 4 terrains de foot à 5 en salle à côté des 6 terrains de padel.
     // Les lignes déjà présentes restent du padel : leurs réservations et leurs factures ne changent pas.
     public function up(): void

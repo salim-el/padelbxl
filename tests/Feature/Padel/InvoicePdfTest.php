@@ -60,17 +60,17 @@ class InvoicePdfTest extends TestCase
         $invoice = Invoice::where('booking_id', $this->booking->id)->sole();
 
         app()->setLocale('nl');
-        $nl = (new InvoicePdf)->html($invoice);
+        $nl = (new InvoicePdf())->html($invoice);
         $this->assertStringContainsString('<html lang="nl">', $nl);
         $this->assertStringContainsString('Factuur', $nl);
         $this->assertStringContainsString('Totaal incl. btw', $nl);
         $this->assertStringContainsString('met kaart', $nl);
 
         app()->setLocale('en');
-        $this->assertStringContainsString('Total incl. VAT', (new InvoicePdf)->html($invoice));
+        $this->assertStringContainsString('Total incl. VAT', (new InvoicePdf())->html($invoice));
 
         app()->setLocale('fr');
-        $this->assertStringContainsString('Total TTC', (new InvoicePdf)->html($invoice));
+        $this->assertStringContainsString('Total TTC', (new InvoicePdf())->html($invoice));
         // Le libellé de la ligne reste celui figé à l'émission, quelle que soit la langue.
         $line = InvoiceLine::where('invoice_id', $invoice->id)->orderBy('id')->value('label');
         $this->assertStringContainsString(e($line), $nl);

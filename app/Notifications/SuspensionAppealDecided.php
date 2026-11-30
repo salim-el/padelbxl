@@ -9,7 +9,9 @@ use Illuminate\Notifications\Notification;
 /** F29 : décision sur la contestation d'une suspension. */
 class SuspensionAppealDecided extends Notification
 {
-    public function __construct(private SuspensionAppeal $appeal) {}
+    public function __construct(private SuspensionAppeal $appeal)
+    {
+    }
 
     /** @return list<string> */
     public function via(object $notifiable): array
@@ -21,7 +23,7 @@ class SuspensionAppealDecided extends Notification
     {
         $accepted = $this->appeal->status === 'accepted';
 
-        return (new MailMessage)
+        return (new MailMessage())
             ->subject(__('Décision sur votre contestation'))
             ->line($accepted ? __('Votre contestation est acceptée. Votre compte est de nouveau actif.') : __('Votre contestation est refusée. La suspension continue.'))
             ->line(__('Motif : :note', ['note' => $this->appeal->decision_note]));

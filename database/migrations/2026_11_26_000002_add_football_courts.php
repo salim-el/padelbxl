@@ -4,8 +4,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-return new class extends Migration
-{
+return new class () extends Migration {
     // Une base déjà en service (Render) a été semée avant le foot : elle reçoit ici les 4 terrains et les tarifs du foot.
     // Une base neuve n'a encore aucun terrain : DatabaseSeeder sème le foot, la migration ne fait rien.
     public function up(): void

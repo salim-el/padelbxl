@@ -4,8 +4,7 @@ use App\Models\LegalDocument;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-return new class extends Migration
-{
+return new class () extends Migration {
     // Les conditions générales changent avec le foot à 5 : une base déjà en service (Render) reçoit ici leur version 2026.2.
     // Chaque joueur l'accepte avant sa prochaine réservation (F7). Une base neuve n'a encore aucun document : DatabaseSeeder la publie.
     public function up(): void

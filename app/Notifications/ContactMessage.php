@@ -11,7 +11,9 @@ use Illuminate\Notifications\Notification;
  */
 class ContactMessage extends Notification
 {
-    public function __construct(public string $name, public string $email, public string $message) {}
+    public function __construct(public string $name, public string $email, public string $message)
+    {
+    }
 
     /** @return list<string> */
     public function via(object $notifiable): array
@@ -21,8 +23,8 @@ class ContactMessage extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
-            ->subject('Message du site : '.preg_replace('/[\r\n]+/', ' ', $this->name))
+        return (new MailMessage())
+            ->subject('Message du site : ' . preg_replace('/[\r\n]+/', ' ', $this->name))
             ->replyTo($this->email, $this->name)
             ->view(['mail.contact', 'mail.contact-text'], ['name' => $this->name, 'email' => $this->email, 'body' => $this->message]);
     }

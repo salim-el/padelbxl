@@ -34,13 +34,15 @@ class RegisteredUserController extends Controller
         $request->merge(['vat_number' => self::normalizeVat($request->input('vat_number'))]);
         $request->validate([
             'name' => 'required|string|max:255',
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', new UniqueMailbox, new NotDisposableEmail, function (string $attribute, mixed $value, \Closure $fail) {
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', new UniqueMailbox(), new NotDisposableEmail(), function (string $attribute, mixed $value, \Closure $fail) {
                 if (BlockedIdentity::blocksEmail((string) $value)) {
                     // 5.4 : un compte révoqué qui tente de revenir est signalé au gérant.
                     $revoked = User::where('email_canonical', User::canonicalEmail((string) $value))->where('status', 'revoked')->first();
                     if ($revoked !== null) {
-                        FraudFlag::firstOrCreate(['user_id' => $revoked->id, 'type' => 'blocked_identity', 'status' => 'open'],
-                            ['details' => 'Nouvelle inscription tentée avec l’adresse de ce compte révoqué.']);
+                        FraudFlag::firstOrCreate(
+                            ['user_id' => $revoked->id, 'type' => 'blocked_identity', 'status' => 'open'],
+                            ['details' => 'Nouvelle inscription tentée avec l’adresse de ce compte révoqué.']
+                        );
                     }
                     $fail(__('Cette adresse ne peut pas être utilisée pour créer un compte.'));
                 }
@@ -102,7 +104,7 @@ class RegisteredUserController extends Controller
         }
         $digits = preg_replace('/\D/', '', $vat);
 
-        return 'BE'.(strlen($digits) === 9 ? '0'.$digits : $digits);
+        return 'BE' . (strlen($digits) === 9 ? '0' . $digits : $digits);
     }
 
     /** Numéro d'entreprise belge : 10 chiffres commençant par 0 ou 1, les deux derniers = 97 − (les 8 premiers modulo 97). */

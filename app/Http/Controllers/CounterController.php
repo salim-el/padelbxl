@@ -18,7 +18,9 @@ use Inertia\Response;
 /** Réservation au comptoir : un client sans compte réserve et paie sur place, le gérant encode. */
 class CounterController extends Controller
 {
-    public function __construct(private BookingService $bookings) {}
+    public function __construct(private BookingService $bookings)
+    {
+    }
 
     public function create(Request $request): Response
     {
@@ -47,8 +49,12 @@ class CounterController extends Controller
         ], ['contact.regex' => __('Indiquez un e-mail ou un numéro de téléphone.')]);
         try {
             $booking = $this->bookings->counter(
-                $request->user(), Court::findOrFail($data['court_id']), Clock::slotStart($data['date'], $data['time']),
-                $data['name'], $data['contact'], $data['method'],
+                $request->user(),
+                Court::findOrFail($data['court_id']),
+                Clock::slotStart($data['date'], $data['time']),
+                $data['name'],
+                $data['contact'],
+                $data['method'],
             );
         } catch (BookingException $e) {
             return back()->withErrors(['booking' => $e->getMessage()]);
@@ -74,7 +80,7 @@ class CounterController extends Controller
                 'id' => $booking->public_id,
                 'court' => $booking->court->name,
                 'date' => Clock::local($booking->starts_at)->format('d/m/Y'),
-                'time' => Clock::local($booking->starts_at)->format('H:i').' – '.Clock::local($booking->ends_at)->format('H:i'),
+                'time' => Clock::local($booking->starts_at)->format('H:i') . ' – ' . Clock::local($booking->ends_at)->format('H:i'),
                 'name' => $booking->walk_in_name,
                 'contact' => $booking->walk_in_contact,
                 'status' => $booking->status,
@@ -84,8 +90,8 @@ class CounterController extends Controller
                 'cancellable' => $booking->status === 'confirmed' && $booking->starts_at->isFuture(),
                 'refundable' => now()->lte($booking->starts_at->subHours(BookingService::FREE_CANCELLATION_HOURS)),
             ],
-            'qr' => $pass && $pass->revoked_at === null && $booking->status === 'confirmed' ? (new QRCode)->render(BookingService::passToken($player)) : null,
-            'qr_window' => $pass ? Clock::local($pass->valid_from)->format('H:i').' – '.Clock::local($pass->valid_until)->format('H:i') : null,
+            'qr' => $pass && $pass->revoked_at === null && $booking->status === 'confirmed' ? (new QRCode())->render(BookingService::passToken($player)) : null,
+            'qr_window' => $pass ? Clock::local($pass->valid_from)->format('H:i') . ' – ' . Clock::local($pass->valid_until)->format('H:i') : null,
         ]);
     }
 

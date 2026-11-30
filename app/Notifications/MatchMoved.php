@@ -15,7 +15,9 @@ class MatchMoved extends Notification
      * @param  string  $from  ancien créneau, par exemple « Terrain 1 – 23/10/2026 19:30 »
      * @param  int  $refundedCents  ce que le joueur qui avait déjà payé récupère
      */
-    public function __construct(private Booking $booking, private BookingPlayer $player, private string $from, private int $refundedCents) {}
+    public function __construct(private Booking $booking, private BookingPlayer $player, private string $from, private int $refundedCents)
+    {
+    }
 
     /** @return list<string> */
     public function via(object $notifiable): array
@@ -26,7 +28,7 @@ class MatchMoved extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         $start = Clock::local($this->booking->starts_at)->locale($this->locale ?? app()->getLocale());
-        $mail = (new MailMessage)
+        $mail = (new MailMessage())
             ->subject(__('Votre partie est déplacée'))
             ->line(__('Votre partie (:from) est déplacée au :date à :time sur le :court.', [
                 'from' => $this->from,
@@ -34,9 +36,9 @@ class MatchMoved extends Notification
                 'time' => $start->format('H:i'),
                 'court' => $this->booking->court->name,
             ]))
-            ->line(__('Votre part : :amount.', ['amount' => number_format($this->player->share_cents / 100, 2, ',', ' ').' €']));
+            ->line(__('Votre part : :amount.', ['amount' => number_format($this->player->share_cents / 100, 2, ',', ' ') . ' €']));
         if ($this->refundedCents > 0) {
-            $mail->line(__('Vous êtes remboursé de :amount.', ['amount' => number_format($this->refundedCents / 100, 2, ',', ' ').' €']));
+            $mail->line(__('Vous êtes remboursé de :amount.', ['amount' => number_format($this->refundedCents / 100, 2, ',', ' ') . ' €']));
         }
 
         // Part encore due : le lien de l'invitation. Part réglée : le QR code suit déjà le nouveau créneau.

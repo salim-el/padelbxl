@@ -155,7 +155,7 @@ class AccountSuspensionTest extends TestCase
         $this->assertSame(1, FraudFlag::where('user_id', $this->lucas->id)->where('type', 'blocked_identity')->where('status', 'open')->count());
 
         // L'adresse libérée reste refusée : l'empreinte la reconnaît, même en majuscules.
-        $this->lucas->forceFill(['email' => 'archive-'.$this->lucas->id.'@padelbxl.invalid'])->save();
+        $this->lucas->forceFill(['email' => 'archive-' . $this->lucas->id . '@padelbxl.invalid'])->save();
         $this->post('/register', $form)->assertSessionHasErrors('email');
     }
 

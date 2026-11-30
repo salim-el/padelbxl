@@ -10,7 +10,9 @@ use Illuminate\Notifications\Notification;
 /** F27 : le joueur est prévenu de la décision sur sa demande, avec la motivation. */
 class DisputeDecided extends Notification
 {
-    public function __construct(private Dispute $dispute) {}
+    public function __construct(private Dispute $dispute)
+    {
+    }
 
     /** @return list<string> */
     public function via(object $notifiable): array
@@ -21,7 +23,7 @@ class DisputeDecided extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         $start = Clock::local($this->dispute->booking->starts_at)->locale($this->locale ?? app()->getLocale());
-        $mail = (new MailMessage)
+        $mail = (new MailMessage())
             ->subject(__('Décision sur votre demande exceptionnelle'))
             ->line(__('Votre demande pour la réservation du :date à :time a reçu une décision.', ['date' => $start->isoFormat(__('dddd D MMMM YYYY')), 'time' => $start->format('H:i')]));
         $mail = match ($this->dispute->status) {
@@ -37,6 +39,6 @@ class DisputeDecided extends Notification
 
     private static function euros(?int $cents): string
     {
-        return number_format(($cents ?? 0) / 100, 2, ',', ' ').' €';
+        return number_format(($cents ?? 0) / 100, 2, ',', ' ') . ' €';
     }
 }

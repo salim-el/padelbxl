@@ -7,8 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 // Une même boîte aux lettres ne doit ouvrir qu'un compte : la forme canonique de l'adresse est unique (User::canonicalEmail).
-return new class extends Migration
-{
+return new class () extends Migration {
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {

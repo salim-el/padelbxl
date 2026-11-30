@@ -18,7 +18,9 @@ class DisputeService
     /** Délai pour introduire une demande après la fin du créneau. */
     public const DAYS_AFTER = 7;
 
-    public function __construct(private BookingService $bookings) {}
+    public function __construct(private BookingService $bookings)
+    {
+    }
 
     /** Paiements du joueur sur cette réservation qui peuvent encore être remboursés. */
     public function payments(Booking $booking, User $user)
@@ -81,7 +83,7 @@ class DisputeService
                 default => 0,
             };
             if ($decision === 'accepted_partial' && ($amount <= 0 || $amount >= $refundable)) {
-                throw new BookingException(__('Le montant partiel doit être supérieur à zéro et inférieur à :max.', ['max' => number_format($refundable / 100, 2, ',', ' ').' €']));
+                throw new BookingException(__('Le montant partiel doit être supérieur à zéro et inférieur à :max.', ['max' => number_format($refundable / 100, 2, ',', ' ') . ' €']));
             }
             $left = $amount;
             foreach ($payments as $payment) {

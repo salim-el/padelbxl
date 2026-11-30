@@ -14,7 +14,9 @@ use Illuminate\Support\Facades\URL;
  */
 class AccessPassLink extends Notification
 {
-    public function __construct(private BookingPlayer $player) {}
+    public function __construct(private BookingPlayer $player)
+    {
+    }
 
     public static function url(BookingPlayer $player): string
     {
@@ -32,7 +34,7 @@ class AccessPassLink extends Notification
         $booking = $this->player->booking;
         $start = Clock::local($booking->starts_at);
 
-        return (new MailMessage)
+        return (new MailMessage())
             ->subject(__('Votre accès au terrain'))
             ->line(__(':court le :date à :time.', ['court' => $booking->court->name, 'date' => $start->format('d/m/Y'), 'time' => $start->format('H:i')]))
             ->line(__('Le lien ci-dessous affiche votre QR code personnel. Présentez-le à la borne, à partir de quinze minutes avant le début.'))

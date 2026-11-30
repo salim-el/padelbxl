@@ -82,15 +82,21 @@ class DatabaseSeeder extends Seeder
         // T09 : le texte complet de chaque version, dans chaque langue (resources/legal).
         foreach (['terms', 'privacy'] as $type) {
             foreach (['fr', 'nl', 'en'] as $locale) {
-                LegalDocument::firstOrCreate(['type' => $type, 'version' => '2026.1', 'locale' => $locale],
-                    ['content' => LegalDocument::fullText($type, '2026.1', $locale), 'published_at' => '2026-01-01 00:00:00+01']);
+                LegalDocument::firstOrCreate(
+                    ['type' => $type, 'version' => '2026.1', 'locale' => $locale],
+                    ['content' => LegalDocument::fullText($type, '2026.1', $locale), 'published_at' => '2026-01-01 00:00:00+01']
+                );
             }
         }
         foreach (['fr', 'nl', 'en'] as $locale) {
-            LegalDocument::firstOrCreate(['type' => 'terms', 'version' => '2026.2', 'locale' => $locale],
-                ['content' => LegalDocument::fullText('terms', '2026.2', $locale), 'published_at' => self::TERMS_2026_2_PUBLISHED_AT]);
-            LegalDocument::firstOrCreate(['type' => 'terms', 'version' => '2026.3', 'locale' => $locale],
-                ['content' => LegalDocument::fullText('terms', '2026.3', $locale), 'published_at' => self::TERMS_2026_3_PUBLISHED_AT]);
+            LegalDocument::firstOrCreate(
+                ['type' => 'terms', 'version' => '2026.2', 'locale' => $locale],
+                ['content' => LegalDocument::fullText('terms', '2026.2', $locale), 'published_at' => self::TERMS_2026_2_PUBLISHED_AT]
+            );
+            LegalDocument::firstOrCreate(
+                ['type' => 'terms', 'version' => '2026.3', 'locale' => $locale],
+                ['content' => LegalDocument::fullText('terms', '2026.3', $locale), 'published_at' => self::TERMS_2026_3_PUBLISHED_AT]
+            );
         }
     }
 }

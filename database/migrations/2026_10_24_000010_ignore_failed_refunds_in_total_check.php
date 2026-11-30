@@ -3,8 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-return new class extends Migration
-{
+return new class () extends Migration {
     // Un remboursement en échec ne rend pas d'argent : il ne doit pas compter dans le plafond du montant payé.
     public function up(): void
     {

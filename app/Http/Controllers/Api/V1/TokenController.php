@@ -25,7 +25,7 @@ class TokenController extends Controller
             'device_name' => ['required', 'string', 'max:100'],
         ]);
         // T16 : même compteur que le formulaire web. Cinq échecs bloquent le couple e-mail et IP quinze minutes.
-        $key = Str::transliterate(Str::lower($data['email']).'|'.$request->ip());
+        $key = Str::transliterate(Str::lower($data['email']) . '|' . $request->ip());
         if (RateLimiter::tooManyAttempts($key, 5)) {
             $seconds = RateLimiter::availableIn($key);
             throw ValidationException::withMessages(['email' => __('auth.throttle', ['seconds' => $seconds, 'minutes' => ceil($seconds / 60)])]);

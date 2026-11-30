@@ -72,7 +72,7 @@ class FootballTest extends TestCase
     {
         try {
             $action();
-            $this->fail('Refus attendu : '.$message);
+            $this->fail('Refus attendu : ' . $message);
         } catch (BookingException $e) {
             $this->assertStringContainsString($message, $e->getMessage());
         }
@@ -80,8 +80,10 @@ class FootballTest extends TestCase
 
     public function test_the_club_has_six_padel_courts_then_four_football_courts(): void
     {
-        $this->assertSame(['Terrain 1', 'Terrain 2', 'Terrain 3', 'Terrain 4', 'Terrain 5', 'Terrain 6', 'Foot 1', 'Foot 2', 'Foot 3', 'Foot 4'],
-            Court::orderBy('id')->pluck('name')->all());
+        $this->assertSame(
+            ['Terrain 1', 'Terrain 2', 'Terrain 3', 'Terrain 4', 'Terrain 5', 'Terrain 6', 'Foot 1', 'Foot 2', 'Foot 3', 'Foot 4'],
+            Court::orderBy('id')->pluck('name')->all()
+        );
         $this->assertSame(['padel' => 6, 'foot5' => 4], Court::orderBy('id')->pluck('sport')->countBy()->all());
         $this->assertSame([7000, 9000], PricingRule::where('sport', 'foot5')->orderBy('start_time')->pluck('price_cents')->all());
         // La raquette et les balles restent du padel.
@@ -308,7 +310,7 @@ class FootballTest extends TestCase
                     throw new BookingException('Le remboursement n’a pas abouti. Réessayez dans un instant.');
                 }
 
-                return StripeRefund::constructFrom(['id' => 're_test_'.$calls, 'status' => 'succeeded']);
+                return StripeRefund::constructFrom(['id' => 're_test_' . $calls, 'status' => 'succeeded']);
             });
         });
         $service = app(BookingService::class);
@@ -325,7 +327,7 @@ class FootballTest extends TestCase
         // Rejouée avec la même clé, la demande déjà faite chez Stripe n'y rembourse pas une seconde fois.
         $this->assertSame(5, $calls);
         foreach ($keys as $intent => $list) {
-            $this->assertCount(1, array_unique($list), "Clés différentes pour $intent : ".implode(', ', $list));
+            $this->assertCount(1, array_unique($list), "Clés différentes pour $intent : " . implode(', ', $list));
         }
     }
 
@@ -342,8 +344,11 @@ class FootballTest extends TestCase
     {
         $foot = $this->service->confirmPayment($this->hold('Foot 1', '17:00'), $this->lucas, guests: [$this->marc->email]);
 
-        Notification::assertSentTo($this->marc, ShareInvitation::class,
-            fn (ShareInvitation $n) => $n->toMail($this->marc)->subject === 'Lucas vous invite à un match de foot à 5');
+        Notification::assertSentTo(
+            $this->marc,
+            ShareInvitation::class,
+            fn (ShareInvitation $n) => $n->toMail($this->marc)->subject === 'Lucas vous invite à un match de foot à 5'
+        );
         // Les clés reprennent la phrase française mot pour mot : une clé mal recopiée laisserait le sujet en français.
         foreach (['en' => 'Lucas Martin invites you to a 5-a-side football match', 'nl' => 'Lucas Martin nodigt je uit voor een minivoetbalmatch'] as $locale => $subject) {
             app()->setLocale($locale);

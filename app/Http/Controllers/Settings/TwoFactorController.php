@@ -20,12 +20,12 @@ class TwoFactorController extends Controller
             return Inertia::render('settings/two-factor', ['enabled' => true, 'qr' => null, 'secret' => null]);
         }
         // Le secret reste en session tant que le code n'est pas confirmé : un scan raté ne bloque pas le compte.
-        $secret = $request->session()->get('two_factor.setup') ?? (new Google2FA)->generateSecretKey();
+        $secret = $request->session()->get('two_factor.setup') ?? (new Google2FA())->generateSecretKey();
         $request->session()->put('two_factor.setup', $secret);
 
         return Inertia::render('settings/two-factor', [
             'enabled' => false,
-            'qr' => (new QRCode)->render((new Google2FA)->getQRCodeUrl(config('app.name'), $user->email, $secret)),
+            'qr' => (new QRCode())->render((new Google2FA())->getQRCodeUrl(config('app.name'), $user->email, $secret)),
             'secret' => $secret,
         ]);
     }
@@ -37,7 +37,7 @@ class TwoFactorController extends Controller
         abort_if($request->user()->hasTwoFactor(), 409);
         $code = $request->validate(['code' => ['required', 'digits:6']])['code'];
         $secret = $request->session()->get('two_factor.setup');
-        $counter = $secret ? (new Google2FA)->verifyKeyNewer($secret, $code, 0) : false;
+        $counter = $secret ? (new Google2FA())->verifyKeyNewer($secret, $code, 0) : false;
         if ($counter === false) {
             return back()->withErrors(['code' => __('Code incorrect. Vérifiez l’heure de votre téléphone et réessayez.')]);
         }

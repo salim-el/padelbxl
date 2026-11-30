@@ -5,8 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 // F9 : Stripe en mode test. Client et carte de garantie de l'organisateur, débit de garantie, référence du remboursement.
-return new class extends Migration
-{
+return new class () extends Migration {
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
