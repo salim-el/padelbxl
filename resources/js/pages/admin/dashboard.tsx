@@ -322,7 +322,8 @@ export default function Dashboard({
     // F28 : suspension et révocation toujours motivées ; le motif part chez le joueur.
     // F15 : un avoir offert par le club garde son motif au journal.
     const [target, setTarget] = useState<{ user: Account; action: 'suspend' | 'revoke' | 'credits' } | null>(null);
-    const decision = useForm({ reason: '', days: '7', euros: '' });
+    // Le montant part en centimes (transform ci-dessous) : l'erreur du serveur revient donc sous « cents ».
+    const decision = useForm<{ reason: string; days: string; euros: string; cents?: number }>({ reason: '', days: '7', euros: '' });
     const confirmDecision = (e: React.FormEvent) => {
         e.preventDefault();
         if (!target) return;
