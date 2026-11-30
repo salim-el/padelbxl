@@ -7,6 +7,7 @@ use App\Models\Chargeback;
 use App\Models\Court;
 use App\Models\FraudFlag;
 use App\Models\Payment;
+use App\Models\Refund;
 use App\Models\User;
 use App\Services\BookingService;
 use App\Services\Clock;
@@ -19,6 +20,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Mockery\MockInterface;
 use Stripe\Checkout\Session;
+use Stripe\Refund as StripeRefund;
 use Tests\TestCase;
 
 /** F9 et F30 : notifications signées de Stripe. La signature est calculée ici avec un secret factice ; rien ne part vers Stripe. */
@@ -119,5 +121,21 @@ class StripeWebhookTest extends TestCase
         $this->notify('charge.dispute.created', ['id' => 'dp_test_3', 'object' => 'dispute', 'payment_intent' => 'pi_test_9', 'amount' => 4800, 'reason' => 'general', 'status' => 'needs_response']);
         $this->notify('charge.dispute.closed', ['id' => 'dp_test_3', 'object' => 'dispute', 'payment_intent' => 'pi_test_9', 'amount' => 4800, 'reason' => 'general', 'status' => 'lost'])->assertOk();
         $this->assertSame('cancelled_refunded', $this->booking->fresh()->status);
+    }
+
+    public function test_a_pending_refund_that_fails_no_longer_counts_as_refunded(): void
+    {
+        $payment = $this->paid();
+        app(StripePayments::class)->shouldReceive('refund')->once()->andReturn(StripeRefund::constructFrom(['id' => 're_test_9', 'status' => 'pending']));
+        app(BookingService::class)->cancel($this->booking->fresh(), $this->lucas);
+        $this->assertSame(['pending', 'refunded'], [Refund::sole()->status, $payment->fresh()->status]);
+
+        // Stripe annonce l'échec : le remboursement ne compte plus, le paiement redevient remboursable en entier.
+        $this->notify('refund.failed', ['id' => 're_test_9', 'object' => 'refund', 'status' => 'failed'])->assertOk();
+        $this->assertSame(['failed', 'succeeded'], [Refund::sole()->status, $payment->fresh()->status]);
+        $this->assertSame(4800, BookingService::refundable($payment->fresh()));
+
+        // Une notification pour un remboursement inconnu ne change rien.
+        $this->notify('refund.updated', ['id' => 're_inconnu', 'object' => 'refund', 'status' => 'succeeded'])->assertOk();
     }
 }

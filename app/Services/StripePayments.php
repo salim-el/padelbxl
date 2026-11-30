@@ -8,6 +8,7 @@ use App\Models\User;
 use Stripe\Checkout\Session;
 use Stripe\Event;
 use Stripe\Exception\ApiErrorException;
+use Stripe\Refund;
 use Stripe\StripeClient;
 use Stripe\Webhook;
 
@@ -71,11 +72,11 @@ class StripePayments
     }
 
     /** Rembourse sur la carte d'origine. La clé d'idempotence empêche un double remboursement si l'appel est rejoué. */
-    public function refund(string $paymentIntent, int $amountCents, string $idempotencyKey): string
+    public function refund(string $paymentIntent, int $amountCents, string $idempotencyKey): Refund
     {
         return $this->call(fn () => $this->client()->refunds->create(
             ['payment_intent' => $paymentIntent, 'amount' => $amountCents], ['idempotency_key' => $idempotencyKey],
-        ), __('Le remboursement n’a pas abouti. Réessayez dans un instant.'))->id;
+        ), __('Le remboursement n’a pas abouti. Réessayez dans un instant.'));
     }
 
     /** Débite la carte de garantie sans l'organisateur (hors session). Une carte refusée lève une BookingException. */

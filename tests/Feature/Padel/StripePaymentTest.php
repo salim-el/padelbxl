@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Mockery\MockInterface;
 use Stripe\Checkout\Session;
+use Stripe\Refund as StripeRefund;
 use Tests\TestCase;
 
 /** F9 : Stripe en mode test. La passerelle est simulée : aucun appel ne part vers Stripe pendant les tests. */
@@ -92,7 +93,7 @@ class StripePaymentTest extends TestCase
         $this->stripe(function (MockInterface $mock) {
             $mock->shouldReceive('checkout')->andReturn($this->stripeSession(4800));
             $mock->shouldReceive('session')->andReturn($this->stripeSession(4800));
-            $mock->shouldReceive('refund')->once()->with('pi_test_1', 4800, 'late-pi_test_1')->andReturn('re_test_1');
+            $mock->shouldReceive('refund')->once()->with('pi_test_1', 4800, 'late-pi_test_1')->andReturn(StripeRefund::constructFrom(['id' => 're_test_1', 'status' => 'succeeded']));
         });
 
         $this->pay();
@@ -109,7 +110,7 @@ class StripePaymentTest extends TestCase
             // Avoir de 10 € au départ : Stripe encaisse 38 €. L'avoir est dépensé ailleurs avant le retour.
             $mock->shouldReceive('checkout')->once()->withArgs(fn ($b, $u, $amount) => $amount === 3800)->andReturn($this->stripeSession(3800));
             $mock->shouldReceive('session')->andReturn($this->stripeSession(3800));
-            $mock->shouldReceive('refund')->twice()->with('pi_test_1', 3800, 'late-pi_test_1')->andReturn('re_test_1');
+            $mock->shouldReceive('refund')->twice()->with('pi_test_1', 3800, 'late-pi_test_1')->andReturn(StripeRefund::constructFrom(['id' => 're_test_1', 'status' => 'succeeded']));
         });
         $credit = app(StoreCreditService::class)->grant($this->lucas, 1000, 'goodwill');
 
@@ -194,7 +195,7 @@ class StripePaymentTest extends TestCase
     public function test_a_stripe_payment_is_refunded_on_stripe_with_its_reference(): void
     {
         $this->stripe(function (MockInterface $mock) {
-            $mock->shouldReceive('refund')->once()->withArgs(fn ($intent, $amount) => $intent === 'pi_test_3' && $amount === 4800)->andReturn('re_test_3');
+            $mock->shouldReceive('refund')->once()->withArgs(fn ($intent, $amount) => $intent === 'pi_test_3' && $amount === 4800)->andReturn(StripeRefund::constructFrom(['id' => 're_test_3', 'status' => 'succeeded']));
         });
         $service = app(BookingService::class);
         $booking = $service->confirmPayment($this->booking, $this->lucas, [], 'card', [], 0, 'pi_test_3');
