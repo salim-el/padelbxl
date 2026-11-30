@@ -14,9 +14,6 @@ use Illuminate\Database\Query\Builder;
  */
 class MatchCallService
 {
-    /** Au-delà, l'appel deviendrait du courrier de masse ; les autres voient la partie dans la liste. */
-    public const MAX_RECIPIENTS = 20;
-
     public function publish(Booking $booking, int $levelMin, int $levelMax): int
     {
         $booking->update(['level_min' => $levelMin, 'level_max' => $levelMax]);
@@ -48,7 +45,6 @@ class MatchCallService
                 ->where(fn (Builder $w) => $w->where('bookings.id', $booking->id)
                     ->orWhere(fn (Builder $o) => $o->whereIn('bookings.status', Booking::ACTIVE)
                         ->where('bookings.starts_at', '<', $booking->ends_at)->where('bookings.ends_at', '>', $booking->starts_at))))
-            ->orderByRaw('ABS(level - ?)', [$middle])->orderBy('id')
-            ->limit(self::MAX_RECIPIENTS)->get();
+            ->orderByRaw('ABS(level - ?)', [$middle])->orderBy('id')->get();
     }
 }
