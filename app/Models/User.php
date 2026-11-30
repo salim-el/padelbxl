@@ -151,6 +151,7 @@ class User extends Authenticatable implements MustVerifyEmail
                 ->orWhere(fn ($q) => $q->whereNull('user_id')->whereRaw('lower(guest_email) = ?', [mb_strtolower($this->email)])))
             ->update(['guest_email' => "supprime-{$this->id}@padelbxl.invalid"]);
 
+        AccountStatusHistory::create(['user_id' => $this->id, 'from_status' => $this->status, 'to_status' => 'anonymized', 'reason' => 'Données anonymisées.']);
         $this->forceFill([
             'name' => 'Compte supprimé',
             'email' => "supprime-{$this->id}@padelbxl.invalid",

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\AccountStatusHistory;
 use App\Models\User;
 use App\Notifications\ReactivateAccount;
 use Illuminate\Database\Eloquent\Builder;
@@ -40,6 +41,7 @@ class AccountReactivationController extends Controller
         // Un compte déjà réactivé, anonymisé ou hors délai n'est plus trouvé : le lien ne sert qu'une fois.
         $account = $this->reactivable()->findOrFail($user);
         $account->restore();
+        AccountStatusHistory::create(['user_id' => $account->id, 'from_status' => 'deactivated', 'to_status' => 'active', 'reason' => 'Réactivé par son titulaire.']);
         $account->forceFill(['status' => 'active'])->save();
         activity('account')->performedOn($account)->causedBy($account)->event('account-reactivated-by-owner')->log('Compte réactivé par son titulaire');
 

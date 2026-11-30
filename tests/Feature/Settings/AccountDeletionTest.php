@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Settings;
 
+use App\Models\AccountStatusHistory;
 use App\Models\Booking;
 use App\Models\BookingPlayer;
 use App\Models\Consent;
@@ -61,6 +62,7 @@ class AccountDeletionTest extends TestCase
         $this->assertSame("supprime-{$player->id}@padelbxl.invalid", $erased->email);
         $this->assertNotNull($erased->anonymized_at);
         $this->assertSame(0, $erased->tokens()->count());
+        $this->assertSame(['deactivated', 'anonymized'], AccountStatusHistory::where('user_id', $player->id)->orderBy('id')->pluck('to_status')->all());
         $this->assertSame($name, DB::table('invoices')->where('booking_id', $booking->id)->value('customer_name'));
         // L'adresse est libérée : la même personne peut recréer un compte.
         $this->assertDatabaseMissing('users', ['email' => 'lucas.martin@example.test']);

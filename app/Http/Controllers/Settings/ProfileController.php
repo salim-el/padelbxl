@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Models\AccountStatusHistory;
 use App\Models\Booking;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
@@ -72,6 +73,7 @@ class ProfileController extends Controller
 
         // Soft delete : réservations et factures restent liées au compte, anonymisé après 30 jours (accounts:anonymize).
         // Le délai laisse au joueur le temps de revenir sur une erreur ; il peut aussi demander l'effacement tout de suite.
+        AccountStatusHistory::create(['user_id' => $user->id, 'from_status' => $user->status, 'to_status' => 'deactivated', 'reason' => 'Désactivé par son titulaire.']);
         $user->forceFill(['status' => 'deactivated'])->save();
         // Les jetons d'API ne survivent pas à la désactivation : un compte réactivé repart sans accès resté ouvert.
         $user->tokens()->delete();
