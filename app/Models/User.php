@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 use PragmaRX\Google2FA\Google2FA;
@@ -141,12 +143,15 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function anonymize(): void
     {
+        // Le jeton de réinitialisation est rangé sous l'ancienne adresse : il part avant qu'elle soit remplacée.
+        DB::table('password_reset_tokens')->where('email', $this->email)->delete();
         // L'adresse tapée par l'organisateur reste dans booking_players : elle disparaît aussi.
         BookingPlayer::whereNotNull('guest_email')
             ->where(fn ($q) => $q->where('user_id', $this->id)
                 ->orWhere(fn ($q) => $q->whereNull('user_id')->whereRaw('lower(guest_email) = ?', [mb_strtolower($this->email)])))
             ->update(['guest_email' => "supprime-{$this->id}@padelbxl.invalid"]);
 
+        AccountStatusHistory::create(['user_id' => $this->id, 'from_status' => $this->status, 'to_status' => 'anonymized', 'reason' => 'Données anonymisées.']);
         $this->forceFill([
             'name' => 'Compte supprimé',
             'email' => "supprime-{$this->id}@padelbxl.invalid",
@@ -161,10 +166,17 @@ class User extends Authenticatable implements MustVerifyEmail
             'two_factor_secret' => null,
             'two_factor_confirmed_at' => null,
             'two_factor_last_counter' => null,
+            'stripe_customer_id' => null,
             'status' => 'anonymized',
             'anonymized_at' => now(),
         ])->saveQuietly();
         // Plus aucun jeton d'API ne doit ouvrir ce compte.
         $this->tokens()->delete();
+        // RGPD : adresse IP des consentements, textes libres et pièce jointe des demandes, sessions encore ouvertes.
+        Consent::where('user_id', $this->id)->update(['ip_address' => null]);
+        Storage::disk('local')->delete(Dispute::where('user_id', $this->id)->whereNotNull('attachment_path')->pluck('attachment_path')->all());
+        Dispute::where('user_id', $this->id)->update(['reason' => 'Supprimé à l’anonymisation.', 'attachment_path' => null]);
+        SuspensionAppeal::where('user_id', $this->id)->update(['message' => 'Supprimé à l’anonymisation.']);
+        DB::table('sessions')->where('user_id', $this->id)->delete();
     }
 }

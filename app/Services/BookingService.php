@@ -449,11 +449,9 @@ class BookingService
             foreach (WaitlistEntry::with('user')->where('booking_id', $booking->id)->get() as $entry) {
                 self::mailAfterCommit(fn () => $entry->user?->notify((new SpotAvailable($booking))->locale($entry->user->locale ?? app()->getLocale())));
             }
-            // Personne ne reprend une place de foot : l'organisateur sait tout de suite qu'il la paiera, et peut encore annuler sans frais.
-            if ($booking->court->sport !== 'padel') {
-                $organizer = $booking->organizer;
-                self::mailAfterCommit(fn () => $organizer->notify((new ShareDeclined($booking, $email, $player->share_cents))->locale($organizer->locale ?? app()->getLocale())));
-            }
+            // L'organisateur l'apprend tout de suite, tant qu'il peut encore annuler sans frais.
+            $organizer = $booking->organizer;
+            self::mailAfterCommit(fn () => $organizer->notify((new ShareDeclined($booking, $email, $player->share_cents))->locale($organizer->locale ?? app()->getLocale())));
         });
     }
 

@@ -2,16 +2,22 @@
 
 namespace Tests\Feature\Settings;
 
+use App\Models\AccountStatusHistory;
 use App\Models\Booking;
 use App\Models\BookingPlayer;
+use App\Models\Consent;
 use App\Models\Court;
+use App\Models\Dispute;
 use App\Models\User;
+use App\Notifications\ShareDeclined;
 use App\Services\BookingService;
 use App\Services\Clock;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AccountDeletionTest extends TestCase
@@ -58,6 +64,7 @@ class AccountDeletionTest extends TestCase
         $this->assertSame("supprime-{$player->id}@padelbxl.invalid", $erased->email);
         $this->assertNotNull($erased->anonymized_at);
         $this->assertSame(0, $erased->tokens()->count());
+        $this->assertSame(['deactivated', 'anonymized'], AccountStatusHistory::where('user_id', $player->id)->orderBy('id')->pluck('to_status')->all());
         $this->assertSame($name, DB::table('invoices')->where('booking_id', $booking->id)->value('customer_name'));
         // L'adresse est libérée : la même personne peut recréer un compte.
         $this->assertDatabaseMissing('users', ['email' => 'lucas.martin@example.test']);
@@ -126,5 +133,42 @@ class AccountDeletionTest extends TestCase
         $this->assertSame(0, $anonymized->tokens()->count());
         // La facture garde le nom du client : obligation de conservation pendant sept ans.
         $this->assertSame($name, DB::table('invoices')->where('booking_id', $booking->id)->value('customer_name'));
+    }
+
+    public function test_erasure_also_clears_the_ip_the_stripe_customer_the_free_texts_and_the_reset_token(): void
+    {
+        Storage::fake('local');
+        [$player, $booking] = $this->playerWithBooking('2026-10-23');
+        $player->forceFill(['stripe_customer_id' => 'cus_test_1'])->save();
+        $this->assertGreaterThan(0, Consent::where('user_id', $player->id)->update(['ip_address' => '203.0.113.7']));
+        Storage::disk('local')->put('disputes/certificat.pdf', 'pdf');
+        Dispute::create(['booking_id' => $booking->id, 'user_id' => $player->id, 'reason' => 'Malade, certificat médical joint.', 'attachment_path' => 'disputes/certificat.pdf', 'status' => 'received']);
+        DB::table('password_reset_tokens')->insert(['email' => $player->email, 'token' => 'jeton', 'created_at' => now()]);
+        $this->travelTo(CarbonImmutable::parse('2026-10-25 10:00', Clock::ZONE));
+
+        $this->actingAs($player)->delete('/settings/profile', ['password' => DatabaseSeeder::DEMO_PASSWORD, 'erase_now' => true])->assertRedirect('/');
+
+        $this->assertNull(User::withTrashed()->find($player->id)->stripe_customer_id);
+        $this->assertSame(0, Consent::where('user_id', $player->id)->whereNotNull('ip_address')->count());
+        $this->assertSame(['Supprimé à l’anonymisation.', null], [Dispute::sole()->reason, Dispute::sole()->attachment_path]);
+        Storage::disk('local')->assertMissing('disputes/certificat.pdf');
+        $this->assertDatabaseMissing('password_reset_tokens', ['email' => 'lucas.martin@example.test']);
+    }
+
+    public function test_an_invited_partner_who_deletes_his_account_frees_his_spot_and_the_organizer_is_told(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        Notification::fake();
+        $this->travelTo(CarbonImmutable::parse('2026-10-20 10:00', Clock::ZONE));
+        $lucas = User::where('email', 'lucas.martin@example.test')->firstOrFail();
+        $ines = User::where('email', 'ines.laurent@example.test')->firstOrFail();
+        $service = app(BookingService::class);
+        $booking = $service->confirmPayment($service->hold($lucas, Court::where('name', 'Terrain 1')->firstOrFail(), Clock::slotStart('2026-10-23', '19:30')), $lucas, guests: [$ines->email]);
+
+        $this->actingAs($ines)->delete('/settings/profile', ['password' => DatabaseSeeder::DEMO_PASSWORD])->assertRedirect('/');
+
+        $share = $booking->players()->where('is_organizer', false)->sole();
+        $this->assertSame(['invited', null, null], [$share->status, $share->user_id, $share->guest_email]);
+        Notification::assertSentTo($lucas, ShareDeclined::class);
     }
 }

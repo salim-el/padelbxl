@@ -239,12 +239,14 @@ class FootballTest extends TestCase
         // Au foot, la ligne refusée n'est pas une place ouverte : elle reste à l'organisateur, prévenu par e-mail.
         $this->actingAs($this->lucas)->get("/bookings/{$foot->public_id}")->assertInertia(fn (Assert $page) => $page
             ->where('players.1.open', false)->where('players.1.declined', true));
-        Notification::assertSentToTimes($this->lucas, ShareDeclined::class, 1);
+        // Au padel aussi, l'organisateur apprend le refus : un e-mail par partie.
+        Notification::assertSentToTimes($this->lucas, ShareDeclined::class, 2);
         Notification::assertSentTo($this->lucas, ShareDeclined::class, function (ShareDeclined $n) {
             $lines = implode(' ', $n->toMail($this->lucas)->introLines);
 
             return str_contains($lines, 'marc.dumont@example.test') && str_contains($lines, '45,00 €');
         });
+        Notification::assertSentTo($this->lucas, ShareDeclined::class, fn (ShareDeclined $n) => str_contains(implode(' ', $n->toMail($this->lucas)->introLines), 'proposée aux autres membres'));
         // Le padel ne change pas : la place refusée est proposée aux membres.
         $this->actingAs($this->lucas)->get("/bookings/{$padel->public_id}")->assertInertia(fn (Assert $page) => $page
             ->where('players.1.open', true)->where('players.1.declined', false));
