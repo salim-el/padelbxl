@@ -907,9 +907,13 @@ class BookingService
             }
             $this->restock($booking);
             $this->close($booking, 'cancelled_refunded', 'Annulée par le club : '.$reason, $staff?->id);
-            // Le client du comptoir n'a pas de compte : le gérant le prévient lui-même.
             foreach ($booking->walk_in_name === null ? $booking->players()->get() : [] as $player) {
                 $this->notifyCancelled($booking, $player, $back[$player->user_id] ?? 0, $public ?? $reason);
+            }
+            // Le client du comptoir n'a pas de compte : prévenu à l'e-mail qu'il a laissé, sinon par le gérant.
+            if ($booking->walk_in_name !== null && filter_var($booking->walk_in_contact, FILTER_VALIDATE_EMAIL)) {
+                $mail = new MatchCancelled($booking, array_sum($back), $public ?? $reason);
+                self::mailAfterCommit(fn () => Notification::route('mail', $booking->walk_in_contact)->notify($mail));
             }
 
             return $booking->fresh();

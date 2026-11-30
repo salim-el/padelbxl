@@ -60,8 +60,8 @@ class AdminController extends Controller
                 'time' => Clock::local($b->starts_at)->format('H:i').' – '.Clock::local($b->ends_at)->format('H:i'),
                 'player' => $b->walk_in_name ? $b->walk_in_name.' (comptoir)' : $b->organizer->name,
                 'status' => $b->status,
-                // Une réservation du comptoir s'annule depuis son ticket, avec la règle des 24 heures.
-                'cancellable' => $b->walk_in_name === null && $b->status === 'confirmed' && $b->starts_at->isFuture() && $b->organizer_id !== $request->user()->id,
+                // Le club annule aussi un ticket du comptoir : remboursé en entier, comme une réservation en ligne.
+                'cancellable' => $b->status === 'confirmed' && $b->starts_at->isFuture() && ($b->walk_in_name !== null || $b->organizer_id !== $request->user()->id),
             ])->all(),
             'search' => $search,
             // F30 et F18 : signalements à examiner. Le système signale, une personne décide (RGPD, art. 22).
@@ -157,10 +157,10 @@ class AdminController extends Controller
     public function cancelBooking(Request $request, Booking $booking, BookingService $bookings): RedirectResponse
     {
         $this->ensureStaff($request);
-        abort_if($booking->walk_in_name !== null, 404);
         $data = $request->validate(['reason' => ['required', 'string', 'min:10', 'max:200']]);
         // Séparation des tâches : annulée « par le club », sa propre partie serait remboursée en entier même une heure avant.
-        if ($booking->players()->where('user_id', $request->user()->id)->exists()) {
+        // Un ticket du comptoir porte le membre du personnel qui l'a encodé : il n'y joue pas.
+        if ($booking->walk_in_name === null && $booking->players()->where('user_id', $request->user()->id)->exists()) {
             return back()->withErrors(['booking' => __('Un autre membre du personnel doit annuler une partie où vous jouez.')]);
         }
         try {
@@ -171,7 +171,9 @@ class AdminController extends Controller
         activity('staff')->performedOn($booking)->causedBy($request->user())->event('booking-cancelled-by-club')
             ->withProperties(['reason' => $data['reason']])->log('Réservation annulée par le club');
 
-        return back()->with('success', __('Réservation annulée et remboursée. Les joueurs sont prévenus par e-mail.'));
+        return back()->with('success', $booking->walk_in_name !== null
+            ? __('Annulée. Rendez le montant au client : une note de crédit a été émise.')
+            : __('Réservation annulée et remboursée. Les joueurs sont prévenus par e-mail.'));
     }
 
     /** F28 : suspension motivée, pour une durée fixe ou jusqu'à nouvelle décision. Le joueur reçoit le motif. */
