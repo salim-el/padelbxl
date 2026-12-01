@@ -592,7 +592,8 @@ class BookingService
         }
         // F9 : Stripe actif, une carte n'est jamais débitée « pour de faux ». Sans référence Stripe, seul l'avoir peut
         // payer : sinon la place serait gratuite (part d'invité, partie ouverte, supplément, partie partagée sans carte gardée).
-        if ($method === 'card' && $byCredit < $amount && $reference === null && $this->stripe->enabled()) {
+        // En production, Stripe est obligatoire : sans clé, la carte n'est pas simulée, le paiement est refusé.
+        if ($method === 'card' && $byCredit < $amount && $reference === null && ($this->stripe->enabled() || app()->isProduction())) {
             throw new BookingException(__('Ce paiement n’est pas encore possible par carte en ligne. Rien n’a été débité.'));
         }
         $payment = Payment::create([
