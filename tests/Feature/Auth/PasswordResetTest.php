@@ -30,6 +30,17 @@ class PasswordResetTest extends TestCase
         Notification::assertSentTo($user, ResetPassword::class);
     }
 
+    public function test_reset_link_requests_are_limited_per_minute()
+    {
+        Notification::fake();
+
+        // Cinq adresses différentes passent ; la sixième demande de la minute est refusée.
+        foreach (range(1, 5) as $i) {
+            $this->post('/forgot-password', ['email' => "personne{$i}@example.test"])->assertRedirect();
+        }
+        $this->post('/forgot-password', ['email' => 'personne6@example.test'])->assertTooManyRequests();
+    }
+
     public function test_reset_password_screen_can_be_rendered()
     {
         Notification::fake();
