@@ -665,8 +665,11 @@ class BookingService
         $invoice = Invoice::where('payment_id', $payment->id)->firstOrFail();
         // Le remboursement qui solde le paiement prend ce qui reste hors TVA : la somme des notes de crédit
         // retombe ainsi au centime près sur la facture, même après plusieurs remboursements partiels.
+        // Une note dont le remboursement a échoué chez Stripe n'a rien rendu : elle ne compte pas.
         $net = $amount === $refundable
-            ? $invoice->net_cents - (int) CreditNote::where('invoice_id', $invoice->id)->sum('net_cents')
+            ? $invoice->net_cents - (int) CreditNote::where('invoice_id', $invoice->id)
+                ->whereNotIn('id', Refund::where('status', 'failed')->whereNotNull('credit_note_id')->select('credit_note_id'))
+                ->sum('net_cents')
             : (int) round($invoice->net_cents * $amount / $invoice->total_cents);
         $creditNote = CreditNote::create([
             'number' => $this->nextNumber('credit_note', 'NC'),
