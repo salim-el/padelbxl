@@ -101,6 +101,8 @@ class StripeCheckout
             if (Payment::where('provider_reference', $intent->id)->exists()) {
                 return null;
             }
+            // La commande est rendue : un rechargement de la page de retour ne doit plus pouvoir la terminer.
+            Cache::forget('checkout:' . $session->id);
             try {
                 $this->stripe->refund($intent->id, $intent->amount_received, 'late-' . $intent->id);
             } catch (BookingException $refusal) {
