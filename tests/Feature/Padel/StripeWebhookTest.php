@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Padel;
 
+use App\Exceptions\BookingException;
 use App\Models\Booking;
 use App\Models\Chargeback;
 use App\Models\Court;
@@ -86,6 +87,27 @@ class StripeWebhookTest extends TestCase
         // Stripe renvoie la même notification : rien n'est refait.
         $this->notify('checkout.session.completed', ['id' => 'cs_test_9', 'object' => 'checkout.session'])->assertOk();
         $this->assertSame(1, Payment::count());
+    }
+
+    public function test_a_late_payment_whose_refund_fails_is_retried_by_the_next_notification(): void
+    {
+        $this->partialMock(StripePayments::class, function (MockInterface $mock) {
+            $mock->shouldReceive('enabled')->andReturn(true);
+            $mock->shouldReceive('session')->andReturn(Session::constructFrom([
+                'id' => 'cs_test_9', 'object' => 'checkout.session', 'mode' => 'payment', 'payment_status' => 'paid', 'currency' => 'eur',
+                'metadata' => ['booking' => $this->booking->public_id, 'purpose' => 'booking', 'user' => (string) $this->lucas->id],
+                'payment_intent' => ['id' => 'pi_test_9', 'object' => 'payment_intent', 'payment_method' => 'pm_card_visa', 'amount_received' => 4800],
+            ]));
+            $mock->shouldReceive('refund')->once()->with('pi_test_9', 4800, 'late-pi_test_9')->andThrow(new BookingException('Stripe injoignable.'));
+            $mock->shouldReceive('refund')->once()->with('pi_test_9', 4800, 'late-pi_test_9')->andReturn(StripeRefund::constructFrom(['id' => 're_test_9', 'status' => 'succeeded']));
+        });
+        Cache::put('checkout:cs_test_9', ['purpose' => 'booking', 'user' => $this->lucas->id, 'items' => [], 'guests' => [], 'open' => 0, 'level_min' => null, 'level_max' => null], now()->addDay());
+        $this->travel(11)->minutes();
+
+        // Le remboursement échoue : Stripe doit renvoyer la notification, sinon le joueur reste débité.
+        $this->notify('checkout.session.completed', ['id' => 'cs_test_9', 'object' => 'checkout.session'])->assertServerError();
+        $this->notify('checkout.session.completed', ['id' => 'cs_test_9', 'object' => 'checkout.session'])->assertOk();
+        $this->assertSame([0, 'pending_payment'], [Payment::count(), $this->booking->fresh()->status]);
     }
 
     public function test_a_bank_dispute_freezes_the_booking_and_flags_the_account_without_sanction(): void
