@@ -154,7 +154,7 @@ export default function Checkout({
                 <form
                     onSubmit={(e) => {
                         e.preventDefault();
-                        post(`/bookings/${booking.id}/pay`);
+                        post(`/bookings/${booking.id}/pay`, { preserveScroll: 'errors' });
                     }}
                     className="flex flex-col gap-3"
                 >

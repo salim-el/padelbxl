@@ -598,6 +598,11 @@ export default function Dashboard({
                             </tbody>
                         </table>
                     </div>
+                    {errors.account && (
+                        <p role="alert" className="text-sm text-[#9E2833]">
+                            {errors.account}
+                        </p>
+                    )}
                     {target && (
                         <form
                             onSubmit={confirmDecision}

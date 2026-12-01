@@ -101,11 +101,16 @@ class StripeCheckout
             if (Payment::where('provider_reference', $intent->id)->exists()) {
                 return null;
             }
+            // La commande est rendue : un rechargement de la page de retour ne doit plus pouvoir la terminer.
+            Cache::forget('checkout:' . $session->id);
             try {
                 $this->stripe->refund($intent->id, $intent->amount_received, 'late-' . $intent->id);
             } catch (BookingException $refusal) {
-                // Rejoué à la prochaine notification de Stripe (même clé d'idempotence) ; le détail part dans le journal.
                 report($refusal);
+                // Sur une notification, l'erreur remonte : Stripe la renvoie plus tard et le remboursement est retenté.
+                if (! $back) {
+                    throw new \RuntimeException('Remboursement refusé, notification à rejouer.', 0, $refusal);
+                }
             }
             $late = ($order['purpose'] ?? null) === 'booking' && $booking !== null
                 && ($booking->fresh()->status !== 'pending_payment' || $booking->hold_expires_at?->isPast());

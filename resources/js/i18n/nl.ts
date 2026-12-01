@@ -768,6 +768,10 @@ const nl: Record<string, string> = {
     'Accepter et rembourser tout': 'Aanvaarden en volledig terugbetalen',
     'Accepter et rembourser une partie': 'Aanvaarden en gedeeltelijk terugbetalen',
     Menu: 'Menu',
+    Tout: 'Alles',
+    'Actions du personnel': 'Acties van het personeel',
+    'Jetons API': 'API-tokens',
+    'À examiner': 'Te bekijken',
 };
 
 export default nl;

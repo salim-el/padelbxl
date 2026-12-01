@@ -37,7 +37,7 @@ export default function AdminDispute({ dispute }: { dispute: Dispute }) {
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
-        post(`/admin/disputes/${dispute.id}/decision`);
+        post(`/admin/disputes/${dispute.id}/decision`, { preserveScroll: 'errors' });
     };
 
     return (

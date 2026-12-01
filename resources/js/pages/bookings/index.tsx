@@ -3,7 +3,7 @@ import { StatusBadge } from '@/components/status-badge';
 import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
 import { euros, SHARE_LABELS, shortMonth, ucfirst } from '@/lib/money';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { ChevronRight, Ticket, Users, Wallet } from 'lucide-react';
 
 type Booking = { id: string; court: string; date: string; time: string; status: string; price_cents: number };
@@ -21,10 +21,17 @@ export default function Index({
     store_credit: StoreCredit;
 }) {
     const t = useT();
+    // Retour de Stripe impossible à relire : le message arrive ici.
+    const { errors } = usePage<{ errors: Record<string, string> }>().props;
     return (
         <AppLayout breadcrumbs={[{ title: t('Mes réservations'), href: '/bookings' }]}>
             <Head title={t('Mes réservations')} />
             <div className="flex flex-col gap-5 p-4">
+                {errors.booking && (
+                    <p role="alert" className="rounded-lg border border-[#9E2833]/30 bg-[#FCE6E8] p-3 text-sm text-[#9E2833]">
+                        {errors.booking}
+                    </p>
+                )}
                 <PageHeader eyebrow={t('Mon espace')} title={t('Mes réservations')}>
                     <Link
                         href="/planning"

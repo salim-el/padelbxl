@@ -72,5 +72,13 @@ return [
         'attachment' => 'pièce justificative',
         'phone' => 'numéro de téléphone',
         'amount' => 'montant',
+        'reason' => 'motif',
+        'decision_note' => 'motivation',
+        'valid_until' => 'date de fin de validité',
+        'opens_at' => 'heure d’ouverture',
+        'closes_at' => 'heure de fermeture',
+        'from' => 'début',
+        'to' => 'fin',
+        'contact' => 'e-mail ou téléphone',
     ],
 ];

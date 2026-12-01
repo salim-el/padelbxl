@@ -2,16 +2,21 @@
 
 namespace Tests\Feature\Padel;
 
+use App\Exceptions\BookingException;
 use App\Models\Court;
+use App\Models\Payment;
 use App\Models\User;
+use App\Notifications\MatchCancelled;
 use App\Notifications\ShareInvitation;
 use App\Services\BookingService;
 use App\Services\Clock;
+use App\Services\StripePayments;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Mockery\MockInterface;
 use Tests\TestCase;
 
 class SplitPaymentTest extends TestCase
@@ -257,6 +262,37 @@ class SplitPaymentTest extends TestCase
         $this->assertSame(4800, (int) DB::table('payments')->where('booking_id', $booking->id)->where('payer_id', $this->lucas->id)->sum('amount_cents'));
         $this->assertSame(['paid', 'covered', 'covered'], $booking->players()->orderBy('id')->pluck('status')->all());
         $this->assertSame([1600], DB::table('refunds')->pluck('amount_cents')->all());
+    }
+
+    public function test_a_late_cancellation_tells_the_guests_who_had_not_paid(): void
+    {
+        [$booking] = $this->share(['autre@example.test']);
+
+        $this->travelTo(CarbonImmutable::parse('2026-10-23 12:00', Clock::ZONE));
+        $this->actingAs($this->lucas)->post("/bookings/{$booking->public_id}/cancel");
+
+        $this->assertSame('cancelled_unrefunded', $booking->refresh()->status);
+        Notification::assertSentOnDemand(MatchCancelled::class, fn ($n, $channels, $notifiable) => $notifiable->routes['mail'] === 'autre@example.test');
+    }
+
+    public function test_a_declined_guarantee_never_refunds_the_partner_first(): void
+    {
+        [$booking] = $this->share(['ines.laurent@example.test']);
+        $this->actingAs($this->ines)->post("/bookings/{$booking->public_id}/share", ['accept_terms' => '1']);
+        // Même partie, mais payée chez Stripe : carte gardée en garantie, part d'Inès encaissée par Stripe.
+        $booking->update(['guarantee_payment_method_id' => 'pm_garantie']);
+        Payment::where('payer_id', $this->ines->id)->update(['provider_reference' => 'pi_ines']);
+        $this->mock(StripePayments::class, function (MockInterface $mock) {
+            $mock->shouldReceive('enabled')->andReturn(true);
+            $mock->shouldReceive('chargeGuarantee')->andThrow(new BookingException('Carte refusée.'));
+            $mock->shouldNotReceive('refund');
+        });
+
+        $this->travelTo(CarbonImmutable::parse('2026-10-23 12:00', Clock::ZONE));
+        $this->actingAs($this->lucas)->post("/bookings/{$booking->public_id}/cancel")->assertSessionHasErrors();
+
+        // La garantie refuse : Inès n'est pas remboursée chez Stripe pour rien, la partie reste confirmée.
+        $this->assertSame('confirmed', $booking->refresh()->status);
     }
 
     public function test_the_organizer_does_not_see_or_download_a_partner_invoice(): void

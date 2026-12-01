@@ -140,6 +140,26 @@ class StripePaymentTest extends TestCase
         $this->assertSame(0, Payment::count());
     }
 
+    public function test_a_refunded_order_is_never_replayed(): void
+    {
+        $this->stripe(function (MockInterface $mock) {
+            $mock->shouldReceive('checkout')->once()->andReturn($this->stripeSession(3800));
+            $mock->shouldReceive('session')->andReturn($this->stripeSession(3800));
+            $mock->shouldReceive('refund')->twice()->with('pi_test_1', 3800, 'late-pi_test_1')->andReturn(StripeRefund::constructFrom(['id' => 're_test_1', 'status' => 'succeeded']));
+        });
+        $credit = app(StoreCreditService::class)->grant($this->lucas, 1000, 'goodwill');
+
+        $this->pay();
+        $credit->update(['remaining_cents' => 0]);
+        $back = "/bookings/{$this->booking->public_id}/paid?session_id=cs_test_1";
+        $this->actingAs($this->lucas)->get($back)->assertSessionHasErrors('booking');
+
+        // Le paiement est déjà rendu : même si l'avoir revient, un rechargement ne confirme rien.
+        $credit->update(['remaining_cents' => 1000]);
+        $this->actingAs($this->lucas)->get($back)->assertSessionHasErrors('booking');
+        $this->assertSame([0, 'pending_payment'], [Payment::count(), $this->booking->fresh()->status]);
+    }
+
     public function test_a_full_credit_still_registers_the_guarantee_card_and_no_share_is_paid_for_pretend(): void
     {
         $this->stripe(function (MockInterface $mock) {
