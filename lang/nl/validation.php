@@ -72,5 +72,13 @@ return [
         'attachment' => 'bewijsstuk',
         'phone' => 'telefoonnummer',
         'amount' => 'bedrag',
+        'reason' => 'reden',
+        'decision_note' => 'motivering',
+        'valid_until' => 'einddatum',
+        'opens_at' => 'openingsuur',
+        'closes_at' => 'sluitingsuur',
+        'from' => 'begin',
+        'to' => 'einde',
+        'contact' => 'e-mail of telefoon',
     ],
 ];

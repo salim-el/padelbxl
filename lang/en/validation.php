@@ -20,5 +20,13 @@ return [
         'attachment' => 'supporting document',
         'phone' => 'phone number',
         'amount' => 'amount',
+        'reason' => 'reason',
+        'decision_note' => 'explanation',
+        'valid_until' => 'end date',
+        'opens_at' => 'opening time',
+        'closes_at' => 'closing time',
+        'from' => 'start',
+        'to' => 'end',
+        'contact' => 'email or phone',
     ],
 ];
