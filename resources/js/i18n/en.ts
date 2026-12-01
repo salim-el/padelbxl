@@ -762,6 +762,10 @@ const en: Record<string, string> = {
     'Accepter et rembourser tout': 'Accept and refund in full',
     'Accepter et rembourser une partie': 'Accept and refund part of it',
     Menu: 'Menu',
+    Tout: 'All',
+    'Actions du personnel': 'Staff actions',
+    'Jetons API': 'API tokens',
+    'À examiner': 'To review',
 };
 
 export default en;
