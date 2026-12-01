@@ -140,6 +140,20 @@ class StripePaymentTest extends TestCase
         $this->assertSame(0, Payment::count());
     }
 
+    public function test_without_a_stripe_key_production_refuses_to_simulate_a_card_payment(): void
+    {
+        config(['services.stripe.secret' => null]);
+        $this->app->detectEnvironment(fn () => 'production');
+
+        // Sans clé Stripe en production, la place serait gratuite : rien n'est confirmé.
+        try {
+            app(BookingService::class)->confirmPayment($this->booking, $this->lucas);
+            $this->fail('Le paiement simulé aurait dû être refusé.');
+        } catch (BookingException) {
+        }
+        $this->assertSame([0, 'pending_payment'], [Payment::count(), $this->booking->fresh()->status]);
+    }
+
     public function test_a_refunded_order_is_never_replayed(): void
     {
         $this->stripe(function (MockInterface $mock) {
