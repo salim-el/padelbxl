@@ -83,6 +83,19 @@ class MoveBookingTest extends TestCase
         $this->assertSame(3360, $booking->fresh()->players()->sole()->share_cents);
     }
 
+    public function test_a_cheaper_move_credit_note_carries_only_the_court_vat(): void
+    {
+        // 48 € de terrain à 6 % et deux raquettes à 4 € à 21 % sur la même facture.
+        $racket = \App\Models\Product::where('name', 'like', '%raquette%')->firstOrFail();
+        $booking = $this->bookings->confirmPayment($this->bookings->hold($this->lucas, $this->court(1), Clock::slotStart('2026-10-23', '19:30')), $this->lucas, [$racket->id => 2]);
+
+        $this->bookings->move($booking, $this->lucas, $this->court(1), Clock::slotStart('2026-10-23', '10:30'));
+
+        // Seul le terrain baisse de 14,40 € : la note porte la TVA du terrain, pas un mélange des deux taux.
+        $note = CreditNote::sole();
+        $this->assertSame([1440, 1358, 82], [$note->total_cents, $note->net_cents, $note->vat_cents]);
+    }
+
     public function test_a_dearer_slot_charges_the_difference_on_a_new_invoice(): void
     {
         $booking = $this->book('10:30');

@@ -654,7 +654,8 @@ class BookingService
      *
      * @param  bool  $asCredit  tout rendre en avoir (demande exceptionnelle acceptée en avoir)
      */
-    public function refund(Payment $payment, int $amount, string $note, string $code, bool $asCredit = false): CreditNote
+    /** @param  float|null  $vatRate  taux de ce qui est rendu, s'il est connu (une baisse du terrain seul) */
+    public function refund(Payment $payment, int $amount, string $note, string $code, bool $asCredit = false, ?float $vatRate = null): CreditNote
     {
         // Verrou sur le paiement : deux remboursements simultanés ne peuvent pas dépasser le montant payé.
         $payment = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
@@ -665,12 +666,17 @@ class BookingService
         $invoice = Invoice::where('payment_id', $payment->id)->firstOrFail();
         // Le remboursement qui solde le paiement prend ce qui reste hors TVA : la somme des notes de crédit
         // retombe ainsi au centime près sur la facture, même après plusieurs remboursements partiels.
-        // Une note dont le remboursement a échoué chez Stripe n'a rien rendu : elle ne compte pas.
-        $net = $amount === $refundable
-            ? $invoice->net_cents - (int) CreditNote::where('invoice_id', $invoice->id)
-                ->whereNotIn('id', Refund::where('status', 'failed')->whereNotNull('credit_note_id')->select('credit_note_id'))
-                ->sum('net_cents')
-            : (int) round($invoice->net_cents * $amount / $invoice->total_cents);
+        // Une note ne compte que pour ce qu'elle a vraiment rendu : la part échouée chez Stripe est retirée.
+        // Une baisse du terrain seul porte la TVA du terrain, pas le taux moyen d'une facture avec du matériel.
+        $net = match (true) {
+            $amount === $refundable => $invoice->net_cents - CreditNote::where('invoice_id', $invoice->id)->get()->sum(function (CreditNote $note) {
+                $returned = (int) Refund::where('credit_note_id', $note->id)->where('status', '<>', 'failed')->sum('amount_cents');
+
+                return (int) round($note->net_cents * $returned / $note->total_cents);
+            }),
+            $vatRate !== null => (int) round($amount / (1 + $vatRate / 100)),
+            default => (int) round($invoice->net_cents * $amount / $invoice->total_cents),
+        };
         $creditNote = CreditNote::create([
             'number' => $this->nextNumber('credit_note', 'NC'),
             'invoice_id' => $invoice->id,
@@ -862,7 +868,7 @@ class BookingService
                 foreach ($this->openPayments($booking)->where('booking_player_id', $player->id)->sortByDesc('id') as $payment) {
                     $part = min($left, self::refundable($payment));
                     if ($part > 0) {
-                        $this->refund($payment, $part, 'Réservation déplacée sur un créneau moins cher.', 'cancellation_24h');
+                        $this->refund($payment, $part, 'Réservation déplacée sur un créneau moins cher.', 'cancellation_24h', vatRate: (float) $booking->vat_rate);
                         $left -= $part;
                     }
                 }
