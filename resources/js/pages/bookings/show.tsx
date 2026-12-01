@@ -7,6 +7,7 @@ import { useT } from '@/lib/i18n';
 import { euros, SHARE_LABELS, ucfirst } from '@/lib/money';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { CalendarDays, Clock, Receipt, RotateCcw, Users } from 'lucide-react';
+import { useState } from 'react';
 
 type Booking = {
     id: string;
@@ -43,9 +44,12 @@ type Props = {
 export default function Show({ booking, qr, qr_window, movable, date_local, items, invoices, players }: Props) {
     const t = useT();
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
+    // Un double clic n'envoie pas deux fois la même action (paiement Stripe, revanche, annulation).
+    const [busy, setBusy] = useState(false);
+    const send = (url: string) => router.post(url, {}, { onStart: () => setBusy(true), onFinish: () => setBusy(false) });
 
     const cancel = () => {
-        if (confirm(t('Annuler cette réservation ?'))) router.post(`/bookings/${booking.id}/cancel`);
+        if (confirm(t('Annuler cette réservation ?'))) send(`/bookings/${booking.id}/cancel`);
     };
 
     return (
@@ -169,7 +173,12 @@ export default function Show({ booking, qr, qr_window, movable, date_local, item
                                         <strong>{euros(p.share_cents)}</strong>
                                         {/* F10 : la carte de garantie a été refusée, l'organisateur règle la part lui-même. */}
                                         {p.coverable && (
-                                            <Button size="sm" variant="outline" onClick={() => router.post(`/bookings/${booking.id}/cover/${p.id}`)}>
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                disabled={busy}
+                                                onClick={() => send(`/bookings/${booking.id}/cover/${p.id}`)}
+                                            >
                                                 {t('Régler cette part')}
                                             </Button>
                                         )}
@@ -182,8 +191,9 @@ export default function Show({ booking, qr, qr_window, movable, date_local, item
                 {['confirmed', 'used'].includes(booking.status) && (
                     <button
                         type="button"
-                        onClick={() => router.post(`/bookings/${booking.id}/rematch`)}
-                        className="flex items-center justify-center gap-2 rounded-md bg-[#C8E64A] px-4 py-3 text-[15px] font-bold text-[#0E1B2C] transition hover:bg-[#b5d23c] focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none"
+                        disabled={busy}
+                        onClick={() => send(`/bookings/${booking.id}/rematch`)}
+                        className="flex items-center justify-center gap-2 rounded-md bg-[#C8E64A] px-4 py-3 text-[15px] font-bold text-[#0E1B2C] transition hover:bg-[#b5d23c] focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none disabled:opacity-60"
                     >
                         <RotateCcw className="size-5" aria-hidden /> {t('Revanche : même terrain, même heure, la semaine prochaine')}
                     </button>
@@ -208,7 +218,7 @@ export default function Show({ booking, qr, qr_window, movable, date_local, item
                                 <CalendarDays className="size-5" aria-hidden /> {t('Déplacer vers un autre créneau')}
                             </Link>
                         )}
-                        <Button variant="destructive" onClick={cancel}>
+                        <Button variant="destructive" disabled={busy} onClick={cancel}>
                             {t('Annuler la réservation')}
                         </Button>
                     </div>
