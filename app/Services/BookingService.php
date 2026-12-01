@@ -921,18 +921,18 @@ class BookingService
                 foreach ($booking->players()->where('is_organizer', false)->where('status', 'invited')->get() as $player) {
                     $this->charge($booking, $player, $booking->organizer, [$this->courtLine($booking, $player)], 'card', guarantee: true);
                     $player->update(['status' => 'covered']);
+                    $this->notifyCancelled($booking, $player, 0, 'L’organisateur a annulé la partie.');
                 }
                 // Un partenaire qui avait payé sa part n'a rien décidé : elle lui est rendue et passe sur la garantie.
                 foreach ($booking->players()->where('is_organizer', false)->where('status', 'paid')->get() as $player) {
-                    $back = $this->refundRest(
-                        $this->openPayments($booking)->where('booking_player_id', $player->id)->where('payer_id', '!=', $booking->organizer_id),
-                        'Partie annulée par l’organisateur moins de 24 h avant.',
-                        'organizer_cancellation'
-                    );
+                    $payments = $this->openPayments($booking)->where('booking_player_id', $player->id)->where('payer_id', '!=', $booking->organizer_id);
+                    $back = (int) $payments->sum(fn (Payment $payment) => self::refundable($payment));
                     if ($back === 0) {
                         continue;
                     }
+                    // La garantie d'abord : si la carte refuse, le partenaire n'a pas été remboursé chez Stripe pour rien.
                     $this->charge($booking, $player, $booking->organizer, [[...$this->courtLine($booking, $player), 'unit' => $back]], 'card', guarantee: true);
+                    $this->refundRest($payments, 'Partie annulée par l’organisateur moins de 24 h avant.', 'organizer_cancellation');
                     $player->update(['status' => 'covered']);
                     $this->notifyCancelled($booking, $player, $back, 'L’organisateur a annulé la partie.');
                 }
