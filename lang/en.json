@@ -251,5 +251,7 @@
     "Le montant payé ne correspond plus à la commande.": "The amount paid no longer matches the order.",
     "Ce paiement n’est pas encore possible par carte en ligne. Rien n’a été débité.": "This payment is not yet possible by card online. Nothing was charged.",
     "Signalement classé.": "Flag closed.",
-    "Un autre membre du personnel doit annuler une partie où vous jouez.": "Another staff member must cancel a match you are playing in."
+    "Un autre membre du personnel doit annuler une partie où vous jouez.": "Another staff member must cancel a match you are playing in.",
+    "La page a expiré. Rechargez-la puis réessayez.": "The page has expired. Reload it and try again.",
+    "Trop de tentatives. Patientez une minute puis réessayez.": "Too many attempts. Wait a minute and try again."
 }
