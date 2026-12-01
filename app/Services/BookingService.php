@@ -119,7 +119,8 @@ class BookingService
     {
         $rule = $this->slots->priceFor($startUtc, $court->sport);
         $movable = $booking->organizer_id === $user->id && $booking->walk_in_name === null && $booking->status === 'confirmed'
-            && now()->lte($booking->starts_at->subHours(self::FREE_CANCELLATION_HOURS)) && $booking->court->sport === $court->sport;
+            && now()->lte($booking->starts_at->subHours(self::FREE_CANCELLATION_HOURS)) && $booking->court->sport === $court->sport
+            && ! (self::shared($booking) && now()->gt($startUtc->subHours(self::FREE_CANCELLATION_HOURS)));
         if ($rule === null || ! $movable) {
             return 0;
         }
@@ -800,6 +801,10 @@ class BookingService
             if ($booking->court_id === $court->id && $booking->starts_at->equalTo($startUtc)) {
                 throw new BookingException(__('C’est déjà le créneau de votre réservation.'));
             }
+            // F10 : le prix ne se partage que pour un match dans plus de 24 h, un déplacement non plus.
+            if (self::shared($booking) && now()->gt($startUtc->subHours(self::FREE_CANCELLATION_HOURS))) {
+                throw new BookingException(__('Le prix ne se partage que pour un match dans plus de 24 h.'));
+            }
             // Durée et tarif changent d'un sport à l'autre : une partie de padel ne devient pas un match de foot.
             if ($booking->court->sport !== $court->sport) {
                 throw new BookingException(__('Une réservation se déplace sur un terrain du même sport.'));
@@ -880,6 +885,12 @@ class BookingService
      * @param  Collection<int, BookingPlayer>  $players
      * @return array<int, int> nouvelle part de chaque joueur, par id
      */
+    /** Partie au prix partagé : au moins un partenaire invité, qui a payé ou que la garantie a couvert. */
+    private static function shared(Booking $booking): bool
+    {
+        return $booking->players()->where('is_organizer', false)->where('status', '!=', 'withdrawn')->exists();
+    }
+
     private static function movedShares(Collection $players, int $price): array
     {
         $equal = intdiv($price, $players->count());

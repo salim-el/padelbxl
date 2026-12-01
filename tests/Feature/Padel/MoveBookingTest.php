@@ -96,6 +96,25 @@ class MoveBookingTest extends TestCase
         $this->assertSame(4800, $booking->fresh()->price_cents);
     }
 
+    public function test_a_shared_match_never_moves_to_a_slot_within_24_hours(): void
+    {
+        $shared = $this->book('19:30', ['ines.laurent@example.test']);
+        // Le 21/10 à 9 h, 23 h plus tard : trop tôt pour un prix partagé.
+        $soon = Clock::slotStart('2026-10-21', '09:00');
+
+        $this->assertSame(0, $this->bookings->moveAmount($shared, $this->lucas, $this->court(2), $soon));
+        try {
+            $this->bookings->move($shared, $this->lucas, $this->court(2), $soon);
+            $this->fail('Le déplacement aurait dû être refusé.');
+        } catch (BookingException $e) {
+            $this->assertSame('Le prix ne se partage que pour un match dans plus de 24 h.', $e->getMessage());
+        }
+
+        // Sans partenaire, le même créneau reste permis.
+        $alone = $this->bookings->confirmPayment($this->bookings->hold($this->lucas, $this->court(3), Clock::slotStart('2026-10-23', '12:00')), $this->lucas);
+        $this->assertTrue($this->bookings->move($alone, $this->lucas, $this->court(2), $soon)->starts_at->equalTo($soon));
+    }
+
     public function test_a_move_is_refused_within_24_hours_and_on_a_taken_slot(): void
     {
         $booking = $this->book('19:30');
