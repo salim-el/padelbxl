@@ -36,7 +36,7 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'locale' => app()->getLocale(),
             'quote' => ['message' => trim($message), 'author' => trim($author)],
-            'flash' => ['success' => fn () => $request->session()->get('success')],
+            'flash' => ['success' => fn () => $request->session()->get('success'), 'error' => fn () => $request->session()->get('error')],
             // F9 : vrai quand le paiement passe par Stripe (mode test) ; les écrans de paiement le disent au joueur.
             'stripe' => app(StripePayments::class)->enabled(),
             'auth' => [

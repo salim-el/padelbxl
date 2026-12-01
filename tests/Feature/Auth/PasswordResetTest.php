@@ -39,6 +39,11 @@ class PasswordResetTest extends TestCase
             $this->post('/forgot-password', ['email' => "personne{$i}@example.test"])->assertRedirect();
         }
         $this->post('/forgot-password', ['email' => 'personne6@example.test'])->assertTooManyRequests();
+
+        // Depuis l'application, la page ne s'ouvre pas sur l'erreur brute : elle revient avec un message.
+        $this->from('/forgot-password')->post('/forgot-password', ['email' => 'personne7@example.test'], ['X-Inertia' => 'true'])
+            ->assertRedirect('/forgot-password')
+            ->assertSessionHas('error', 'Trop de tentatives. Patientez une minute puis réessayez.');
     }
 
     public function test_reset_password_screen_can_be_rendered()

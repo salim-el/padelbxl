@@ -267,5 +267,7 @@
     "Le montant payé ne correspond plus à la commande.": "Het betaalde bedrag komt niet meer overeen met de bestelling.",
     "Ce paiement n’est pas encore possible par carte en ligne. Rien n’a été débité.": "Deze betaling kan nog niet online met een kaart. Er is niets afgeschreven.",
     "Signalement classé.": "Melding afgesloten.",
-    "Un autre membre du personnel doit annuler une partie où vous jouez.": "Een ander personeelslid moet een wedstrijd annuleren waarin je zelf speelt."
+    "Un autre membre du personnel doit annuler une partie où vous jouez.": "Een ander personeelslid moet een wedstrijd annuleren waarin je zelf speelt.",
+    "La page a expiré. Rechargez-la puis réessayez.": "De pagina is verlopen. Herlaad ze en probeer opnieuw.",
+    "Trop de tentatives. Patientez une minute puis réessayez.": "Te veel pogingen. Wacht een minuut en probeer opnieuw."
 }
