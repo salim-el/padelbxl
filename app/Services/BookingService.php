@@ -332,7 +332,9 @@ class BookingService
                     return 1;
                 });
             } catch (BookingException $e) {
-                // F9 : carte de garantie refusée. Les autres parts sont quand même débitées ; celle-ci est retentée au passage suivant.
+                // F9 : carte de garantie refusée. Les autres parts sont quand même débitées. Au passage suivant, la même clé
+                // d'idempotence fait rejouer le refus par Stripe : la carte n'est pas redébitée en boucle. L'organisateur,
+                // prévenu une fois, règle la part lui-même ; après le match, un signalement remonte au gérant.
                 report($e);
                 $this->guaranteeDeclined($id);
             }
