@@ -7,6 +7,7 @@ use App\Models\Booking;
 use App\Models\Chargeback;
 use App\Models\Court;
 use App\Models\FraudFlag;
+use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Refund;
 use App\Models\User;
@@ -159,6 +160,21 @@ class StripeWebhookTest extends TestCase
 
         // Une notification pour un remboursement inconnu ne change rien.
         $this->notify('refund.updated', ['id' => 're_inconnu', 'object' => 'refund', 'status' => 'succeeded'])->assertOk();
+    }
+
+    public function test_a_refund_after_a_failed_one_issues_a_correct_credit_note(): void
+    {
+        $payment = $this->paid();
+        app(StripePayments::class)->shouldReceive('refund')->once()->andReturn(StripeRefund::constructFrom(['id' => 're_test_9', 'status' => 'pending']));
+        app(BookingService::class)->cancel($this->booking->fresh(), $this->lucas);
+        $this->notify('refund.failed', ['id' => 're_test_9', 'object' => 'refund', 'status' => 'failed'])->assertOk();
+
+        // Le gérant rembourse à nouveau : la note échouée ne compte plus, la nouvelle reprend tout le hors TVA de la facture.
+        app(StripePayments::class)->shouldReceive('refund')->once()->andReturn(StripeRefund::constructFrom(['id' => 're_test_10', 'status' => 'succeeded']));
+        $note = app(BookingService::class)->refund($payment->fresh(), 4800, 'Remboursement refait.', 'dispute_accepted');
+        $invoice = Invoice::where('payment_id', $payment->id)->sole();
+
+        $this->assertSame([$invoice->net_cents, $invoice->vat_cents], [$note->net_cents, $note->vat_cents]);
     }
 
     public function test_an_old_refund_notification_arriving_late_does_not_undo_the_last_one(): void
