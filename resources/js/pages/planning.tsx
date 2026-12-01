@@ -5,6 +5,7 @@ import { SPORT_LABELS, euros, ucfirst } from '@/lib/money';
 import { type SharedData } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight, Zap } from 'lucide-react';
+import { useState } from 'react';
 
 type Cell = {
     court_id: number;
@@ -58,11 +59,14 @@ export default function Planning({ date, today, max, courts, rows, moving, sport
         return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
     };
 
+    // Un double tap sur un créneau n'envoie qu'une réservation (ou un déplacement).
+    const [busy, setBusy] = useState(false);
     const book = (cell: Cell, row: Row) => {
         if (!auth.user) return router.visit('/login');
         const slot = { court_id: cell.court_id, starts_at: row.starts_at };
-        if (moving) return router.post(`/bookings/${moving.id}/move`, slot);
-        router.post('/bookings', slot);
+        const options = { onStart: () => setBusy(true), onFinish: () => setBusy(false) };
+        if (moving) return router.post(`/bookings/${moving.id}/move`, slot, options);
+        router.post('/bookings', slot, options);
     };
 
     const slotClass = (cell: Cell) => {
@@ -219,6 +223,7 @@ export default function Planning({ date, today, max, courts, rows, moving, sport
                                                 {cell.available ? (
                                                     <button
                                                         type="button"
+                                                        disabled={busy}
                                                         onClick={() => book(cell, row)}
                                                         className={`flex h-14 w-full flex-col items-center justify-center rounded-lg border px-2 text-center font-semibold transition focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none ${slotClass(cell)}`}
                                                     >
