@@ -110,6 +110,23 @@ class AccountDeletionTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_an_account_never_confirmed_is_deleted_after_seven_days_but_never_one_with_a_history(): void
+    {
+        [$player] = $this->playerWithBooking('2026-10-23');
+        $fresh = User::factory()->unverified()->create();
+        // Lucas change son e-mail sans confirmer la nouvelle adresse : son compte a réservé, il reste.
+        $player->forceFill(['email_verified_at' => null])->save();
+
+        $this->travelTo(CarbonImmutable::parse('2026-10-26 10:00', Clock::ZONE));
+        $this->artisan('accounts:prune-unverified')->assertSuccessful();
+        $this->assertNotNull(User::find($fresh->id));
+
+        $this->travelTo(CarbonImmutable::parse('2026-10-28 10:00', Clock::ZONE));
+        $this->artisan('accounts:prune-unverified')->assertSuccessful();
+        $this->assertNull(User::withTrashed()->find($fresh->id));
+        $this->assertNotNull(User::find($player->id));
+    }
+
     public function test_accounts_are_anonymized_thirty_days_after_deletion_only(): void
     {
         [$player, $booking] = $this->playerWithBooking('2026-10-23');
