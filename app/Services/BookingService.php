@@ -25,6 +25,7 @@ use App\Notifications\MatchCancelled;
 use App\Notifications\MatchMoved;
 use App\Notifications\ShareDeclined;
 use App\Notifications\ShareInvitation;
+use App\Notifications\ShareReminder;
 use App\Notifications\SlotFreed;
 use App\Notifications\SpotAvailable;
 use Carbon\CarbonImmutable;
@@ -347,6 +348,30 @@ class BookingService
         }
 
         return $charged;
+    }
+
+    /**
+     * F10 : rappel à 48 h. Chaque invité dont la part reste impayée reçoit un seul e-mail, avant le débit de la garantie à 24 h.
+     */
+    public function remindUnpaidShares(): int
+    {
+        $players = BookingPlayer::with('booking.court', 'user')->where('status', 'invited')->where('is_organizer', false)->whereNull('reminded_at')
+            ->whereHas('booking', fn ($q) => $q->where('status', 'confirmed')
+                ->where('starts_at', '<=', now()->addHours(48))
+                ->where('starts_at', '>', now()->addHours(self::FREE_CANCELLATION_HOURS)))
+            ->get();
+        foreach ($players as $player) {
+            $player->update(['reminded_at' => now()]);
+            $mail = (new ShareReminder($player->booking, $player->share_cents))->locale($player->user?->locale ?? app()->getLocale());
+            // Un e-mail qui échoue est journalisé : le rappel n'est pas retenté, la garantie reste le filet.
+            try {
+                $player->user ? $player->user->notify($mail) : Notification::route('mail', $player->guest_email)->notify($mail);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        return $players->count();
     }
 
     /**

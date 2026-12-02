@@ -259,5 +259,7 @@
     "Vous avez payé :amount. La facture est dans votre espace.": "You paid :amount. The invoice is in your account.",
     "Annulation remboursée jusqu’au :date à :time.": "Cancellation refunded until :date at :time.",
     "Voir ma réservation et mon QR code": "See my booking and my QR code",
-    "dddd D MMMM": "dddd D MMMM"
+    "dddd D MMMM": "dddd D MMMM",
+    "Rappel : votre part n’est pas encore payée": "Reminder: your share is not paid yet",
+    "Votre part de :amount pour la partie du :date à :time sur le :court n’est pas encore payée.": "Your share of :amount for the game on :date at :time on :court is not paid yet."
 }

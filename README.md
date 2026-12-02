@@ -106,7 +106,7 @@ php artisan serve
 Régler `DB_DATABASE`, `DB_USERNAME` et `DB_PASSWORD` dans `.env` avant la migration.
 L'application répond sur http://localhost:8000. Si ce port est pris, `php artisan serve --port=8001` en ouvre un autre.
 
-Les tâches planifiées tournent dans un second terminal, avec `php artisan schedule:work`. Ce sont la garantie à 24 h,
+Les tâches planifiées tournent dans un second terminal, avec `php artisan schedule:work`. Ce sont le rappel à 48 h, la garantie à 24 h,
 la libération des créneaux non payés, la fin des suspensions, l'anonymisation, la purge des passages à la borne
 et celle du journal.
 Pour développer, `composer run dev` lance ensemble le serveur, la file d'attente, les journaux et Vite.

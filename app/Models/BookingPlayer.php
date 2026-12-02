@@ -10,11 +10,11 @@ class BookingPlayer extends Model
 {
     public $timestamps = false;
 
-    protected $fillable = ['booking_id', 'user_id', 'guest_email', 'is_organizer', 'share_cents', 'status'];
+    protected $fillable = ['booking_id', 'user_id', 'guest_email', 'is_organizer', 'share_cents', 'status', 'reminded_at'];
 
     protected function casts(): array
     {
-        return ['is_organizer' => 'boolean'];
+        return ['is_organizer' => 'boolean', 'reminded_at' => 'immutable_datetime'];
     }
 
     public function booking(): BelongsTo

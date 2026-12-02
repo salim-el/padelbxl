@@ -10,6 +10,8 @@ Artisan::command('inspire', function () {
 
 Schedule::command('bookings:expire-holds')->everyMinute();
 Schedule::command('bookings:charge-unpaid-shares')->everyFiveMinutes();
+// F10 : rappel à 48 h d'une part encore impayée, une seule fois par invité.
+Schedule::command('bookings:remind-unpaid-shares')->everyFifteenMinutes();
 Schedule::command('accounts:anonymize')->dailyAt('03:00');
 // Les passages à la borne ne sont gardés que trois mois (T18).
 Schedule::command('access-logs:prune')->dailyAt('03:15');
