@@ -7,7 +7,6 @@ use App\Models\Booking;
 use App\Models\Chargeback;
 use App\Models\Court;
 use App\Models\FraudFlag;
-use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Refund;
 use App\Models\StoreCredit;
