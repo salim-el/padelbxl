@@ -294,7 +294,8 @@ class FootballTest extends TestCase
             ->assertRedirect("/bookings/{$booking->public_id}")->assertSessionHas('success');
 
         $this->assertSame('confirmed', $booking->fresh()->status);
-        $this->assertSame(8, $sent);
+        // 8 invitations (la 9e est tombée en panne) et la confirmation de l'organisateur.
+        $this->assertSame(9, $sent);
     }
 
     public function test_a_refund_retried_after_a_stripe_failure_reuses_its_idempotency_key(): void
