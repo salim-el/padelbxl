@@ -199,6 +199,10 @@ const nl: Record<string, string> = {
     'Prix partagé': 'Gedeelde prijs',
     vous: 'jij',
     'Parties où l’on vous invite': 'Matchen waarvoor je uitgenodigd bent',
+    'Vos réservations': 'Jouw reservaties',
+    'Voir la partie': 'Match bekijken',
+    'Voir la réservation': 'Reservatie bekijken',
+    'Finir le paiement': 'Betaling afronden',
     'Parties ouvertes': 'Open matchen',
     'Compléter une partie': 'Een match aanvullen',
     'Des membres cherchent des joueurs. Vous payez votre part et recevez votre propre QR code.':

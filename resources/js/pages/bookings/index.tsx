@@ -1,10 +1,11 @@
 import { PageHeader } from '@/components/page-header';
 import { StatusBadge } from '@/components/status-badge';
+import { buttonVariants } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
 import { euros, SHARE_LABELS, shortMonth, ucfirst } from '@/lib/money';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { ChevronRight, Ticket, Users, Wallet } from 'lucide-react';
+import { Ticket, Users, Wallet } from 'lucide-react';
 
 type Booking = { id: string; court: string; date: string; time: string; status: string; price_cents: number };
 type Invitation = Booking & { organizer: string; share_cents: number; share_status: string };
@@ -86,7 +87,9 @@ export default function Index({
                                                 <span className="font-semibold">{euros(b.share_cents)}</span>
                                             </span>
                                         </span>
-                                        <ChevronRight className="size-5 text-[#5F6B78] transition group-hover:translate-x-0.5" aria-hidden />
+                                        <span className={buttonVariants({ variant: 'secondary', size: 'sm', className: 'shrink-0' })}>
+                                            {t('Voir la partie')}
+                                        </span>
                                     </Link>
                                 </li>
                             ))}
@@ -103,40 +106,47 @@ export default function Index({
                         </Link>
                     </div>
                 ) : (
-                    <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
-                        {bookings.map((b) => {
-                            // « samedi 24 octobre 2026 » : on garde le jour et le mois pour la pastille.
-                            const [, day, month] = b.date.split(' ');
-                            return (
-                                <li key={b.id}>
-                                    <Link
-                                        href={b.status === 'pending_payment' ? `/bookings/${b.id}/checkout` : `/bookings/${b.id}`}
-                                        className="bg-card group flex items-center gap-4 rounded-2xl border p-4 shadow-sm transition hover:border-[#1D5C7A] hover:shadow-md focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none"
-                                    >
-                                        <span
-                                            className={`flex size-16 shrink-0 flex-col items-center justify-center rounded-xl bg-[#E3F0F7] text-[#1D5C7A]`}
+                    <section aria-labelledby="mes-reservations" className="flex flex-col gap-3">
+                        <h2 id="mes-reservations" className="text-[22px] font-bold">
+                            {t('Vos réservations')}
+                        </h2>
+                        <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
+                            {bookings.map((b) => {
+                                // « samedi 24 octobre 2026 » : on garde le jour et le mois pour la pastille.
+                                const [, day, month] = b.date.split(' ');
+                                return (
+                                    <li key={b.id}>
+                                        <Link
+                                            href={b.status === 'pending_payment' ? `/bookings/${b.id}/checkout` : `/bookings/${b.id}`}
+                                            className="bg-card group flex items-center gap-4 rounded-2xl border p-4 shadow-sm transition hover:border-[#1D5C7A] hover:shadow-md focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none"
                                         >
-                                            <span className="text-2xl leading-none font-extrabold">{day}</span>
-                                            <span className="text-[11px] font-semibold uppercase">{shortMonth(month)}</span>
-                                        </span>
-                                        <span className="min-w-0 flex-1">
-                                            <span className="flex flex-wrap items-center gap-2">
-                                                <span className="font-bold">{b.court}</span>
+                                            <span
+                                                className={`flex size-16 shrink-0 flex-col items-center justify-center rounded-xl bg-[#E3F0F7] text-[#1D5C7A]`}
+                                            >
+                                                <span className="text-2xl leading-none font-extrabold">{day}</span>
+                                                <span className="text-[11px] font-semibold uppercase">{shortMonth(month)}</span>
                                             </span>
-                                            <span className="block text-sm text-[#5F6B78]">
-                                                {ucfirst(b.date)} · {b.time}
+                                            <span className="min-w-0 flex-1">
+                                                <span className="flex flex-wrap items-center gap-2">
+                                                    <span className="font-bold">{b.court}</span>
+                                                </span>
+                                                <span className="block text-sm text-[#5F6B78]">
+                                                    {ucfirst(b.date)} · {b.time}
+                                                </span>
+                                                <span className="mt-1 flex items-center gap-3">
+                                                    <StatusBadge status={b.status} />
+                                                    <span className="text-sm font-semibold">{euros(b.price_cents)}</span>
+                                                </span>
                                             </span>
-                                            <span className="mt-1 flex items-center gap-3">
-                                                <StatusBadge status={b.status} />
-                                                <span className="text-sm font-semibold">{euros(b.price_cents)}</span>
+                                            <span className={buttonVariants({ variant: 'secondary', size: 'sm', className: 'shrink-0' })}>
+                                                {t(b.status === 'pending_payment' ? 'Finir le paiement' : 'Voir la réservation')}
                                             </span>
-                                        </span>
-                                        <ChevronRight className="size-5 text-[#5F6B78] transition group-hover:translate-x-0.5" aria-hidden />
-                                    </Link>
-                                </li>
-                            );
-                        })}
-                    </ul>
+                                        </Link>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </section>
                 )}
             </div>
         </AppLayout>

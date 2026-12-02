@@ -199,6 +199,10 @@ const en: Record<string, string> = {
     'Prix partagé': 'Shared price',
     vous: 'you',
     'Parties où l’on vous invite': 'Games you are invited to',
+    'Vos réservations': 'Your bookings',
+    'Voir la partie': 'View game',
+    'Voir la réservation': 'View booking',
+    'Finir le paiement': 'Finish payment',
     'Parties ouvertes': 'Open games',
     'Compléter une partie': 'Fill a game',
     'Des membres cherchent des joueurs. Vous payez votre part et recevez votre propre QR code.':
