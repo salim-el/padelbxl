@@ -57,9 +57,11 @@ export default function AuthBladeLayout({
 
     return (
         <div className="relative isolate flex min-h-svh flex-col overflow-x-clip bg-[#F7F6F1] text-[#0E1B2C] md:bg-[#0E1B2C]">
-            {/* Sur PC, le fond reprend la photo de la lame, à peine floutée sous un voile marine : la carte blanche flotte dessus. */}
-            <img src={blade.src} alt="" aria-hidden className="absolute inset-0 -z-10 hidden h-full w-full scale-105 object-cover blur-sm md:block" />
-            <div className="absolute inset-0 -z-10 hidden bg-gradient-to-b from-[#0E1B2C]/80 via-[#0E1B2C]/65 to-[#0E1B2C]/90 md:block" aria-hidden />
+            {/* Sur PC, fond marine semé de raquettes, balles, ballons et buts dessinés en filigrane (motif-sport.svg). */}
+            <div
+                aria-hidden
+                className="absolute inset-0 -z-10 hidden bg-[url(/images/motif-sport.svg)] bg-[length:640px_640px] bg-repeat opacity-[0.07] md:block"
+            />
             <main className="flex flex-1 items-center justify-center px-4 py-6 md:px-10 md:py-10">
                 <div
                     className={cn(
