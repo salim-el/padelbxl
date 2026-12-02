@@ -103,7 +103,7 @@ export default function AuthBladeLayout({
                             aria-label={t('ArenaBxl, retour à l’accueil')}
                             className={cn('absolute top-6 left-6 z-10', register ? 'md:left-10' : 'md:left-[18%]')}
                         >
-                            <img src="/images/logo-fond-sombre.webp" alt="ArenaBxl" width={1200} height={428} className="h-10 w-auto md:h-12" />
+                            <img src="/images/logo-fond-sombre.webp" alt="ArenaBxl" width={1200} height={428} className="h-12 w-auto md:h-16" />
                         </Link>
                         <div className={cn('relative flex h-full flex-col justify-end gap-3 p-6 md:p-10', register ? 'md:pr-[18%]' : 'md:pl-[18%]')}>
                             <p className="font-mono text-xs font-bold tracking-widest uppercase">{t('Arena Padel Club · Anderlecht')}</p>
