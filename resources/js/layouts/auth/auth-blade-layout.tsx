@@ -60,7 +60,7 @@ export default function AuthBladeLayout({
             {/* Sur PC, fond crème semé de raquettes, balles, ballons et buts dessinés en filigrane (motif-sport.svg). */}
             <div
                 aria-hidden
-                className="absolute inset-0 -z-10 hidden bg-[url(/images/motif-sport.svg)] bg-[length:640px_640px] bg-repeat opacity-[0.07] md:block"
+                className="absolute inset-0 -z-10 hidden bg-[url(/images/motif-sport.svg)] bg-[length:640px_640px] bg-repeat opacity-[0.12] md:block"
             />
             <main className="flex flex-1 items-center justify-center px-4 py-6 md:px-10 md:py-10">
                 <div
