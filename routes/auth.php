@@ -46,7 +46,9 @@ Route::middleware('guest')->group(function () {
     Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])
         ->name('password.reset');
 
+    // Chaque essai coûte un hachage bcrypt : sans limite, un script occupait le serveur.
     Route::post('reset-password', [NewPasswordController::class, 'store'])
+        ->middleware('throttle:6,1')
         ->name('password.store');
 
     // F4 : réactivation d'un compte désactivé depuis moins de trente jours.

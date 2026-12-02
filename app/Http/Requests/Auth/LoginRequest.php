@@ -32,8 +32,9 @@ class LoginRequest extends FormRequest
         $this->ensureIsNotRateLimited();
 
         if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
-            // Après 5 échecs, le compte est bloqué 15 minutes (T16).
+            // T16 : 5 échecs bloquent le couple e-mail + IP 15 minutes ; 20 échecs bloquent le compte, quelle que soit l'IP.
             RateLimiter::hit($this->throttleKey(), 900);
+            RateLimiter::hit(self::accountKey((string) $this->string('email')), 900);
 
             throw ValidationException::withMessages([
                 'email' => __('auth.failed'),
@@ -41,18 +42,31 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+        RateLimiter::clear(self::accountKey((string) $this->string('email')));
+    }
+
+    /**
+     * Compteur par compte, commun au site et à l'API (TokenController). Sans lui, changer d'adresse IP redonnait 5 essais.
+     * Seuil plus haut que celui par IP : un tiers ne bloque pas facilement le compte d'un joueur (déni de service).
+     */
+    public const ACCOUNT_MAX_ATTEMPTS = 20;
+
+    public static function accountKey(string $email): string
+    {
+        return 'login-account|' . Str::transliterate(Str::lower($email));
     }
 
     /** @throws ValidationException */
     public function ensureIsNotRateLimited(): void
     {
-        if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
+        $account = self::accountKey((string) $this->string('email'));
+        if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5) && ! RateLimiter::tooManyAttempts($account, self::ACCOUNT_MAX_ATTEMPTS)) {
             return;
         }
 
         event(new Lockout($this));
 
-        $seconds = RateLimiter::availableIn($this->throttleKey());
+        $seconds = max(RateLimiter::availableIn($this->throttleKey()), RateLimiter::availableIn($account));
 
         throw ValidationException::withMessages([
             'email' => __('auth.throttle', [

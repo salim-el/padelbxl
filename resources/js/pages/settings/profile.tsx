@@ -20,7 +20,17 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: boolean; status?: string }) {
+export default function Profile({
+    mustVerifyEmail,
+    status,
+    phone,
+    level,
+}: {
+    mustVerifyEmail: boolean;
+    status?: string;
+    phone: string | null;
+    level: string | number | null;
+}) {
     const t = useT();
     const { auth } = usePage<SharedData>().props;
 
@@ -28,9 +38,9 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
         name: auth.user.name,
         email: auth.user.email,
         current_password: '',
-        phone: (auth.user.phone as string | null) ?? '',
+        phone: phone ?? '',
         locale: (auth.user.locale as string | null) ?? 'fr',
-        level: auth.user.level == null ? '' : String(Number(auth.user.level)),
+        level: level == null ? '' : String(Number(level)),
     });
     const emailChanged = data.email.trim().toLowerCase() !== auth.user.email.toLowerCase();
 

@@ -106,6 +106,20 @@ class ApiTest extends TestCase
         $this->postJson('/api/v1/tokens', ['email' => 'lucas.martin@example.test', 'password' => 'mauvais', 'device_name' => 'tests'])->assertTooManyRequests();
     }
 
+    public function test_an_account_locked_on_the_site_gets_no_api_token_either(): void
+    {
+        // 20 échecs sur le site, chacun depuis une autre adresse IP : le compte est bloqué partout.
+        foreach (range(1, 20) as $i) {
+            $this->withServerVariables(['REMOTE_ADDR' => "203.0.113.$i"])
+                ->post('/login', ['email' => 'lucas.martin@example.test', 'password' => 'mauvais']);
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.1'])
+            ->postJson('/api/v1/tokens', ['email' => 'lucas.martin@example.test', 'password' => DatabaseSeeder::DEMO_PASSWORD, 'device_name' => 'tests'])
+            ->assertUnprocessable()->assertJsonValidationErrors('email');
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+    }
+
     public function test_wrong_password_gives_no_token(): void
     {
         $this->postJson('/api/v1/tokens', ['email' => 'lucas.martin@example.test', 'password' => 'mauvais', 'device_name' => 'tests'])

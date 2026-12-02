@@ -85,7 +85,7 @@ class DemoSeeder extends Seeder
             }
             foreach ([['Sarah Janssens', 'sarah'], ['Mehdi El Amrani', 'mehdi'], ['Lotte Wouters', 'lotte'], ['Antoine Dubois', 'antoine'],
                 ['Nina Vermeulen', 'nina'], ['Julie Lambert', 'julie'], ['Pieter Claes', 'pieter']] as [$name, $key]) {
-                $user = User::create(['name' => $name, 'email' => strtolower(str_replace(' ', '.', $name)) . '@example.test', 'password' => Hash::make(DatabaseSeeder::DEMO_PASSWORD)]);
+                $user = User::create(['name' => $name, 'email' => strtolower(str_replace(' ', '.', $name)) . '@example.test', 'password' => Hash::make(config('app.demo_password') ?: DatabaseSeeder::DEMO_PASSWORD)]);
                 $user->forceFill(['email_verified_at' => now(), 'locale' => $key === 'lotte' || $key === 'pieter' ? 'nl' : 'fr'])->save();
                 // Inscrits il y a quatre semaines, ils ont aussi accepté les versions publiées depuis.
                 DatabaseSeeder::acceptLegalDocuments($user);
