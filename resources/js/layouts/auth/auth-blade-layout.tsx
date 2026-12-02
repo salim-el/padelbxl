@@ -57,17 +57,7 @@ export default function AuthBladeLayout({
 
     return (
         <div className="flex min-h-svh flex-col bg-[#F7F6F1] text-[#0E1B2C]">
-            {/* Même en-tête marine que l'accueil et les pages publiques : le logo « fond sombre » y est net. */}
-            <header className="bg-[#0E1B2C] text-[#F7F6F1]">
-                <div className="mx-auto flex max-w-[1100px] items-center justify-between gap-4 px-4 py-2 md:px-10">
-                    <Link href={route('home')} aria-label={t('ArenaBxl, retour à l’accueil')}>
-                        <img src="/images/logo-fond-sombre.webp" alt="ArenaBxl" width={1200} height={428} className="h-9 w-auto md:h-12" />
-                    </Link>
-                    <LanguageSwitcher />
-                </div>
-            </header>
-
-            <main className="flex flex-1 items-center justify-center px-4 py-8 md:px-10 md:py-10">
+            <main className="flex flex-1 items-center justify-center px-4 py-6 md:px-10 md:py-10">
                 <div
                     className={cn(
                         'grid w-full max-w-[1100px] overflow-hidden rounded-2xl border border-[#DAD7CC] bg-white shadow-xl [view-transition-name:auth-card] md:min-h-[880px]',
@@ -75,8 +65,13 @@ export default function AuthBladeLayout({
                     )}
                 >
                     <section
-                        className={cn('flex flex-col justify-center p-6 [view-transition-name:auth-form] md:px-12 md:py-8', register && 'md:order-2')}
+                        className={cn(
+                            'relative flex flex-col justify-center p-6 [view-transition-name:auth-form] md:px-12 md:py-8',
+                            register && 'md:order-2',
+                        )}
                     >
+                        {/* Langue dans le coin du formulaire : la page n'a plus de barre en haut. */}
+                        <LanguageSwitcher className="absolute top-4 right-4 text-[#0E1B2C]" />
                         <h1 className="text-[34px] leading-tight font-bold uppercase">{t(title)}</h1>
                         <p className="mt-2 text-sm text-[#5F6B78]">{t(description)}</p>
                         <div className="mt-6">
@@ -88,7 +83,7 @@ export default function AuthBladeLayout({
 
                     <aside
                         className={cn(
-                            'relative order-first min-h-56 overflow-hidden bg-[#0E1B2C] text-[#F7F6F1] [view-transition-name:auth-blade]',
+                            'relative order-first min-h-80 overflow-hidden bg-[#0E1B2C] text-[#F7F6F1] [view-transition-name:auth-blade] md:min-h-0',
                             register
                                 ? 'md:order-1 md:[clip-path:polygon(0_0,100%_0,86%_100%,0_100%)]'
                                 : 'md:order-2 md:[clip-path:polygon(14%_0,100%_0,100%_100%,0_100%)]',
@@ -101,7 +96,15 @@ export default function AuthBladeLayout({
                             alt=""
                             className="absolute inset-0 h-full w-full object-cover"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#0E1B2C] via-[#0E1B2C]/45 to-transparent" aria-hidden />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#0E1B2C] via-[#0E1B2C]/45 to-[#0E1B2C]/30" aria-hidden />
+                        {/* Logo en haut de la lame, sur la photo assombrie : la version « fond sombre » y reste nette. */}
+                        <Link
+                            href={route('home')}
+                            aria-label={t('ArenaBxl, retour à l’accueil')}
+                            className={cn('absolute top-6 left-6 z-10', register ? 'md:left-10' : 'md:left-[18%]')}
+                        >
+                            <img src="/images/logo-fond-sombre.webp" alt="ArenaBxl" width={1200} height={428} className="h-10 w-auto md:h-12" />
+                        </Link>
                         <div className={cn('relative flex h-full flex-col justify-end gap-3 p-6 md:p-10', register ? 'md:pr-[18%]' : 'md:pl-[18%]')}>
                             <p className="font-mono text-xs font-bold tracking-widest uppercase">{t('Arena Padel Club · Anderlecht')}</p>
                             <p className="text-2xl font-extrabold uppercase md:text-3xl">{t(blade.title).replace(' ?', ' ?')}</p>
