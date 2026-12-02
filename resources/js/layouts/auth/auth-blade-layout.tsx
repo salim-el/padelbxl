@@ -3,8 +3,12 @@ import LanguageSwitcher from '@/components/language-switcher';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Link, router } from '@inertiajs/react';
+import { useState } from 'react';
 
 type Mode = 'login' | 'register';
+
+// Vrai entre le clic et l'arrivée sur l'autre page : la nouvelle carte s'ouvre couverte puis rétracte sa lame.
+let revealNext = false;
 
 // Chaque page a sa photo : le padel à la connexion, le foot à 5 à l'inscription.
 const BLADES: Record<Mode, { src: string; srcSet: string; title: string; text: string; cta: string; href: string }> = {
@@ -46,13 +50,26 @@ export default function AuthBladeLayout({
     const blade = BLADES[mode];
     const register = mode === 'register';
 
-    // La lame glisse d'un côté de la carte à l'autre (View Transitions du navigateur). Sans cette API, ou si le
-    // visiteur demande moins d'animations, la page change simplement.
+    // La lame couvre toute la carte, la page change, puis la nouvelle lame se rétracte de l'autre côté : un seul geste
+    // en deux temps. Sur téléphone, sans animation demandée ou avec une touche de modification, la page change simplement.
+    const [reveal] = useState(() => {
+        const r = revealNext;
+        revealNext = false;
+        return r;
+    });
+    const [covering, setCovering] = useState(false);
     const swap = (e: React.MouseEvent) => {
+        const link = (e.target as HTMLElement).closest('a');
+        if (!link || new URL(link.href).pathname !== blade.href) return;
         const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (!('startViewTransition' in document) || calm || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+        const pc = window.matchMedia('(min-width: 48rem)').matches;
+        if (!pc || calm || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
         e.preventDefault();
-        document.startViewTransition(() => new Promise<void>((done) => router.visit(blade.href, { onFinish: () => done() })));
+        setCovering(true);
+        window.setTimeout(() => {
+            revealNext = true;
+            router.visit(blade.href);
+        }, 300);
     };
 
     return (
@@ -64,15 +81,13 @@ export default function AuthBladeLayout({
             />
             <main className="flex flex-1 items-center justify-center px-4 py-6 md:px-10 md:py-10">
                 <div
-                    className={cn(
-                        'grid w-full max-w-[1100px] overflow-hidden rounded-2xl border border-[#DAD7CC] bg-white shadow-xl [view-transition-name:auth-card] md:min-h-[880px] md:border-white/10 md:shadow-2xl md:shadow-black/50',
-                        register ? 'md:grid-cols-[46%_minmax(0,1fr)]' : 'md:grid-cols-[minmax(0,1fr)_46%]',
-                    )}
+                    onClickCapture={swap}
+                    className="relative flex w-full max-w-[1100px] flex-col overflow-hidden rounded-2xl border border-[#DAD7CC] bg-white shadow-xl md:block md:border-white/10 md:shadow-2xl md:shadow-black/50"
                 >
                     <section
                         className={cn(
-                            'relative flex flex-col justify-center p-6 [view-transition-name:auth-form] md:px-12 md:py-8',
-                            register && 'md:order-2',
+                            'relative flex flex-col justify-center p-6 md:min-h-[880px] md:w-[54%] md:px-12 md:py-8',
+                            register && 'md:ml-auto',
                         )}
                     >
                         {/* Langue dans le coin du formulaire : la page n'a plus de barre en haut. */}
@@ -88,10 +103,12 @@ export default function AuthBladeLayout({
 
                     <aside
                         className={cn(
-                            'relative order-first min-h-80 overflow-hidden bg-[#0E1B2C] text-[#F7F6F1] [view-transition-name:auth-blade] md:min-h-0',
+                            'relative order-first min-h-80 overflow-hidden bg-[#0E1B2C] text-[#F7F6F1] md:absolute md:inset-y-0 md:min-h-0 md:w-[46%]',
                             register
-                                ? 'md:order-1 md:[clip-path:polygon(0_0,100%_0,86%_100%,0_100%)]'
-                                : 'md:order-2 md:[clip-path:polygon(14%_0,100%_0,100%_100%,0_100%)]',
+                                ? 'md:left-0 md:[clip-path:polygon(0_0,100%_0,86%_100%,0_100%)]'
+                                : 'md:right-0 md:[clip-path:polygon(14%_0,100%_0,100%_100%,0_100%)]',
+                            covering && 'auth-cover',
+                            reveal && 'auth-reveal',
                         )}
                     >
                         <img
@@ -116,7 +133,6 @@ export default function AuthBladeLayout({
                             <p className="max-w-xs text-sm text-[#F7F6F1]/85">{t(blade.text)}</p>
                             <Link
                                 href={blade.href}
-                                onClick={swap}
                                 className="mt-2 inline-flex w-fit rounded-md border border-[#F7F6F1]/60 px-4 py-2 text-[15px] font-bold transition hover:bg-[#F7F6F1] hover:text-[#0E1B2C]"
                             >
                                 {t(blade.cta)}
@@ -126,10 +142,7 @@ export default function AuthBladeLayout({
                 </div>
             </main>
 
-            <nav
-                aria-label={t('Liens du pied de page')}
-                className="flex flex-wrap justify-center gap-4 pb-6 text-xs text-[#5F6B78]"
-            >
+            <nav aria-label={t('Liens du pied de page')} className="flex flex-wrap justify-center gap-4 pb-6 text-xs text-[#5F6B78]">
                 <Link href="/" className="hover:underline">
                     {t('Accueil')}
                 </Link>
