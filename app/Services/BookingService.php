@@ -19,6 +19,7 @@ use App\Models\Refund;
 use App\Models\User;
 use App\Models\WaitlistEntry;
 use App\Notifications\AccessPassLink;
+use App\Notifications\BookingConfirmed;
 use App\Notifications\GuaranteeDeclined;
 use App\Notifications\MatchCancelled;
 use App\Notifications\MatchMoved;
@@ -271,10 +272,14 @@ class BookingService
                 $lines[] = ['label' => $item->product->name, 'quantity' => $item->quantity, 'unit' => $item->unit_price_cents, 'vat' => (float) $item->vat_rate];
             }
             // Au comptoir, le membre du personnel encaisse : aucun avoir n'entre en jeu.
-            $this->charge($booking, $player, $user, $lines, $method, useCredit: $method === 'card', reference: $reference, received: $received);
+            $payment = $this->charge($booking, $player, $user, $lines, $method, useCredit: $method === 'card', reference: $reference, received: $received);
             $player->update(['status' => 'paid']);
             $booking->update(['hold_expires_at' => null]);
             $this->transition($booking, 'confirmed', 'Paiement reçu.', $user->id);
+            // F16 : e-mail de confirmation. Un ticket du comptoir reçoit déjà son lien vers le QR code.
+            if ($booking->walk_in_name === null) {
+                self::mailAfterCommit(fn () => $user->notify((new BookingConfirmed($booking, $payment->amount_cents))->locale($user->locale ?? app()->getLocale())));
+            }
 
             return $booking->fresh();
         });

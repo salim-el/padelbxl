@@ -269,5 +269,11 @@
     "Signalement classé.": "Melding afgesloten.",
     "Un autre membre du personnel doit annuler une partie où vous jouez.": "Een ander personeelslid moet een wedstrijd annuleren waarin je zelf speelt.",
     "La page a expiré. Rechargez-la puis réessayez.": "De pagina is verlopen. Herlaad ze en probeer opnieuw.",
-    "Trop de tentatives. Patientez une minute puis réessayez.": "Te veel pogingen. Wacht een minuut en probeer opnieuw."
+    "Trop de tentatives. Patientez une minute puis réessayez.": "Te veel pogingen. Wacht een minuut en probeer opnieuw.",
+    "Votre réservation est confirmée": "Je reservering is bevestigd",
+    "Votre partie est réservée le :date à :time sur le :court.": "Je partij is gereserveerd op :date om :time op :court.",
+    "Vous avez payé :amount. La facture est dans votre espace.": "Je hebt :amount betaald. De factuur staat in je account.",
+    "Annulation remboursée jusqu’au :date à :time.": "Annuleren met terugbetaling kan tot :date om :time.",
+    "Voir ma réservation et mon QR code": "Mijn reservering en QR-code bekijken",
+    "dddd D MMMM": "dddd D MMMM"
 }

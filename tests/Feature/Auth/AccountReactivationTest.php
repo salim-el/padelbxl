@@ -94,7 +94,8 @@ class AccountReactivationTest extends TestCase
         $answers = collect([self::EMAIL, 'ines.laurent@example.test', 'personne@example.test'])
             ->map(fn ($email) => $this->withoutDefer()->post('/reactivate-account', ['email' => $email])->getSession()->get('status'));
 
-        Notification::assertNothingSent();
+        // Seule la confirmation de la partie du 23/10 est partie : aucun lien de réactivation.
+        Notification::assertSentTimes(ReactivateAccount::class, 0);
         $this->assertCount(1, $answers->unique());
         $this->assertNotNull($answers->first());
 

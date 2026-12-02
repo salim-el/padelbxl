@@ -253,5 +253,11 @@
     "Signalement classé.": "Flag closed.",
     "Un autre membre du personnel doit annuler une partie où vous jouez.": "Another staff member must cancel a match you are playing in.",
     "La page a expiré. Rechargez-la puis réessayez.": "The page has expired. Reload it and try again.",
-    "Trop de tentatives. Patientez une minute puis réessayez.": "Too many attempts. Wait a minute and try again."
+    "Trop de tentatives. Patientez une minute puis réessayez.": "Too many attempts. Wait a minute and try again.",
+    "Votre réservation est confirmée": "Your booking is confirmed",
+    "Votre partie est réservée le :date à :time sur le :court.": "Your game is booked on :date at :time on :court.",
+    "Vous avez payé :amount. La facture est dans votre espace.": "You paid :amount. The invoice is in your account.",
+    "Annulation remboursée jusqu’au :date à :time.": "Cancellation refunded until :date at :time.",
+    "Voir ma réservation et mon QR code": "See my booking and my QR code",
+    "dddd D MMMM": "dddd D MMMM"
 }

@@ -6,6 +6,7 @@ use App\Exceptions\BookingException;
 use App\Models\Booking;
 use App\Models\Court;
 use App\Models\User;
+use App\Notifications\BookingConfirmed;
 use App\Services\BookingService;
 use App\Services\Clock;
 use Carbon\CarbonImmutable;
@@ -13,6 +14,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -53,6 +55,24 @@ class BookingRulesTest extends TestCase
         $other = User::factory()->create();
         $this->expectException(BookingException::class);
         $this->service->hold($other, $this->court(2), $this->slot());
+    }
+
+    public function test_a_paid_booking_sends_one_confirmation_email(): void
+    {
+        Notification::fake();
+        $booking = $this->service->hold($this->lucas, $this->court(2), $this->slot());
+
+        $this->service->confirmPayment($booking, $this->lucas);
+
+        // Le joueur reçoit le créneau, le montant payé et un lien vers son QR code.
+        Notification::assertSentToTimes($this->lucas, BookingConfirmed::class, 1);
+        Notification::assertSentTo($this->lucas, BookingConfirmed::class, function (BookingConfirmed $n) use ($booking) {
+            $mail = $n->toMail($this->lucas);
+
+            return $mail->subject === 'Votre réservation est confirmée'
+                && str_contains(implode(' ', $mail->introLines), '48,00 €')
+                && $mail->actionUrl === route('bookings.show', $booking);
+        });
     }
 
     public function test_expired_hold_frees_the_slot(): void
