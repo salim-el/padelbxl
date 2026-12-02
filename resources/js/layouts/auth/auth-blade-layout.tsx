@@ -56,8 +56,8 @@ export default function AuthBladeLayout({
     };
 
     return (
-        <div className="relative isolate flex min-h-svh flex-col overflow-x-clip bg-[#F7F6F1] text-[#0E1B2C] md:bg-[#0E1B2C]">
-            {/* Sur PC, fond marine semé de raquettes, balles, ballons et buts dessinés en filigrane (motif-sport.svg). */}
+        <div className="relative isolate flex min-h-svh flex-col overflow-x-clip bg-[#F7F6F1] text-[#0E1B2C]">
+            {/* Sur PC, fond crème semé de raquettes, balles, ballons et buts dessinés en filigrane (motif-sport.svg). */}
             <div
                 aria-hidden
                 className="absolute inset-0 -z-10 hidden bg-[url(/images/motif-sport.svg)] bg-[length:640px_640px] bg-repeat opacity-[0.07] md:block"
@@ -128,7 +128,7 @@ export default function AuthBladeLayout({
 
             <nav
                 aria-label={t('Liens du pied de page')}
-                className="flex flex-wrap justify-center gap-4 pb-6 text-xs text-[#5F6B78] md:text-[#F7F6F1]/75"
+                className="flex flex-wrap justify-center gap-4 pb-6 text-xs text-[#5F6B78]"
             >
                 <Link href="/" className="hover:underline">
                     {t('Accueil')}
