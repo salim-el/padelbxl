@@ -97,10 +97,10 @@ export default function Home({ prices }: { prices: Price[] }) {
                 <header className={NAVY}>
                     <nav
                         aria-label={t('Navigation principale')}
-                        className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-4 px-4 py-2 md:px-10"
+                        className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-3 px-4 py-2 md:gap-4 md:px-10"
                     >
-                        <Link href="/" aria-label={t('ArenaBxl, accueil')}>
-                            <img src="/images/logo-fond-sombre.webp" alt="ArenaBxl" width={1200} height={428} className="h-12 w-auto" />
+                        <Link href="/" aria-label={t('ArenaBxl, accueil')} className="shrink-0">
+                            <img src="/images/logo-fond-sombre.webp" alt="ArenaBxl" width={1200} height={428} className="h-9 w-auto md:h-12" />
                         </Link>
                         <ul className="hidden items-center gap-6 text-sm font-semibold md:flex">
                             <li>
@@ -119,9 +119,9 @@ export default function Home({ prices }: { prices: Price[] }) {
                                 </Link>
                             </li>
                         </ul>
-                        {/* Écran étroit : les liens passent à la ligne au lieu de pousser « Réserver » hors de l'écran.
-                            « Inscription » reste visible à toutes les largeurs : c'est le seul lien de l'accueil vers la création de compte. */}
-                        <div className="flex flex-wrap items-center justify-end gap-3">
+                        {/* Charte : en-tête marine de 56 à 72 px, avec logo, langue et compte. Sur mobile, seule « Connexion » tient
+                            sur la ligne : « Inscription » reste sur la page de connexion, « Réserver » juste en dessous dans l'accueil. */}
+                        <div className="flex flex-wrap items-center justify-end gap-2 md:gap-3">
                             <LanguageSwitcher />
                             {auth.user ? (
                                 <Link href="/bookings" className="text-sm font-semibold hover:underline">
@@ -134,14 +134,14 @@ export default function Home({ prices }: { prices: Price[] }) {
                                     </Link>
                                     <Link
                                         href="/register"
-                                        className="rounded-md border border-[#F7F6F1]/40 px-4 py-2 text-[15px] font-bold transition hover:bg-white/10"
+                                        className="hidden rounded-md border border-[#F7F6F1]/40 px-4 py-2 text-[15px] font-bold transition hover:bg-white/10 md:inline-block"
                                     >
                                         {t('Inscription')}
                                     </Link>
                                 </>
                             )}
                             {/* Un seul bouton principal par écran : « Réserver » reste secondaire ici. cn() retire px-6 py-3 de GHOST au profit de px-4 py-2. */}
-                            <Link href="/planning" className={cn(GHOST, 'px-4 py-2')}>
+                            <Link href="/planning" className={cn(GHOST, 'hidden px-4 py-2 md:inline-flex')}>
                                 {t('Réserver')}
                             </Link>
                         </div>
