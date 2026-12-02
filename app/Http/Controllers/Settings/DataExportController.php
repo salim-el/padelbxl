@@ -3,12 +3,16 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
+use App\Models\AccountStatusHistory;
 use App\Models\Booking;
 use App\Models\BookingPlayer;
+use App\Models\Consent;
 use App\Models\CreditNote;
+use App\Models\Dispute;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\StoreCredit;
+use App\Models\SuspensionAppeal;
 use App\Models\WaitlistEntry;
 use App\Services\BookingService;
 use Illuminate\Http\JsonResponse;
@@ -47,7 +51,47 @@ class DataExportController extends Controller
                 'status' => $user->status,
                 'two_factor_enabled' => $user->hasTwoFactor(),
                 'created_at' => $user->created_at?->toIso8601String(),
+                // Données que le joueur a fournies lui-même (art. 20) ou qui le concernent (art. 15).
+                'phone' => $user->phone,
+                'birth_date' => $user->birth_date?->toDateString(),
+                'guardian_email' => $user->guardian_email,
+                'level' => $user->level,
+                'suspended_until' => $user->suspended_until?->toIso8601String(),
+                'deactivated_at' => $user->deactivated_at?->toIso8601String(),
             ],
+            // Preuve de chaque acceptation des conditions : version, date et adresse IP enregistrée.
+            'consents' => Consent::with('document')->where('user_id', $user->id)->orderBy('accepted_at')->get()->map(fn (Consent $c) => [
+                'document' => $c->document?->type,
+                'version' => $c->document?->version,
+                'locale' => $c->document?->locale,
+                'accepted_at' => $c->accepted_at?->toIso8601String(),
+                'ip_address' => $c->ip_address,
+            ])->all(),
+            // Le texte et la décision, pas le nom du membre du personnel qui a décidé.
+            'disputes' => Dispute::with('booking.court')->where('user_id', $user->id)->orderBy('created_at')->get()->map(fn (Dispute $d) => [
+                'booking' => $booking($d->booking),
+                'reason' => $d->reason,
+                'has_attachment' => $d->attachment_path !== null,
+                'status' => $d->status,
+                'decision_note' => $d->decision_note,
+                'refunded_cents' => $d->refunded_cents,
+                'created_at' => $d->created_at?->toIso8601String(),
+                'decided_at' => $d->decided_at?->toIso8601String(),
+            ])->all(),
+            'suspension_appeals' => SuspensionAppeal::where('user_id', $user->id)->orderBy('created_at')->get()->map(fn (SuspensionAppeal $a) => [
+                'message' => $a->message,
+                'status' => $a->status,
+                'decision_note' => $a->decision_note,
+                'created_at' => $a->created_at?->toIso8601String(),
+                'decided_at' => $a->decided_at?->toIso8601String(),
+            ])->all(),
+            'account_status_history' => AccountStatusHistory::where('user_id', $user->id)->orderBy('created_at')->get()->map(fn (AccountStatusHistory $h) => [
+                'from' => $h->from_status,
+                'to' => $h->to_status,
+                'reason' => $h->reason,
+                'until' => $h->until?->toIso8601String(),
+                'at' => $h->created_at?->toIso8601String(),
+            ])->all(),
             // Réservations faites pour un client du comptoir exclues : ce sont les données de ce client.
             'bookings_as_organizer' => Booking::with('court', 'items.product', 'players')->where('organizer_id', $user->id)->whereNull('walk_in_name')
                 ->orderBy('starts_at')->get()->map(fn (Booking $b) => [
