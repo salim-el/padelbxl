@@ -46,12 +46,17 @@ export default function LegalLayout({
                         aria-label={t('Navigation principale')}
                         className={`mx-auto flex w-full ${width} items-center justify-between gap-4 px-4 py-2 md:px-10`}
                     >
-                        <Link href="/" aria-label={t('ArenaBxl, accueil')}>
+                        {/* -ml-1.5 : l'image du logo a 6 px de vide à gauche ; le dessin s'aligne ainsi sur le titre de la page. */}
+                        <Link href="/" aria-label={t('ArenaBxl, accueil')} className="-ml-1.5">
                             <img src="/images/logo-fond-sombre.webp" alt="ArenaBxl" width={1200} height={428} className="h-12 w-auto" />
                         </Link>
                         <div className="flex items-center gap-4">
-                            <Link href="/" className="flex items-center gap-1.5 text-sm font-semibold hover:underline">
-                                <ArrowLeft className="size-4" aria-hidden /> {t('Retour à l’accueil')}
+                            <Link
+                                href="/"
+                                className="group inline-flex items-center gap-2 rounded-full border border-[#F7F6F1]/40 px-4 py-1.5 text-sm font-semibold transition hover:border-[#c8e64a] hover:bg-[#c8e64a] hover:text-[#0E1B2C] focus-visible:ring-2 focus-visible:ring-[#c8e64a] focus-visible:outline-none"
+                            >
+                                <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-0.5" aria-hidden />{' '}
+                                {t('Retour à l’accueil')}
                             </Link>
                             <LanguageSwitcher />
                         </div>
