@@ -8,6 +8,7 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Notifications\MatchCancelled;
 use App\Notifications\ShareInvitation;
+use App\Notifications\ShareReminder;
 use App\Services\BookingService;
 use App\Services\Clock;
 use App\Services\StripePayments;
@@ -262,6 +263,25 @@ class SplitPaymentTest extends TestCase
         $this->assertSame(4800, (int) DB::table('payments')->where('booking_id', $booking->id)->where('payer_id', $this->lucas->id)->sum('amount_cents'));
         $this->assertSame(['paid', 'covered', 'covered'], $booking->players()->orderBy('id')->pluck('status')->all());
         $this->assertSame([1600], DB::table('refunds')->pluck('amount_cents')->all());
+    }
+
+    public function test_unpaid_partners_get_one_reminder_48_hours_before(): void
+    {
+        [$booking] = $this->share(['ines.laurent@example.test', 'autre@example.test']);
+        $service = app(BookingService::class);
+
+        // Le 20/10 à 10 h, le match du 23/10 à 19 h 30 est encore à plus de 48 h.
+        $this->assertSame(0, $service->remindUnpaidShares());
+
+        // Le 22/10 à 12 h, à 31 h 30 du match : un rappel à chaque invité, membre ou sans compte.
+        $this->travelTo(CarbonImmutable::parse('2026-10-22 12:00', Clock::ZONE));
+        $this->assertSame(2, $service->remindUnpaidShares());
+        Notification::assertSentTo($this->ines, ShareReminder::class);
+        Notification::assertSentOnDemand(ShareReminder::class, fn ($n, $channels, $notifiable) => $notifiable->routes['mail'] === 'autre@example.test');
+
+        // Le passage suivant ne renvoie rien.
+        $this->assertSame(0, $service->remindUnpaidShares());
+        Notification::assertSentTimes(ShareReminder::class, 2);
     }
 
     public function test_a_late_cancellation_tells_the_guests_who_had_not_paid(): void
