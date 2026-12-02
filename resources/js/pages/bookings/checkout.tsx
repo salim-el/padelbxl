@@ -6,7 +6,7 @@ import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
 import { SPORT_LABELS, euros, ucfirst } from '@/lib/money';
 import { Head, useForm, usePage } from '@inertiajs/react';
-import { CalendarDays, Clock, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { ShieldAlert, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 type Booking = {
@@ -101,7 +101,6 @@ export default function Checkout({
                         aria-live="polite"
                         className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-bold ${urgent ? 'bg-[#CC3342] text-white' : 'bg-[#17304A] text-[#F7F6F1]'}`}
                     >
-                        <Clock className="size-5" aria-hidden />
                         {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
                         <span className="sr-only">{t('avant la libération du créneau')}</span>
                     </span>
@@ -113,12 +112,8 @@ export default function Checkout({
                         {t(SPORT_LABELS[sport])} · {t(':n joueurs par terrain', { n: max_guests + 1 })}
                     </p>
                     <ul className="mt-3 space-y-2 text-sm">
-                        <li className="flex items-center gap-2">
-                            <CalendarDays className="size-5 text-[#1D5C7A]" aria-hidden /> {ucfirst(booking.date)}
-                        </li>
-                        <li className="flex items-center gap-2">
-                            <Clock className="size-5 text-[#1D5C7A]" aria-hidden /> {booking.time}
-                        </li>
+                        <li className="flex items-center gap-2">{ucfirst(booking.date)}</li>
+                        <li className="flex items-center gap-2">{booking.time}</li>
                         {booking.refundable ? (
                             <li className="flex items-center gap-2">
                                 <ShieldCheck className="size-5 text-[#4E6600]" aria-hidden />{' '}

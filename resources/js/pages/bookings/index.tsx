@@ -5,7 +5,7 @@ import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
 import { euros, SHARE_LABELS, shortMonth, ucfirst } from '@/lib/money';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { Ticket, Users, Wallet } from 'lucide-react';
+import { Ticket } from 'lucide-react';
 
 type Booking = { id: string; court: string; date: string; time: string; status: string; price_cents: number };
 type Invitation = Booking & { organizer: string; share_cents: number; share_status: string };
@@ -44,7 +44,6 @@ export default function Index({
 
                 {store_credit.cents > 0 && (
                     <section aria-labelledby="avoir" className="flex items-center gap-4 rounded-2xl border border-[#4E6600]/30 bg-[#EEF4D6] p-4">
-                        <Wallet className="size-6 shrink-0 text-[#1D5C7A]" aria-hidden />
                         <div className="min-w-0 flex-1">
                             <h2 id="avoir" className="text-[22px] font-bold">
                                 {t('Votre avoir : :amount', { amount: euros(store_credit.cents) })}
@@ -71,7 +70,10 @@ export default function Index({
                                         className="bg-card group flex h-full flex-col gap-4 rounded-2xl border p-4 shadow-sm transition hover:border-[#1D5C7A] hover:shadow-md focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none"
                                     >
                                         <span className="flex w-full items-center gap-4">
-                                            <Users className="size-6 shrink-0 text-[#1D5C7A]" aria-hidden />
+                                            <span className="flex size-16 shrink-0 flex-col items-center justify-center rounded-xl bg-[#E3F0F7] text-[#1D5C7A]">
+                                                <span className="text-2xl leading-none font-extrabold">{b.date.split(' ')[1]}</span>
+                                                <span className="text-[11px] font-semibold uppercase">{shortMonth(b.date.split(' ')[2])}</span>
+                                            </span>
                                             <span className="min-w-0 flex-1">
                                                 <span className="block font-bold">
                                                     {b.court} · {t('Invitation de :name', { name: b.organizer })}

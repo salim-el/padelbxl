@@ -4,7 +4,6 @@ import { SPORT_LABELS, euros } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { CalendarDays, CreditCard, QrCode, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 type Price = { name: string; start: string; end: string; price_cents: number; sport: string; players: number; minutes: number };
@@ -45,20 +44,14 @@ function Photo({
     );
 }
 
-function Step({ n, icon: Icon, title, text }: { n: number; icon: typeof CalendarDays; title: string; text: string }) {
+function Step({ n, title, text }: { n: number; title: string; text: string }) {
     const t = useT();
 
     return (
         <li className="flex flex-col rounded-2xl border border-[#DAD7CC] bg-white p-6 shadow-sm">
-            <div className="flex items-center gap-3">
-                <span
-                    className="flex size-10 items-center justify-center rounded-full bg-[#0E1B2C] text-lg font-extrabold text-[#F7F6F1]"
-                    aria-hidden
-                >
-                    {n}
-                </span>
-                <Icon className="size-6 text-[#1D5C7A]" aria-hidden />
-            </div>
+            <span className="flex size-10 items-center justify-center rounded-full bg-[#0E1B2C] text-lg font-extrabold text-[#F7F6F1]" aria-hidden>
+                {n}
+            </span>
             <h3 className="mt-4 text-[22px] font-bold">{t(title)}</h3>
             <p className="mt-1 text-[#5F6B78]">{t(text)}</p>
         </li>
@@ -217,25 +210,21 @@ export default function Home({ prices }: { prices: Price[] }) {
                         <ol className="mt-8 grid gap-4 md:grid-cols-2">
                             <Step
                                 n={1}
-                                icon={CalendarDays}
                                 title="Choisissez un créneau"
                                 text="Le planning montre les terrains libres en temps réel, sans compte. Les tarifs donnent la durée d’un créneau pour chaque sport."
                             />
                             <Step
                                 n={2}
-                                icon={Users}
                                 title="Partagez le prix"
                                 text="Invitez vos partenaires par e-mail : jusqu’à 3 au padel, 9 au foot. Chacun paie sa part en ligne et reçoit sa propre facture."
                             />
                             <Step
                                 n={3}
-                                icon={CreditCard}
                                 title="Payez votre part"
                                 text="Le créneau est bloqué 10 minutes pour vous. Annulation remboursée jusqu’à 24 h avant le match."
                             />
                             <Step
                                 n={4}
-                                icon={QrCode}
                                 title="Entrez avec votre QR code"
                                 text="Chaque joueur reçoit son propre QR code. Il ouvre le terrain 15 minutes avant le début : pas de clé, pas d’attente à l’accueil."
                             />
@@ -286,7 +275,6 @@ export default function Home({ prices }: { prices: Price[] }) {
                                 })}
                             </div>
                             <p className="mt-6 flex items-start gap-3 rounded-xl bg-[#EEF4D6] p-4 text-[#0E1B2C]">
-                                <Users className="mt-0.5 size-5 shrink-0" aria-hidden />
                                 <span>
                                     {t(
                                         'L’organisateur invite ses partenaires. Chacun paie sa part en ligne et reçoit sa facture et son QR code. À 24 h du match, l’organisateur règle les parts encore impayées.',
