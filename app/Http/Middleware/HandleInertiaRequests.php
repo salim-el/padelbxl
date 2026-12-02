@@ -40,7 +40,9 @@ class HandleInertiaRequests extends Middleware
             // F9 : vrai quand le paiement passe par Stripe (mode test) ; les écrans de paiement le disent au joueur.
             'stripe' => app(StripePayments::class)->enabled(),
             'auth' => [
-                'user' => $request->user(),
+                // Minimisation (RGPD art. 5) : chaque page n'emporte que ce que l'en-tête et les menus affichent.
+                // Téléphone et niveau ne vont qu'à la page du profil (ProfileController::edit).
+                'user' => $request->user()?->only(['id', 'name', 'email', 'email_verified_at', 'role', 'locale']),
             ],
         ]);
     }

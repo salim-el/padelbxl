@@ -59,6 +59,37 @@ class AuthenticationTest extends TestCase
         $this->assertAuthenticated();
     }
 
+    public function test_changing_ip_address_does_not_give_endless_attempts_on_one_account()
+    {
+        $user = User::factory()->create();
+        // Une adresse IP par essai : le blocage par couple e-mail + IP ne joue jamais, le blocage par compte si.
+        for ($i = 1; $i <= 20; $i++) {
+            $this->withServerVariables(['REMOTE_ADDR' => "203.0.113.$i"])
+                ->post('/login', ['email' => $user->email, 'password' => 'mauvais-mot-de-passe']);
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.99'])
+            ->post('/login', ['email' => $user->email, 'password' => 'password'])->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        // Le blocage du compte dure aussi 15 minutes.
+        $this->travel(16)->minutes();
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.99'])->post('/login', ['email' => $user->email, 'password' => 'password']);
+        $this->assertAuthenticated();
+    }
+
+    public function test_pages_only_share_the_fields_the_layout_needs()
+    {
+        $user = User::factory()->create();
+        $user->forceFill(['phone' => '+32 470 12 34 56'])->save();
+
+        $page = $this->actingAs($user)->get('/settings/profile')->assertOk()->viewData('page');
+
+        $this->assertSame(['id', 'name', 'email', 'email_verified_at', 'role', 'locale'], array_keys($page['props']['auth']['user']));
+        // Le téléphone ne voyage qu'avec la page du profil, qui l'affiche.
+        $this->assertSame('+32 470 12 34 56', $page['props']['phone']);
+    }
+
     public function test_users_can_logout()
     {
         $user = User::factory()->create();

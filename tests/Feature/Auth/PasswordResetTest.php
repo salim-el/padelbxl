@@ -46,6 +46,16 @@ class PasswordResetTest extends TestCase
             ->assertSessionHas('error', 'Trop de tentatives. Patientez une minute puis réessayez.');
     }
 
+    public function test_new_password_submissions_are_limited_per_minute()
+    {
+        $user = User::factory()->create();
+        foreach (range(1, 6) as $i) {
+            $this->post('/reset-password', ['token' => "faux-$i", 'email' => $user->email, 'password' => 'x', 'password_confirmation' => 'x'])->assertRedirect();
+        }
+
+        $this->post('/reset-password', ['token' => 'faux-7', 'email' => $user->email, 'password' => 'x', 'password_confirmation' => 'x'])->assertTooManyRequests();
+    }
+
     public function test_reset_password_screen_can_be_rendered()
     {
         Notification::fake();
