@@ -2,16 +2,22 @@
 
 namespace Tests\Feature\Padel;
 
+use App\Exceptions\BookingException;
 use App\Models\Court;
+use App\Models\Payment;
 use App\Models\User;
+use App\Notifications\MatchCancelled;
 use App\Notifications\ShareInvitation;
+use App\Notifications\ShareReminder;
 use App\Services\BookingService;
 use App\Services\Clock;
+use App\Services\StripePayments;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Mockery\MockInterface;
 use Tests\TestCase;
 
 class SplitPaymentTest extends TestCase
@@ -227,7 +233,7 @@ class SplitPaymentTest extends TestCase
 
         Notification::assertSentTo($this->ines, ShareInvitation::class, function ($n) {
             $mail = $n->toMail($this->ines);
-            $text = $mail->subject.' '.implode(' ', $mail->introLines);
+            $text = $mail->subject . ' ' . implode(' ', $mail->introLines);
 
             return ! str_contains($text, '](') && ! str_contains($text, '**') && str_contains($text, 'Gagnez');
         });
@@ -240,7 +246,7 @@ class SplitPaymentTest extends TestCase
 
         $this->assertDoesNotMatchRegularExpression('/[0-9:\/.]/', $mail->subject);
         $this->assertStringStartsWith('Banque appelez le ou https piege test', $mail->subject);
-        $this->assertSame('PadelBxl vous invite à une partie de padel', (new ShareInvitation($booking, '12345', 1200))->toMail($this->ines)->subject);
+        $this->assertSame('ArenaBxl vous invite à une partie de padel', (new ShareInvitation($booking, '12345', 1200))->toMail($this->ines)->subject);
     }
 
     public function test_a_late_cancellation_charges_the_unpaid_shares_without_waiting_for_the_schedule(): void
@@ -257,6 +263,56 @@ class SplitPaymentTest extends TestCase
         $this->assertSame(4800, (int) DB::table('payments')->where('booking_id', $booking->id)->where('payer_id', $this->lucas->id)->sum('amount_cents'));
         $this->assertSame(['paid', 'covered', 'covered'], $booking->players()->orderBy('id')->pluck('status')->all());
         $this->assertSame([1600], DB::table('refunds')->pluck('amount_cents')->all());
+    }
+
+    public function test_unpaid_partners_get_one_reminder_48_hours_before(): void
+    {
+        [$booking] = $this->share(['ines.laurent@example.test', 'autre@example.test']);
+        $service = app(BookingService::class);
+
+        // Le 20/10 à 10 h, le match du 23/10 à 19 h 30 est encore à plus de 48 h.
+        $this->assertSame(0, $service->remindUnpaidShares());
+
+        // Le 22/10 à 12 h, à 31 h 30 du match : un rappel à chaque invité, membre ou sans compte.
+        $this->travelTo(CarbonImmutable::parse('2026-10-22 12:00', Clock::ZONE));
+        $this->assertSame(2, $service->remindUnpaidShares());
+        Notification::assertSentTo($this->ines, ShareReminder::class);
+        Notification::assertSentOnDemand(ShareReminder::class, fn ($n, $channels, $notifiable) => $notifiable->routes['mail'] === 'autre@example.test');
+
+        // Le passage suivant ne renvoie rien.
+        $this->assertSame(0, $service->remindUnpaidShares());
+        Notification::assertSentTimes(ShareReminder::class, 2);
+    }
+
+    public function test_a_late_cancellation_tells_the_guests_who_had_not_paid(): void
+    {
+        [$booking] = $this->share(['autre@example.test']);
+
+        $this->travelTo(CarbonImmutable::parse('2026-10-23 12:00', Clock::ZONE));
+        $this->actingAs($this->lucas)->post("/bookings/{$booking->public_id}/cancel");
+
+        $this->assertSame('cancelled_unrefunded', $booking->refresh()->status);
+        Notification::assertSentOnDemand(MatchCancelled::class, fn ($n, $channels, $notifiable) => $notifiable->routes['mail'] === 'autre@example.test');
+    }
+
+    public function test_a_declined_guarantee_never_refunds_the_partner_first(): void
+    {
+        [$booking] = $this->share(['ines.laurent@example.test']);
+        $this->actingAs($this->ines)->post("/bookings/{$booking->public_id}/share", ['accept_terms' => '1']);
+        // Même partie, mais payée chez Stripe : carte gardée en garantie, part d'Inès encaissée par Stripe.
+        $booking->update(['guarantee_payment_method_id' => 'pm_garantie']);
+        Payment::where('payer_id', $this->ines->id)->update(['provider_reference' => 'pi_ines']);
+        $this->mock(StripePayments::class, function (MockInterface $mock) {
+            $mock->shouldReceive('enabled')->andReturn(true);
+            $mock->shouldReceive('chargeGuarantee')->andThrow(new BookingException('Carte refusée.'));
+            $mock->shouldNotReceive('refund');
+        });
+
+        $this->travelTo(CarbonImmutable::parse('2026-10-23 12:00', Clock::ZONE));
+        $this->actingAs($this->lucas)->post("/bookings/{$booking->public_id}/cancel")->assertSessionHasErrors();
+
+        // La garantie refuse : Inès n'est pas remboursée chez Stripe pour rien, la partie reste confirmée.
+        $this->assertSame('confirmed', $booking->refresh()->status);
     }
 
     public function test_the_organizer_does_not_see_or_download_a_partner_invoice(): void
@@ -276,5 +332,14 @@ class SplitPaymentTest extends TestCase
 
         $this->actingAs($this->ines)->get('/bookings')->assertInertia(fn ($page) => $page
             ->has('invitations', 1)->where('invitations.0.id', $booking->public_id)->where('invitations.0.share_cents', 2400));
+    }
+
+    public function test_an_invited_partner_sees_only_the_organizer_first_name(): void
+    {
+        [$booking] = $this->share(['ines.laurent@example.test']);
+        $ines = User::where('email', 'ines.laurent@example.test')->firstOrFail();
+
+        $this->actingAs($ines)->get("/bookings/{$booking->public_id}/share")->assertInertia(fn ($page) => $page->where('organizer', 'Lucas'));
+        $this->actingAs($ines)->get('/bookings')->assertInertia(fn ($page) => $page->where('invitations.0.organizer', 'Lucas'));
     }
 }

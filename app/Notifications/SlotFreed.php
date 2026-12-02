@@ -10,7 +10,9 @@ use Illuminate\Notifications\Notification;
 /** F13 : la partie attendue est annulée, son créneau est libre ; le premier joueur qui le réserve le prend. */
 class SlotFreed extends Notification
 {
-    public function __construct(private Booking $booking) {}
+    public function __construct(private Booking $booking)
+    {
+    }
 
     /** @return list<string> */
     public function via(object $notifiable): array
@@ -22,14 +24,15 @@ class SlotFreed extends Notification
     {
         $start = Clock::local($this->booking->starts_at)->locale($this->locale ?? app()->getLocale());
 
-        return (new MailMessage)
+        return (new MailMessage())
             ->subject(__('Un créneau s’est libéré au club'))
             ->line(__('La partie que vous attendiez sur le :court le :date à :time est annulée. Le créneau est libre.', [
                 'court' => $this->booking->court->name,
                 'date' => $start->isoFormat(__('dddd D MMMM YYYY')),
                 'time' => $start->format('H:i'),
             ]))
-            ->action(__('Réserver ce créneau'), route('planning', ['date' => $start->toDateString()]))
+            // Avec le sport, le lien ouvre le planning du terrain libéré, pas l'écran de choix du sport.
+            ->action(__('Réserver ce créneau'), route('planning', ['date' => $start->toDateString(), 'sport' => $this->booking->court->sport]))
             ->line(__('Le créneau revient au premier joueur qui le réserve.'));
     }
 }

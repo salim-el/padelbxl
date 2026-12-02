@@ -7,6 +7,7 @@ use App\Models\AccessPass;
 use App\Models\Booking;
 use App\Models\BookingItem;
 use App\Models\BookingPlayer;
+use App\Models\Chargeback;
 use App\Models\Court;
 use App\Models\CourtClosure;
 use App\Models\CreditNote;
@@ -19,14 +20,21 @@ use App\Models\Refund;
 use App\Models\User;
 use App\Models\WaitlistEntry;
 use App\Notifications\AccessPassLink;
+use App\Notifications\BookingConfirmed;
+use App\Notifications\GuaranteeDeclined;
 use App\Notifications\MatchCancelled;
+use App\Notifications\MatchMoved;
+use App\Notifications\ShareDeclined;
 use App\Notifications\ShareInvitation;
+use App\Notifications\ShareReminder;
 use App\Notifications\SlotFreed;
 use App\Notifications\SpotAvailable;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -37,12 +45,7 @@ class BookingService
 
     public const MAX_ACTIVE = 3;
 
-    /** Paiements abandonnés par joueur sur 24 h glissantes : au-delà, plus de nouveau blocage, pour qu'aucun créneau ne soit tenu sans payer. */
-    public const MAX_ABANDONED_PER_SLOT = 3;
-
-    public const MAX_ABANDONED_PER_DAY = 10;
-
-    // Motif de l'historique posé par expireHolds : seul un blocage laissé expirer par le joueur est un abandon.
+    // Motif de l'historique posé par expireHolds quand les dix minutes passent sans paiement.
     private const HOLD_TIMEOUT = 'Dix minutes sans paiement.';
 
     /** Compteur d'annulations : au-delà de trois en trente jours, le gérant est prévenu. Rien n'est bloqué (RGPD, art. 22). */
@@ -50,17 +53,17 @@ class BookingService
 
     public const FREE_CANCELLATION_HOURS = 24;
 
-    public const MAX_PLAYERS = 4;
-
-    /** Invitations par organisateur et par jour : quatre parties partagées, pas un relais d'e-mails. */
-    public const MAX_INVITATIONS_PER_DAY = 12;
+    /** Invitations par organisateur, par jour et par sport : quatre parties partagées (12 au padel, 36 au foot), pas un relais d'e-mails. */
+    public const MAX_SHARED_GAMES_PER_DAY = 4;
 
     /** Espaces des verrous PostgreSQL de transaction (pg_advisory_xact_lock), libérés au commit. */
     private const LOCK_COURT = 1;
 
     private const LOCK_PLAYER = 2;
 
-    public function __construct(private SlotService $slots, private StoreCreditService $credits, private StripePayments $stripe) {}
+    public function __construct(private SlotService $slots, private StoreCreditService $credits, private StripePayments $stripe)
+    {
+    }
 
     /**
      * F9 : ce que la carte paiera à la confirmation, calculé avant d'ouvrir la page de Stripe :
@@ -68,11 +71,21 @@ class BookingService
      *
      * @param  array<int, int>  $items
      */
-    public function cardAmount(Booking $booking, User $user, array $items, int $others): int
+    public function cardAmount(Booking $booking, User $user, array $items, int $guests, int $openSpots): int
     {
+        $sport = $booking->court->sport;
+        // Places ouvertes hors padel : splitShares les refusera, rien ne doit partir chez Stripe.
+        if ($openSpots > 0 && $sport !== 'padel') {
+            return 0;
+        }
+        $others = $guests + $openSpots;
         $total = $booking->price_cents - intdiv($booking->price_cents, $others + 1) * $others;
         $items = array_filter($items);
         foreach (Product::whereIn('id', array_keys($items))->where('is_active', true)->get() as $product) {
+            // Article d'un autre sport : reserveItems le refusera, même raison.
+            if ($product->sport !== null && $product->sport !== $sport) {
+                return 0;
+            }
             $total += $product->price_cents * $items[$product->id];
         }
 
@@ -104,17 +117,21 @@ class BookingService
         return $share === null ? 0 : max(0, (int) $share - StoreCreditService::balance($user));
     }
 
-    /** F14 : supplément d'un déplacement permis, moins l'avoir ; 0 si le nouveau créneau ne coûte pas plus. */
-    public function moveAmount(Booking $booking, User $user, CarbonImmutable $startUtc): int
+    /** F14 : supplément que l'organisateur paie pour un déplacement permis, moins son avoir ; 0 si sa part ne monte pas. */
+    public function moveAmount(Booking $booking, User $user, Court $court, CarbonImmutable $startUtc): int
     {
-        $rule = $this->slots->priceFor($startUtc);
+        $rule = $this->slots->priceFor($startUtc, $court->sport);
         $movable = $booking->organizer_id === $user->id && $booking->walk_in_name === null && $booking->status === 'confirmed'
-            && now()->lte($booking->starts_at->subHours(self::FREE_CANCELLATION_HOURS)) && $booking->players()->count() < 2;
+            && now()->lte($booking->starts_at->subHours(self::FREE_CANCELLATION_HOURS)) && $booking->court->sport === $court->sport
+            && ! (self::shared($booking) && now()->gt($startUtc->subHours(self::FREE_CANCELLATION_HOURS)));
         if ($rule === null || ! $movable) {
             return 0;
         }
+        $players = $booking->players()->get();
+        $organizer = $players->firstWhere('is_organizer', true);
+        $share = self::movedShares($players, $this->slots->priceCents($rule, $startUtc))[$organizer->id];
 
-        return max(0, $this->slots->priceCents($rule, $startUtc) - $booking->price_cents - StoreCreditService::balance($user));
+        return max(0, $share - $organizer->share_cents - StoreCreditService::balance($user));
     }
 
     /** Sérialise ce qui touche au planning d'un terrain : réservations et fermetures. À appeler dans une transaction. */
@@ -156,14 +173,14 @@ class BookingService
         if ($user->status !== 'active' || $user->email_verified_at === null) {
             throw new BookingException(__('Votre compte doit être actif et votre e-mail confirmé pour réserver.'));
         }
-        if (! in_array(Clock::local($startUtc)->format('H:i'), Clock::slots(), true) || ! $startUtc->isFuture() || $startUtc->gt(now()->addDays(30))) {
+        if (! in_array(Clock::local($startUtc)->format('H:i'), Clock::slots($court->sport), true) || ! $startUtc->isFuture() || $startUtc->gt(now()->addDays(30))) {
             throw new BookingException(__('Ce créneau n’existe pas ou n’est plus réservable.'));
         }
-        $rule = $this->slots->priceFor($startUtc);
+        $rule = $this->slots->priceFor($startUtc, $court->sport);
         if ($rule === null || ! $court->is_active) {
             throw new BookingException(__('Ce terrain n’est pas réservable à cette heure.'));
         }
-        $end = $startUtc->addMinutes(Clock::slotMinutes());
+        $end = $startUtc->addMinutes(Clock::slotMinutes($court->sport));
 
         $this->expireHolds();
 
@@ -180,28 +197,6 @@ class BookingService
             if ($walkIn === null && $active >= self::MAX_ACTIVE) {
                 throw new BookingException(__('Vous avez déjà trois réservations à venir.'));
             }
-            // Bloquer, laisser expirer et rebloquer tiendrait un créneau sans payer : sur 24 h, trois abandons du même créneau
-            // et dix en tout au plus. Changer de créneau en cours de paiement reste possible ; un blocage libéré par le club ne compte pas.
-            $abandoned = $walkIn !== null ? collect() : Booking::where('organizer_id', $user->id)->whereNull('walk_in_name')->where('status', 'expired')
-                ->where('created_at', '>', now()->subDay())
-                ->whereExists(fn ($q) => $q->from('booking_status_histories')->whereColumn('booking_id', 'bookings.id')
-                    ->where('to_status', 'expired')->where('reason', self::HOLD_TIMEOUT))
-                ->orderBy('created_at')->get(['court_id', 'starts_at', 'created_at']);
-            $sameSlot = $abandoned->filter(fn (Booking $b) => $b->court_id === $court->id && $b->starts_at->equalTo($startUtc))->values();
-            // 24 h après l'abandon qui fait atteindre la limite.
-            $reopens = function (Collection $list, int $max): array {
-                $again = Clock::local($list[$list->count() - $max]->created_at->toImmutable()->addDay());
-
-                return ['date' => $again->format('d/m'), 'time' => $again->format('H:i')];
-            };
-            if ($abandoned->count() >= self::MAX_ABANDONED_PER_DAY) {
-                throw new BookingException(__('Dix paiements abandonnés en 24 heures. Vous pourrez réserver de nouveau le :date à :time.',
-                    $reopens($abandoned, self::MAX_ABANDONED_PER_DAY)));
-            }
-            if ($sameSlot->count() >= self::MAX_ABANDONED_PER_SLOT) {
-                throw new BookingException(__('Trois paiements abandonnés pour ce créneau en 24 heures. Vous pourrez le bloquer de nouveau le :date à :time.',
-                    $reopens($sameSlot, self::MAX_ABANDONED_PER_SLOT)));
-            }
             try {
                 // Point de sauvegarde : un refus de la contrainte ne casse pas la transaction englobante.
                 $booking = DB::transaction(fn () => Booking::create([
@@ -210,7 +205,7 @@ class BookingService
                     'organizer_id' => $user->id,
                     'pricing_rule_id' => $rule->id,
                     'starts_at' => $startUtc,
-                    'ends_at' => $startUtc->addMinutes(Clock::slotMinutes()),
+                    'ends_at' => $end,
                     'status' => 'pending_payment',
                     'price_cents' => $this->slots->priceCents($rule, $startUtc),
                     'vat_rate' => $rule->vat_rate,
@@ -220,7 +215,7 @@ class BookingService
             } catch (QueryException $e) {
                 // 23P01 : la contrainte d'exclusion refuse un chevauchement.
                 if ($e->getCode() === '23P01') {
-                    throw new BookingException(__('Ce créneau vient d’être réservé par quelqu’un d’autre.'));
+                    throw new BookingException(__('Créneau indisponible. Il vient d’être réservé par quelqu’un d’autre.'));
                 }
                 throw $e;
             }
@@ -267,18 +262,26 @@ class BookingService
             $player = $booking->players()->where('is_organizer', true)->firstOrFail();
             if ($guests !== [] || $openSpots > 0) {
                 $this->splitShares($booking, $player, $user, $guests, $openSpots);
-                // L'organisateur a accepté la garantie avant de payer ; avec Stripe, sa carte est gardée pour la débiter.
+                // F10 : avec Stripe, la garantie se débite sur la carte enregistrée. L'avoir seul ne répond pas des parts des autres.
+                if ($guaranteeMethod === null && $this->stripe->enabled()) {
+                    throw new BookingException(__('Un prix partagé se garantit par une carte enregistrée.'));
+                }
+                // L'organisateur a accepté la garantie avant de payer ; avec Stripe, sa carte est enregistrée pour la débiter.
                 $booking->update(['guarantee_accepted_at' => now(), 'guarantee_payment_method_id' => $guaranteeMethod]);
             }
             $lines = [$this->courtLine($booking, $player)];
             foreach ($this->reserveItems($booking, array_filter($items)) as $item) {
                 $lines[] = ['label' => $item->product->name, 'quantity' => $item->quantity, 'unit' => $item->unit_price_cents, 'vat' => (float) $item->vat_rate];
             }
-            // Au comptoir, le payeur est le membre du personnel : aucun avoir n'entre en jeu.
-            $this->charge($booking, $player, $user, $lines, $method, useCredit: $method === 'card', reference: $reference, received: $received);
+            // Au comptoir, le membre du personnel encaisse : aucun avoir n'entre en jeu.
+            $payment = $this->charge($booking, $player, $user, $lines, $method, useCredit: $method === 'card', reference: $reference, received: $received);
             $player->update(['status' => 'paid']);
             $booking->update(['hold_expires_at' => null]);
             $this->transition($booking, 'confirmed', 'Paiement reçu.', $user->id);
+            // F16 : e-mail de confirmation. Un ticket du comptoir reçoit déjà son lien vers le QR code.
+            if ($booking->walk_in_name === null) {
+                self::mailAfterCommit(fn () => $user->notify((new BookingConfirmed($booking, $payment->amount_cents))->locale($user->locale ?? app()->getLocale())));
+            }
 
             return $booking->fresh();
         });
@@ -319,7 +322,8 @@ class BookingService
     public function chargeUnpaidShares(): int
     {
         $ids = BookingPlayer::where('status', 'invited')->where('is_organizer', false)
-            ->whereHas('booking', fn ($q) => $q->where('status', 'confirmed')->where('starts_at', '<=', now()->addHours(self::FREE_CANCELLATION_HOURS)))
+            // Après le passage à la borne (used), la part reste due : la garantie la reprend, sinon un signal remonte.
+            ->whereHas('booking', fn ($q) => $q->whereIn('status', ['confirmed', 'used'])->where('starts_at', '<=', now()->addHours(self::FREE_CANCELLATION_HOURS)))
             ->pluck('id');
         $charged = 0;
         foreach ($ids as $id) {
@@ -328,24 +332,106 @@ class BookingService
                     $booking = Booking::whereKey(BookingPlayer::whereKey($id)->value('booking_id'))->lockForUpdate()->firstOrFail();
                     $player = BookingPlayer::findOrFail($id);
                     // Relu sous verrou : le joueur a pu payer entre la recherche et le verrou.
-                    if ($player->status !== 'invited' || $booking->status !== 'confirmed') {
+                    if ($player->status !== 'invited' || ! in_array($booking->status, ['confirmed', 'used'], true)) {
                         return 0;
                     }
-                    $this->charge($booking, $player, $booking->organizer, [$this->courtLine($booking, $player)], 'card', guarantee: true);
-                    $player->update(['status' => 'covered']);
-                    if ($player->user_id === null && $player->guest_email !== null) {
-                        DB::afterCommit(fn () => Notification::route('mail', $player->guest_email)->notify(new AccessPassLink($player)));
-                    }
+                    $this->coverByOrganizer($booking, $player, guarantee: true);
 
                     return 1;
                 });
             } catch (BookingException $e) {
-                // F9 : carte de garantie refusée. Les autres parts sont quand même débitées ; celle-ci est retentée au passage suivant.
+                // F9 : carte de garantie refusée. Les autres parts sont quand même débitées. Au passage suivant, la même clé
+                // d'idempotence fait rejouer le refus par Stripe : la carte n'est pas redébitée en boucle. L'organisateur,
+                // prévenu une fois, règle la part lui-même ; après le match, un signalement remonte au gérant.
                 report($e);
+                $this->guaranteeDeclined($id);
             }
         }
 
         return $charged;
+    }
+
+    /**
+     * F10 : rappel à 48 h. Chaque invité dont la part reste impayée reçoit un seul e-mail, avant le débit de la garantie à 24 h.
+     */
+    public function remindUnpaidShares(): int
+    {
+        $players = BookingPlayer::with('booking.court', 'user')->where('status', 'invited')->where('is_organizer', false)->whereNull('reminded_at')
+            ->whereHas('booking', fn ($q) => $q->where('status', 'confirmed')
+                ->where('starts_at', '<=', now()->addHours(48))
+                ->where('starts_at', '>', now()->addHours(self::FREE_CANCELLATION_HOURS)))
+            ->get();
+        foreach ($players as $player) {
+            $player->update(['reminded_at' => now()]);
+            $mail = (new ShareReminder($player->booking, $player->share_cents))->locale($player->user?->locale ?? app()->getLocale());
+            // Un e-mail qui échoue est journalisé : le rappel n'est pas retenté, la garantie reste le filet.
+            try {
+                $player->user ? $player->user->notify($mail) : Notification::route('mail', $player->guest_email)->notify($mail);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        return $players->count();
+    }
+
+    /**
+     * F10 : l'organisateur règle lui-même une part que sa carte de garantie n'a pas pu payer, sur la page de Stripe
+     * (ou en paiement simulé sans Stripe).
+     */
+    public function coverShare(Booking $booking, BookingPlayer $player, ?string $reference = null, ?int $received = null): void
+    {
+        DB::transaction(function () use ($booking, $player, $reference, $received) {
+            $booking = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
+            $player = BookingPlayer::whereKey($player->id)->where('booking_id', $booking->id)->firstOrFail();
+            if (! self::coverable($booking, $player)) {
+                throw new BookingException(__('Cette part ne peut plus être réglée.'));
+            }
+            $this->coverByOrganizer($booking, $player, guarantee: false, reference: $reference, received: $received);
+        });
+    }
+
+    /** Part que l'organisateur peut régler lui-même : encore impayée après le passage de la garantie, avant le début du match. */
+    public static function coverable(Booking $booking, BookingPlayer $player): bool
+    {
+        return ! $player->is_organizer && $player->status === 'invited' && $booking->status === 'confirmed'
+            && now()->gt($booking->starts_at->subHours(self::FREE_CANCELLATION_HOURS)) && $booking->starts_at->isFuture();
+    }
+
+    /** La part passe à l'organisateur : débit sur sa carte (garantie ou page de Stripe), puis QR code pour l'invité sans compte. */
+    private function coverByOrganizer(Booking $booking, BookingPlayer $player, bool $guarantee, ?string $reference = null, ?int $received = null): void
+    {
+        $this->charge($booking, $player, $booking->organizer, [$this->courtLine($booking, $player)], 'card', reference: $reference, guarantee: $guarantee, received: $received);
+        $player->update(['status' => 'covered']);
+        if ($player->user_id === null && $player->guest_email !== null) {
+            self::mailAfterCommit(fn () => Notification::route('mail', $player->guest_email)->notify(new AccessPassLink($player)));
+        }
+    }
+
+    /**
+     * F10 : carte de garantie refusée. L'organisateur est prévenu une fois et règle la part depuis sa réservation.
+     * Le match commencé, une part encore impayée devient un signal « paiement en retard » ; le match n'est pas annulé.
+     */
+    private function guaranteeDeclined(int $playerId): void
+    {
+        $player = BookingPlayer::with('booking.organizer', 'booking.court')->find($playerId);
+        if ($player === null || $player->status !== 'invited') {
+            return;
+        }
+        $booking = $player->booking;
+        if (! $booking->starts_at->isFuture()) {
+            FraudFlag::firstOrCreate(['user_id' => $booking->organizer_id, 'type' => 'late_payment', 'details' => sprintf(
+                'Part de %s € impayée pour la réservation %s : la carte de garantie a été refusée.',
+                number_format($player->share_cents / 100, 2, ',', ' '),
+                $booking->public_id
+            )]);
+
+            return;
+        }
+        if (Cache::add('guarantee-declined:' . $playerId, true, now()->addDay())) {
+            $organizer = $booking->organizer;
+            self::mailAfterCommit(fn () => $organizer->notify((new GuaranteeDeclined($booking, $player->share_cents))->locale($organizer->locale ?? app()->getLocale())));
+        }
     }
 
     /** Ligne invitée de ce joueur sur la réservation, retrouvée par son compte ou par l'adresse invitée. */
@@ -370,12 +456,14 @@ class BookingService
     /**
      * Parties ouvertes encore joignables : confirmées, à plus de 24 h, avec au moins une place née ouverte.
      * Après 24 h, la garantie de l'organisateur a payé les places vides : il n'y a plus rien à prendre.
+     * Padel seulement : au foot, la place d'un invité qui refuse reste à l'organisateur, payée par sa garantie.
      *
      * @return Builder<Booking>
      */
     public static function openMatches(): Builder
     {
         return Booking::where('status', 'confirmed')->whereNull('walk_in_name')
+            ->whereHas('court', fn ($q) => $q->where('sport', 'padel'))
             ->where('starts_at', '>', now()->addHours(self::FREE_CANCELLATION_HOURS))
             ->whereHas('players', fn ($q) => $q->where('is_organizer', false)->whereNull('guest_email'));
     }
@@ -388,7 +476,7 @@ class BookingService
             $spot = $booking->players()->where('is_organizer', false)->whereNull('user_id')->whereNull('guest_email')
                 ->where('status', 'invited')->lockForUpdate()->first()
                 ?? throw new BookingException(__('Cette partie est complète. Inscrivez-vous sur la liste d’attente.'));
-            $spot->update(['user_id' => $user->id]);
+            $spot->forceFill(['user_id' => $user->id, 'joined_at' => now()])->save();
             $this->charge($booking, $spot, $user, [$this->courtLine($booking, $spot)], 'card', useCredit: true, reference: $reference, received: $received);
             $spot->update(['status' => 'paid']);
             WaitlistEntry::where('booking_id', $booking->id)->where('user_id', $user->id)->delete();
@@ -415,7 +503,8 @@ class BookingService
     }
 
     /**
-     * Un invité refuse avant 24 h : sa place devient ouverte et la liste d'attente est prévenue.
+     * Un invité refuse avant 24 h : au padel, sa place devient ouverte et la liste d'attente est prévenue.
+     * Au foot, la place n'est pas ouverte (openMatches) : la garantie de l'organisateur la paie à 24 h, et il en est prévenu.
      * Après 24 h, la garantie a déjà payé sa part et la place n'est plus à rendre.
      */
     public function declineShare(Booking $booking, User $user): void
@@ -426,12 +515,14 @@ class BookingService
             if ($player->status !== 'invited' || $booking->status !== 'confirmed' || now()->gt($booking->starts_at->subHours(self::FREE_CANCELLATION_HOURS))) {
                 throw new BookingException(__('Cette invitation ne peut plus être refusée.'));
             }
+            $email = (string) $player->guest_email;
             $player->update(['user_id' => null, 'guest_email' => null]);
-            DB::afterCommit(function () use ($booking) {
-                foreach (WaitlistEntry::with('user')->where('booking_id', $booking->id)->get() as $entry) {
-                    $entry->user?->notify((new SpotAvailable($booking))->locale($entry->user->locale ?? app()->getLocale()));
-                }
-            });
+            foreach (WaitlistEntry::with('user')->where('booking_id', $booking->id)->get() as $entry) {
+                self::mailAfterCommit(fn () => $entry->user?->notify((new SpotAvailable($booking))->locale($entry->user->locale ?? app()->getLocale())));
+            }
+            // L'organisateur l'apprend tout de suite, tant qu'il peut encore annuler sans frais.
+            $organizer = $booking->organizer;
+            self::mailAfterCommit(fn () => $organizer->notify((new ShareDeclined($booking, $email, $player->share_cents))->locale($organizer->locale ?? app()->getLocale())));
         });
     }
 
@@ -455,16 +546,23 @@ class BookingService
     {
         $guests = array_values(array_unique(array_map(fn ($e) => mb_strtolower(trim($e)), $guests)));
         $others = count($guests) + $openSpots;
-        if ($booking->walk_in_name !== null || $openSpots < 0 || $others > self::MAX_PLAYERS - 1 || in_array(mb_strtolower($user->email), $guests, true)) {
-            throw new BookingException(__('Invitez au plus trois autres joueurs, sans vous compter.'));
+        $max = $booking->court->maxPlayers();
+        if ($booking->walk_in_name !== null || $openSpots < 0 || $others > $max - 1 || in_array(mb_strtolower($user->email), $guests, true)) {
+            throw new BookingException(__('Invitez au plus :count autres joueurs, sans vous compter.', ['count' => $max - 1]));
+        }
+        // L'appel aux joueurs repose sur le niveau de padel (1 à 7) : au foot, le prix se partage par invitation seulement.
+        if ($openSpots > 0 && $booking->court->sport !== 'padel') {
+            throw new BookingException(__('Les places ouvertes aux membres concernent seulement le padel.'));
         }
         if (now()->gt($booking->starts_at->subHours(self::FREE_CANCELLATION_HOURS))) {
             throw new BookingException(__('Le prix ne se partage que pour un match dans plus de 24 h.'));
         }
         // Seules les adresses e-mail comptent : une place ouverte n'envoie aucun message.
+        // Compté par sport : un match de foot complet (9 invités) ne mange pas le quota du padel.
+        $sport = $booking->court->sport;
         $sentToday = BookingPlayer::where('is_organizer', false)->whereNotNull('guest_email')->where('joined_at', '>', now()->subDay())
-            ->whereHas('booking', fn ($q) => $q->where('organizer_id', $user->id))->count();
-        if ($sentToday + count($guests) > self::MAX_INVITATIONS_PER_DAY) {
+            ->whereHas('booking', fn ($q) => $q->where('organizer_id', $user->id)->whereHas('court', fn ($q) => $q->where('sport', $sport)))->count();
+        if ($sentToday + count($guests) > self::MAX_SHARED_GAMES_PER_DAY * ($max - 1)) {
             throw new BookingException(__('Vous avez envoyé trop d’invitations aujourd’hui. Réessayez demain.'));
         }
         $share = intdiv($booking->price_cents, $others + 1);
@@ -483,8 +581,8 @@ class BookingService
                 'is_organizer' => false, 'share_cents' => $share, 'status' => 'invited',
             ]);
             // Envoyé seulement si le paiement aboutit : une transaction annulée n'invite personne.
-            DB::afterCommit(function () use ($booking, $user, $share, $email, $invited) {
-                $mail = (new ShareInvitation($booking, $user->name, $share))->locale($invited?->locale ?? app()->getLocale());
+            self::mailAfterCommit(function () use ($booking, $user, $share, $email, $invited) {
+                $mail = (new ShareInvitation($booking, strtok($user->name, ' '), $share))->locale($invited?->locale ?? app()->getLocale());
                 $invited ? $invited->notify($mail) : Notification::route('mail', $email)->notify($mail);
             });
         }
@@ -492,7 +590,7 @@ class BookingService
 
     private function courtLine(Booking $booking, BookingPlayer $player): array
     {
-        return ['label' => $booking->court->name.' – '.Clock::local($booking->starts_at)->format('d/m/Y H:i'), 'quantity' => 1, 'unit' => $player->share_cents, 'vat' => (float) $booking->vat_rate];
+        return ['label' => $booking->court->name . ' – ' . Clock::local($booking->starts_at)->format('d/m/Y H:i'), 'quantity' => 1, 'unit' => $player->share_cents, 'vat' => (float) $booking->vat_rate];
     }
 
     /**
@@ -514,26 +612,30 @@ class BookingService
         if ($received !== null && $amount - $byCredit !== $received) {
             throw new BookingException(__('Le montant payé ne correspond plus à la commande.'));
         }
-        if ($byCredit === $amount) {
-            $method = 'store_credit';
-        }
         // F9 : la carte gardée en garantie est débitée chez Stripe, hors session.
         if ($guarantee && $this->stripe->enabled() && $booking->guarantee_payment_method_id !== null) {
-            $reference = $this->stripe->chargeGuarantee($payer, $booking->guarantee_payment_method_id, $amount,
-                'Garantie – '.$lines[0]['label'], 'guarantee-'.$player->id.'-'.$amount);
+            $reference = $this->stripe->chargeGuarantee(
+                $payer,
+                $booking->guarantee_payment_method_id,
+                $amount,
+                'Garantie – ' . $lines[0]['label'],
+                'guarantee-' . $player->id . '-' . $amount
+            );
         }
         // F9 : Stripe actif, une carte n'est jamais débitée « pour de faux ». Sans référence Stripe, seul l'avoir peut
         // payer : sinon la place serait gratuite (part d'invité, partie ouverte, supplément, partie partagée sans carte gardée).
-        if ($method === 'card' && $reference === null && $this->stripe->enabled()) {
+        // En production, Stripe est obligatoire : sans clé, la carte n'est pas simulée, le paiement est refusé.
+        if ($method === 'card' && $byCredit < $amount && $reference === null && ($this->stripe->enabled() || app()->isProduction())) {
             throw new BookingException(__('Ce paiement n’est pas encore possible par carte en ligne. Rien n’a été débité.'));
         }
         $payment = Payment::create([
             'booking_id' => $booking->id,
             'booking_player_id' => $player->id,
-            'payer_id' => $payer->id,
+            // Le client du comptoir n'a pas de compte : son paiement n'a pas de payeur.
+            'payer_id' => $booking->walk_in_name === null ? $payer->id : null,
             'method' => $method,
-            // Espèces et terminal du club n'ont pas de référence chez un prestataire de paiement.
-            'provider_reference' => $reference ?? ($method === 'card' ? 'test_'.Str::uuid() : null),
+            // Espèces, terminal du club et avoir n'ont pas de référence chez un prestataire de paiement.
+            'provider_reference' => $reference ?? ($method === 'card' && $byCredit < $amount ? 'test_' . Str::uuid() : null),
             'amount_cents' => $amount,
             'status' => 'succeeded',
             'paid_at' => now(),
@@ -583,7 +685,8 @@ class BookingService
      *
      * @param  bool  $asCredit  tout rendre en avoir (demande exceptionnelle acceptée en avoir)
      */
-    public function refund(Payment $payment, int $amount, string $note, string $code, bool $asCredit = false): CreditNote
+    /** @param  float|null  $vatRate  taux de ce qui est rendu, s'il est connu (une baisse du terrain seul) */
+    public function refund(Payment $payment, int $amount, string $note, string $code, bool $asCredit = false, ?float $vatRate = null): CreditNote
     {
         // Verrou sur le paiement : deux remboursements simultanés ne peuvent pas dépasser le montant payé.
         $payment = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
@@ -594,9 +697,17 @@ class BookingService
         $invoice = Invoice::where('payment_id', $payment->id)->firstOrFail();
         // Le remboursement qui solde le paiement prend ce qui reste hors TVA : la somme des notes de crédit
         // retombe ainsi au centime près sur la facture, même après plusieurs remboursements partiels.
-        $net = $amount === $refundable
-            ? $invoice->net_cents - (int) CreditNote::where('invoice_id', $invoice->id)->sum('net_cents')
-            : (int) round($invoice->net_cents * $amount / $invoice->total_cents);
+        // Une note ne compte que pour ce qu'elle a vraiment rendu : la part échouée chez Stripe est retirée.
+        // Une baisse du terrain seul porte la TVA du terrain, pas le taux moyen d'une facture avec du matériel.
+        $net = match (true) {
+            $amount === $refundable => $invoice->net_cents - CreditNote::where('invoice_id', $invoice->id)->get()->sum(function (CreditNote $note) {
+                $returned = (int) Refund::where('credit_note_id', $note->id)->where('status', '<>', 'failed')->sum('amount_cents');
+
+                return (int) round($note->net_cents * $returned / $note->total_cents);
+            }),
+            $vatRate !== null => (int) round($amount / (1 + $vatRate / 100)),
+            default => (int) round($invoice->net_cents * $amount / $invoice->total_cents),
+        };
         $creditNote = CreditNote::create([
             'number' => $this->nextNumber('credit_note', 'NC'),
             'invoice_id' => $invoice->id,
@@ -615,20 +726,88 @@ class BookingService
             }
             // F9 : un paiement encaissé par Stripe est remboursé chez Stripe. Si Stripe refuse, la transaction
             // est annulée et rien n'est noté ; la clé d'idempotence évite un second remboursement si on rejoue.
+            // Clé stable d'un essai à l'autre : l'identifiant de la note de crédit change à chaque essai (une séquence ne recule pas).
             $stripeRefund = $method === 'original_payment' && $this->stripe->enabled() && str_starts_with((string) $payment->provider_reference, 'pi_')
-                ? $this->stripe->refund($payment->provider_reference, $part, 'refund-'.$payment->id.'-'.$creditNote->id)
+                ? $this->stripe->refund($payment->provider_reference, $part, 'refund-' . $payment->id . '-' . ($payment->amount_cents - $refundable) . '-' . $part)
                 : null;
             $refund = Refund::create([
                 'payment_id' => $payment->id, 'amount_cents' => $part, 'reason' => $code, 'method' => $method,
-                'status' => 'succeeded', 'credit_note_id' => $creditNote->id, 'stripe_refund_id' => $stripeRefund,
+                'status' => self::refundStatus($stripeRefund?->status), 'credit_note_id' => $creditNote->id, 'stripe_refund_id' => $stripeRefund?->id,
             ]);
             if ($method === 'store_credit') {
                 $this->credits->grant(User::findOrFail($payment->payer_id), $part, $asCredit ? 'dispute' : 'refund', $refund);
             }
         }
-        $payment->update(['status' => $amount === $refundable ? 'refunded' : 'partially_refunded']);
+        self::settleStatus($payment);
 
         return $creditNote;
+    }
+
+    /** Notification de Stripe : un remboursement en attente aboutit ou échoue. Un échec ne compte plus dans le total remboursé. */
+    public function refundUpdated(string $stripeRefundId, string $stripeStatus): void
+    {
+        DB::transaction(function () use ($stripeRefundId, $stripeStatus) {
+            $refund = Refund::where('stripe_refund_id', $stripeRefundId)->lockForUpdate()->first();
+            if ($refund === null) {
+                return;
+            }
+            // Stripe ne garantit pas l'ordre des notifications. Un remboursement réussi ne repasse pas en attente,
+            // et un échec reste un échec.
+            $status = self::refundStatus($stripeStatus);
+            if ($refund->status === 'failed' || ($refund->status === 'succeeded' && $status === 'pending')) {
+                return;
+            }
+            $refund->update(['status' => $status]);
+            $payment = Payment::whereKey($refund->payment_id)->lockForUpdate()->firstOrFail();
+            if (in_array($payment->status, ['succeeded', 'partially_refunded', 'refunded'], true)) {
+                // Seul un refus de la banque est réessayé. Pendant une contestation bancaire, le gérant tranche.
+                if ($stripeStatus === 'failed' && $refund->method === 'original_payment'
+                    && ! Chargeback::where('payment_id', $payment->id)->where('status', 'open')->exists()) {
+                    $this->replaceFailedRefund($refund, $payment);
+                }
+                self::settleStatus($payment);
+            }
+        });
+    }
+
+    /** Un remboursement refusé par la banque est réessayé une fois chez Stripe, puis rendu en avoir au payeur. */
+    private function replaceFailedRefund(Refund $failed, Payment $payment): void
+    {
+        $tries = Refund::where('credit_note_id', $failed->credit_note_id)->where('method', 'original_payment')->where('status', 'failed')->count();
+        // Stripe injoignable : l'exception annule tout, la notification répond 503 et Stripe la renvoie.
+        // La clé d'idempotence empêche alors un second remboursement.
+        $stripeRefund = $tries < 2
+            ? $this->stripe->refund($payment->provider_reference, $failed->amount_cents, 'refund-retry-' . $failed->id)
+            : null;
+        $method = $stripeRefund ? 'original_payment' : 'store_credit';
+        $refund = Refund::create([
+            'payment_id' => $payment->id, 'amount_cents' => $failed->amount_cents, 'reason' => $failed->reason, 'method' => $method,
+            'status' => self::refundStatus($stripeRefund?->status), 'credit_note_id' => $failed->credit_note_id, 'stripe_refund_id' => $stripeRefund?->id,
+        ]);
+        if ($method === 'store_credit') {
+            $this->credits->grant(User::findOrFail($payment->payer_id), $failed->amount_cents, 'refund', $refund);
+        }
+    }
+
+    /** F9 : état d'un remboursement selon Stripe. Sans Stripe (avoir, comptoir, paiement simulé), il est fait tout de suite. */
+    public static function refundStatus(?string $stripeStatus): string
+    {
+        return match ($stripeStatus) {
+            null, 'succeeded' => 'succeeded',
+            'failed', 'canceled' => 'failed',
+            default => 'pending',
+        };
+    }
+
+    /** L'état du paiement suit ce qui est rendu ou en cours de l'être ; un remboursement en échec n'y entre pas. */
+    private static function settleStatus(Payment $payment): void
+    {
+        $left = self::refundable($payment);
+        $payment->update(['status' => match (true) {
+            $left === 0 => 'refunded',
+            $left < $payment->amount_cents => 'partially_refunded',
+            default => 'succeeded',
+        }]);
     }
 
     /** Ce qui reste remboursable sur un paiement, une fois retirés les remboursements déjà faits. */
@@ -659,19 +838,19 @@ class BookingService
 
     /**
      * F14 : l'organisateur déplace sa réservation vers un autre créneau libre, au plus tard 24 h avant le match.
-     * La même réservation change de créneau : l'ancien est libéré, le QR code ne vaut plus que pour le nouveau.
+     * La même réservation change de créneau : l'ancien est libéré, chaque QR code ne vaut plus que pour le nouveau.
      * La différence de prix est encaissée (l'avoir d'abord) ou remboursée avec une note de crédit.
      */
     public function move(Booking $booking, User $user, Court $court, CarbonImmutable $startUtc, ?string $reference = null, ?int $received = null): Booking
     {
-        if (! in_array(Clock::local($startUtc)->format('H:i'), Clock::slots(), true) || ! $startUtc->isFuture() || $startUtc->gt(now()->addDays(30))) {
+        if (! in_array(Clock::local($startUtc)->format('H:i'), Clock::slots($court->sport), true) || ! $startUtc->isFuture() || $startUtc->gt(now()->addDays(30))) {
             throw new BookingException(__('Ce créneau n’existe pas ou n’est plus réservable.'));
         }
-        $rule = $this->slots->priceFor($startUtc);
+        $rule = $this->slots->priceFor($startUtc, $court->sport);
         if ($rule === null || ! $court->is_active) {
             throw new BookingException(__('Ce terrain n’est pas réservable à cette heure.'));
         }
-        $end = $startUtc->addMinutes(Clock::slotMinutes());
+        $end = $startUtc->addMinutes(Clock::slotMinutes($court->sport));
 
         return DB::transaction(function () use ($booking, $user, $court, $startUtc, $end, $rule, $reference, $received) {
             // Même ordre de verrous que hold() : le terrain d'arrivée, puis la réservation.
@@ -683,12 +862,16 @@ class BookingService
             if (now()->gt($booking->starts_at->subHours(self::FREE_CANCELLATION_HOURS))) {
                 throw new BookingException(__('Une réservation se déplace au plus tard 24 h avant le match.'));
             }
-            // Les partenaires ont payé ce créneau-là : on ne leur impose pas une autre heure.
-            if ($booking->players()->count() > 1) {
-                throw new BookingException(__('Une partie partagée ne se déplace pas : vos partenaires ont payé ce créneau.'));
-            }
             if ($booking->court_id === $court->id && $booking->starts_at->equalTo($startUtc)) {
                 throw new BookingException(__('C’est déjà le créneau de votre réservation.'));
+            }
+            // F10 : le prix ne se partage que pour un match dans plus de 24 h, un déplacement non plus.
+            if (self::shared($booking) && now()->gt($startUtc->subHours(self::FREE_CANCELLATION_HOURS))) {
+                throw new BookingException(__('Le prix ne se partage que pour un match dans plus de 24 h.'));
+            }
+            // Durée et tarif changent d'un sport à l'autre : une partie de padel ne devient pas un match de foot.
+            if ($booking->court->sport !== $court->sport) {
+                throw new BookingException(__('Une réservation se déplace sur un terrain du même sport.'));
             }
             if (CourtClosure::where('court_id', $court->id)->where('starts_at', '<', $end)->where('ends_at', '>', $startUtc)->exists()) {
                 throw new BookingException(__('Ce terrain est fermé sur ce créneau.'));
@@ -706,11 +889,13 @@ class BookingService
                     throw new BookingException(__('Plus assez de « :product » sur ce créneau : il en reste :left.', ['product' => $product->name, 'left' => max(0, $product->stock - $used)]));
                 }
             }
-            $from = $booking->court->name.' – '.Clock::local($booking->starts_at)->format('d/m/Y H:i');
+            $from = $booking->court->name . ' – ' . Clock::local($booking->starts_at)->format('d/m/Y H:i');
             $price = $this->slots->priceCents($rule, $startUtc);
-            $diff = $price - $booking->price_cents;
+            $players = $booking->players()->with('user')->get();
+            $shares = self::movedShares($players, $price);
+            $organizer = $players->firstWhere('is_organizer', true);
             // F9 : un supplément payé chez Stripe pour un prix qui a baissé depuis (prix flash) n'est pas gardé : il est rendu.
-            if ($reference !== null && $diff <= 0) {
+            if ($reference !== null && $shares[$organizer->id] <= $organizer->share_cents) {
                 throw new BookingException(__('Le montant payé ne correspond plus à la commande.'));
             }
             try {
@@ -720,31 +905,66 @@ class BookingService
                 ]));
             } catch (QueryException $e) {
                 if ($e->getCode() === '23P01') {
-                    throw new BookingException(__('Ce créneau vient d’être réservé par quelqu’un d’autre.'));
+                    throw new BookingException(__('Créneau indisponible. Il vient d’être réservé par quelqu’un d’autre.'));
                 }
                 throw $e;
             }
             $booking->setRelation('court', $court);
-            $player = $booking->players()->firstOrFail();
-            $player->update(['share_cents' => $price]);
-            if ($diff > 0) {
-                $line = $this->courtLine($booking, $player);
-                $this->charge($booking, $player, $user, [[...$line, 'label' => 'Supplément de déplacement : '.$line['label'], 'unit' => $diff]], 'card', useCredit: true, reference: $reference, received: $received);
-            }
-            // Moins cher : la différence revient sur les derniers paiements de l'organisateur, avec une note de crédit.
-            $left = -$diff;
-            foreach ($this->openPayments($booking)->where('payer_id', $user->id)->sortByDesc('id') as $payment) {
-                $part = min($left, self::refundable($payment));
-                if ($part > 0) {
-                    $this->refund($payment, $part, 'Réservation déplacée sur un créneau moins cher.', 'booking_moved');
-                    $left -= $part;
+            foreach ($players as $player) {
+                $left = $player->share_cents - $shares[$player->id];
+                $back = $player->status === 'paid' ? max(0, $left) : 0;
+                $player->update(['share_cents' => $shares[$player->id]]);
+                // Plus cher : l'organisateur paie le supplément, l'avoir d'abord. Une part encore impayée attend son joueur.
+                if ($left < 0 && $player->is_organizer) {
+                    $line = $this->courtLine($booking, $player);
+                    $this->charge($booking, $player, $user, [[...$line, 'label' => 'Supplément de déplacement : ' . $line['label'], 'unit' => -$left]], 'card', useCredit: true, reference: $reference, received: $received);
+                }
+                // Moins cher : chacun récupère sa différence sur ses derniers paiements, avec une note de crédit.
+                foreach ($this->openPayments($booking)->where('booking_player_id', $player->id)->sortByDesc('id') as $payment) {
+                    $part = min($left, self::refundable($payment));
+                    if ($part > 0) {
+                        $this->refund($payment, $part, 'Réservation déplacée sur un créneau moins cher.', 'cancellation_24h', vatRate: (float) $booking->vat_rate);
+                        $left -= $part;
+                    }
+                }
+                // Les partenaires apprennent le nouveau créneau et leur part ; l'organisateur, ce qui lui est remboursé (F16).
+                if ($player->is_organizer ? $back > 0 : ($player->user !== null || $player->guest_email !== null)) {
+                    self::mailAfterCommit(function () use ($booking, $player, $from, $back) {
+                        $mail = (new MatchMoved($booking, $player, $from, $back))->locale($player->user?->locale ?? app()->getLocale());
+                        $player->user ? $player->user->notify($mail) : Notification::route('mail', $player->guest_email)->notify($mail);
+                    });
                 }
             }
-            AccessPass::where('booking_player_id', $player->id)->update(['valid_from' => $startUtc->subMinutes(15), 'valid_until' => $end]);
-            $this->history($booking, 'confirmed', 'confirmed', 'Déplacée depuis '.$from.'.', $user->id);
+            AccessPass::whereIn('booking_player_id', $players->pluck('id'))->update(['valid_from' => $startUtc->subMinutes(15), 'valid_until' => $end]);
+            $this->history($booking, 'confirmed', 'confirmed', 'Déplacée depuis ' . $from . '.', $user->id);
 
             return $booking->fresh();
         });
+    }
+
+    /**
+     * F10 : après un déplacement, le nouveau prix se partage encore en parts égales, les centimes à l'organisateur.
+     * Une part déjà réglée ne monte pas : l'organisateur paie seul ce supplément.
+     *
+     * @param  Collection<int, BookingPlayer>  $players
+     * @return array<int, int> nouvelle part de chaque joueur, par id
+     */
+    /** Partie au prix partagé : au moins un partenaire invité, qui a payé ou que la garantie a couvert. */
+    private static function shared(Booking $booking): bool
+    {
+        return $booking->players()->where('is_organizer', false)->where('status', '!=', 'withdrawn')->exists();
+    }
+
+    private static function movedShares(Collection $players, int $price): array
+    {
+        $equal = intdiv($price, $players->count());
+        $shares = [];
+        foreach ($players->where('is_organizer', false) as $player) {
+            $shares[$player->id] = $player->status === 'invited' ? $equal : min($player->share_cents, $equal);
+        }
+        $shares[$players->firstWhere('is_organizer', true)->id] = $price - array_sum($shares);
+
+        return $shares;
     }
 
     public function cancel(Booking $booking, User $user): Booking
@@ -768,6 +988,10 @@ class BookingService
                 foreach ($booking->players()->where('is_organizer', false)->whereIn('status', ['invited', 'paid'])->get() as $player) {
                     $this->notifyCancelled($booking, $player, $back[$player->user_id] ?? 0, 'L’organisateur a annulé la partie.');
                 }
+                // F16 : l'organisateur reçoit aussi l'e-mail de son remboursement. Un ticket du comptoir n'a pas de compte.
+                if ($booking->walk_in_name === null) {
+                    $this->notifyCancelled($booking, $booking->players()->where('is_organizer', true)->firstOrFail(), $back[$booking->organizer_id] ?? 0, 'Annulation à votre demande.');
+                }
             }
             if (! $refundable) {
                 // Annulée trop tard : l'organisateur supporte seul le prix du terrain.
@@ -775,15 +999,18 @@ class BookingService
                 foreach ($booking->players()->where('is_organizer', false)->where('status', 'invited')->get() as $player) {
                     $this->charge($booking, $player, $booking->organizer, [$this->courtLine($booking, $player)], 'card', guarantee: true);
                     $player->update(['status' => 'covered']);
+                    $this->notifyCancelled($booking, $player, 0, 'L’organisateur a annulé la partie.');
                 }
                 // Un partenaire qui avait payé sa part n'a rien décidé : elle lui est rendue et passe sur la garantie.
                 foreach ($booking->players()->where('is_organizer', false)->where('status', 'paid')->get() as $player) {
-                    $back = $this->refundRest($this->openPayments($booking)->where('booking_player_id', $player->id)->where('payer_id', '!=', $booking->organizer_id),
-                        'Partie annulée par l’organisateur moins de 24 h avant.', 'organizer_cancellation');
+                    $payments = $this->openPayments($booking)->where('booking_player_id', $player->id)->where('payer_id', '!=', $booking->organizer_id);
+                    $back = (int) $payments->sum(fn (Payment $payment) => self::refundable($payment));
                     if ($back === 0) {
                         continue;
                     }
+                    // La garantie d'abord : si la carte refuse, le partenaire n'a pas été remboursé chez Stripe pour rien.
                     $this->charge($booking, $player, $booking->organizer, [[...$this->courtLine($booking, $player), 'unit' => $back]], 'card', guarantee: true);
+                    $this->refundRest($payments, 'Partie annulée par l’organisateur moins de 24 h avant.', 'organizer_cancellation');
                     $player->update(['status' => 'covered']);
                     $this->notifyCancelled($booking, $player, $back, 'L’organisateur a annulé la partie.');
                 }
@@ -813,8 +1040,11 @@ class BookingService
                 ->whereIn('to_status', ['cancelled_refunded', 'cancelled_unrefunded']))
             ->pluck('status');
         if ($statuses->count() > self::CANCELLATIONS_BEFORE_FLAG) {
-            FraudFlag::create(['user_id' => $user->id, 'type' => 'repeated_cancellations', 'details' => sprintf('%d annulations en 30 jours, dont %d à moins de 24 h du match.',
-                $statuses->count(), $statuses->filter(fn ($s) => $s === 'cancelled_unrefunded')->count())]);
+            FraudFlag::create(['user_id' => $user->id, 'type' => 'repeated_cancellations', 'details' => sprintf(
+                '%d annulations en 30 jours, dont %d à moins de 24 h du match.',
+                $statuses->count(),
+                $statuses->filter(fn ($s) => $s === 'cancelled_unrefunded')->count()
+            )]);
         }
     }
 
@@ -837,10 +1067,14 @@ class BookingService
                 $back[$payment->payer_id] = ($back[$payment->payer_id] ?? 0) + $this->refundRest([$payment], 'Annulation par le club.', $code);
             }
             $this->restock($booking);
-            $this->close($booking, 'cancelled_refunded', 'Annulée par le club : '.$reason, $staff?->id);
-            // Le client du comptoir n'a pas de compte : le gérant le prévient lui-même.
+            $this->close($booking, 'cancelled_refunded', 'Annulée par le club : ' . $reason, $staff?->id);
             foreach ($booking->walk_in_name === null ? $booking->players()->get() : [] as $player) {
                 $this->notifyCancelled($booking, $player, $back[$player->user_id] ?? 0, $public ?? $reason);
+            }
+            // Le client du comptoir n'a pas de compte : prévenu à l'e-mail qu'il a laissé, sinon par le gérant.
+            if ($booking->walk_in_name !== null && filter_var($booking->walk_in_contact, FILTER_VALIDATE_EMAIL)) {
+                $mail = new MatchCancelled($booking, array_sum($back), $public ?? $reason);
+                self::mailAfterCommit(fn () => Notification::route('mail', $booking->walk_in_contact)->notify($mail));
             }
 
             return $booking->fresh();
@@ -925,6 +1159,14 @@ class BookingService
         }
     }
 
+    /** Premier passage validé à la borne : la réservation confirmée devient utilisée, par le même chemin que les autres états. */
+    public function markUsed(Booking $booking): void
+    {
+        if ($booking->status === 'confirmed') {
+            $this->transition($booking, 'used', 'Accès validé à la borne.');
+        }
+    }
+
     /**
      * F30 : contestation close. Gagnée, la réservation redevient confirmée ; perdue, la banque a rendu l'argent au joueur :
      * la réservation est remboursée et ses QR codes révoqués. À appeler dans une transaction.
@@ -957,13 +1199,11 @@ class BookingService
         if ($entries->isEmpty() || ! $booking->starts_at->isFuture()) {
             return;
         }
-        DB::afterCommit(function () use ($booking, $entries) {
-            foreach ($entries as $entry) {
-                if ($entry->user?->status === 'active') {
-                    $entry->user->notify((new SlotFreed($booking))->locale($entry->user->locale ?? app()->getLocale()));
-                }
+        foreach ($entries as $entry) {
+            if ($entry->user?->status === 'active') {
+                self::mailAfterCommit(fn () => $entry->user->notify((new SlotFreed($booking))->locale($entry->user->locale ?? app()->getLocale())));
             }
-        });
+        }
     }
 
     /** Prévient un joueur que sa partie est annulée, dans sa langue, une fois la transaction validée. */
@@ -973,9 +1213,24 @@ class BookingService
         if ($user === null && $player->guest_email === null) {
             return;
         }
-        DB::afterCommit(function () use ($booking, $player, $user, $refunded, $reason) {
+        self::mailAfterCommit(function () use ($booking, $player, $user, $refunded, $reason) {
             $mail = (new MatchCancelled($booking, $refunded, $reason))->locale($user?->locale ?? app()->getLocale());
             $user ? $user->notify($mail) : Notification::route('mail', $player->guest_email)->notify($mail);
+        });
+    }
+
+    /**
+     * E-mail envoyé une fois la transaction validée. Un envoi qui échoue est journalisé : il n'annule pas
+     * ce qui vient d'être payé ou annulé, et n'arrête pas les e-mails suivants.
+     */
+    private static function mailAfterCommit(Closure $send): void
+    {
+        DB::afterCommit(function () use ($send) {
+            try {
+                $send();
+            } catch (\Throwable $e) {
+                report($e);
+            }
         });
     }
 
@@ -993,6 +1248,10 @@ class BookingService
         $products = Product::whereIn('id', array_keys($items))->where('is_active', true)->lockForUpdate()->get()->keyBy('id');
         foreach ($items as $productId => $quantity) {
             $product = $products->get($productId) ?? throw new BookingException(__('Cet article n’est plus proposé.'));
+            // Une raquette ne se loue pas pour le foot : l'article suit le sport du terrain (null = tous les terrains).
+            if ($product->sport !== null && $product->sport !== $booking->court->sport) {
+                throw new BookingException(__('Cet article n’est pas proposé pour ce sport.'));
+            }
             $used = (int) BookingItem::where('product_id', $product->id)
                 ->whereHas('booking', fn ($q) => $q->whereIn('status', Booking::ACTIVE)->where('id', '!=', $booking->id)
                     ->where('starts_at', '<', $booking->ends_at)->where('ends_at', '>', $booking->starts_at))
@@ -1016,7 +1275,7 @@ class BookingService
     /** Jeton du QR code, recalculable à l'affichage. Seule son empreinte est stockée. */
     public static function passToken(BookingPlayer $player): string
     {
-        return hash_hmac('sha256', 'booking-player:'.$player->id, (string) config('app.key'));
+        return hash_hmac('sha256', 'booking-player:' . $player->id, (string) config('app.key'));
     }
 
     /** Numérotation continue par année : l'upsert verrouille la ligne du compteur jusqu'à la fin de la transaction. */

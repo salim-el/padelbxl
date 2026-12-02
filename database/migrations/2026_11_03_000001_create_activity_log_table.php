@@ -5,8 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 // Journal des actions sensibles (T16, A09). Table de spatie/laravel-activitylog, gardée 365 jours.
-return new class extends Migration
-{
+return new class () extends Migration {
     public function up(): void
     {
         Schema::create('activity_log', function (Blueprint $table) {

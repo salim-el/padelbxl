@@ -19,7 +19,7 @@ const LABELS = { received: 'À examiner', accepted: 'Acceptée', rejected: 'Refu
 
 function Decision({ appeal }: { appeal: Appeal }) {
     const t = useT();
-    const { data, setData, post, processing } = useForm<{ accepted: boolean; decision_note: string }>({ accepted: true, decision_note: '' });
+    const { data, setData, post, processing, errors } = useForm<{ accepted: boolean; decision_note: string }>({ accepted: true, decision_note: '' });
 
     return (
         <form
@@ -48,7 +48,12 @@ function Decision({ appeal }: { appeal: Appeal }) {
                     className="rounded-lg border border-[#DAD7CC] bg-white p-2"
                 />
             </label>
-            <Button type="submit" size="sm" disabled={processing} className="self-start">
+            {errors.decision_note && (
+                <p role="alert" className="text-sm text-[#9E2833]">
+                    {errors.decision_note}
+                </p>
+            )}
+            <Button type="submit" variant="secondary" size="sm" disabled={processing} className="self-start">
                 {t('Enregistrer la décision')}
             </Button>
         </form>

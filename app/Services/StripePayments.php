@@ -8,6 +8,7 @@ use App\Models\User;
 use Stripe\Checkout\Session;
 use Stripe\Event;
 use Stripe\Exception\ApiErrorException;
+use Stripe\Refund;
 use Stripe\StripeClient;
 use Stripe\Webhook;
 
@@ -28,31 +29,50 @@ class StripePayments
     }
 
     /**
-     * Page de paiement hébergée par Stripe (3-D Secure compris). Pour un prix partagé, la carte est gardée
-     * en garantie : elle paiera hors session les parts encore impayées 24 h avant le match.
+     * Page de paiement hébergée par Stripe (3-D Secure compris), par carte ou Bancontact.
      *
-     * @param  string  $purpose  booking (organisateur), share (invité), join (partie ouverte) ou move (supplément d'un déplacement)
+     * @param  string  $purpose  booking (organisateur), share (invité), join (partie ouverte), move (supplément d'un déplacement)
+     *                           ou cover (part que l'organisateur reprend après le refus de sa carte de garantie)
      */
-    public function checkout(Booking $booking, User $user, int $amountCents, string $label, bool $keepCard, string $purpose = 'booking', ?string $cancelUrl = null): Session
+    public function checkout(Booking $booking, User $user, int $amountCents, string $label, string $purpose = 'booking', ?string $cancelUrl = null): Session
     {
         $params = [
             'mode' => 'payment',
+            // Les deux moyens annoncés au joueur, fixés ici plutôt que dans le tableau de bord de Stripe.
+            'payment_method_types' => ['card', 'bancontact'],
             'line_items' => [['quantity' => 1, 'price_data' => [
                 'currency' => config('services.stripe.currency'), 'unit_amount' => $amountCents, 'product_data' => ['name' => $label],
             ]]],
-            'success_url' => route('bookings.paid', $booking).'?session_id={CHECKOUT_SESSION_ID}',
+            'success_url' => route('bookings.paid', $booking) . '?session_id={CHECKOUT_SESSION_ID}',
             'cancel_url' => $cancelUrl ?? route('bookings.checkout', $booking),
             'client_reference_id' => $booking->public_id,
             // Numéro interne du compte, jamais son e-mail : la notification signée retrouve ainsi le payeur.
             'metadata' => ['booking' => $booking->public_id, 'purpose' => $purpose, 'user' => (string) $user->id],
             'expires_at' => now()->addMinutes(self::SESSION_MINUTES)->getTimestamp(),
             'locale' => app()->getLocale(),
+            'customer_email' => $user->email,
         ];
-        $params += $keepCard
-            ? ['customer' => $this->customer($user), 'payment_intent_data' => ['setup_future_usage' => 'off_session']]
-            : ['customer_email' => $user->email];
 
         return $this->call(fn () => $this->client()->checkout->sessions->create($params));
+    }
+
+    /**
+     * F10 : page de Stripe qui enregistre la carte de garantie d'un prix partagé, sans rien débiter. Cette carte paiera
+     * hors session les parts encore impayées 24 h avant le match ; l'organisateur paie sa propre part ensuite.
+     */
+    public function setupCard(Booking $booking, User $user, string $cancelUrl): Session
+    {
+        return $this->call(fn () => $this->client()->checkout->sessions->create([
+            'mode' => 'setup',
+            'payment_method_types' => ['card'],
+            'customer' => $this->customer($user),
+            'success_url' => route('bookings.paid', $booking) . '?session_id={CHECKOUT_SESSION_ID}',
+            'cancel_url' => $cancelUrl,
+            'client_reference_id' => $booking->public_id,
+            'metadata' => ['booking' => $booking->public_id, 'purpose' => 'guarantee', 'user' => (string) $user->id],
+            'expires_at' => now()->addMinutes(self::SESSION_MINUTES)->getTimestamp(),
+            'locale' => app()->getLocale(),
+        ]));
     }
 
     /**
@@ -67,15 +87,16 @@ class StripePayments
     /** Session relue chez Stripe : l'adresse de retour ne prouve rien, seul Stripe dit si le paiement est fait. */
     public function session(string $id): Session
     {
-        return $this->call(fn () => $this->client()->checkout->sessions->retrieve($id, ['expand' => ['payment_intent']]));
+        return $this->call(fn () => $this->client()->checkout->sessions->retrieve($id, ['expand' => ['payment_intent', 'setup_intent']]));
     }
 
     /** Rembourse sur la carte d'origine. La clé d'idempotence empêche un double remboursement si l'appel est rejoué. */
-    public function refund(string $paymentIntent, int $amountCents, string $idempotencyKey): string
+    public function refund(string $paymentIntent, int $amountCents, string $idempotencyKey): Refund
     {
         return $this->call(fn () => $this->client()->refunds->create(
-            ['payment_intent' => $paymentIntent, 'amount' => $amountCents], ['idempotency_key' => $idempotencyKey],
-        ), __('Le remboursement n’a pas abouti. Réessayez dans un instant.'))->id;
+            ['payment_intent' => $paymentIntent, 'amount' => $amountCents],
+            ['idempotency_key' => $idempotencyKey],
+        ), __('Le remboursement n’a pas abouti. Réessayez dans un instant.'));
     }
 
     /** Débite la carte de garantie sans l'organisateur (hors session). Une carte refusée lève une BookingException. */
@@ -87,11 +108,11 @@ class StripePayments
         ], ['idempotency_key' => $idempotencyKey]), __('La carte de garantie a été refusée.'))->id;
     }
 
-    /** Client Stripe du joueur, créé à son premier paiement qui garde la carte. */
+    /** Client Stripe du joueur, créé quand il enregistre sa première carte de garantie. */
     private function customer(User $user): string
     {
         if ($user->stripe_customer_id === null) {
-            $customer = $this->call(fn () => $this->client()->customers->create(['email' => $user->email, 'name' => $user->name], ['idempotency_key' => 'customer-'.$user->id]));
+            $customer = $this->call(fn () => $this->client()->customers->create(['email' => $user->email, 'name' => $user->name], ['idempotency_key' => 'customer-' . $user->id]));
             $user->forceFill(['stripe_customer_id' => $customer->id])->save();
         }
 
@@ -100,7 +121,9 @@ class StripePayments
 
     private function client(): StripeClient
     {
-        return $this->client ??= new StripeClient((string) config('services.stripe.secret'));
+        // Une coupure réseau est réessayée deux fois. Le SDK met alors une clé d'idempotence sur chaque POST :
+        // Stripe reconnaît le nouvel essai et ne crée rien en double.
+        return $this->client ??= new StripeClient(['api_key' => (string) config('services.stripe.secret'), 'max_network_retries' => 2]);
     }
 
     /**

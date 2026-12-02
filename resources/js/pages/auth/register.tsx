@@ -51,6 +51,7 @@ export default function Register() {
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
         post(route('register'), {
+            preserveScroll: 'errors',
             onFinish: () => reset('password', 'password_confirmation'),
         });
     };
@@ -62,7 +63,7 @@ export default function Register() {
                 <div className="grid gap-6">
                     <fieldset className="grid gap-2">
                         <legend className="mb-2 text-sm font-medium">{t('Vous êtes')}</legend>
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid gap-2 md:grid-cols-2">
                             {(
                                 [
                                     ['individual', 'Un particulier'],
@@ -158,7 +159,7 @@ export default function Register() {
                         <InputError message={errors.email} />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid gap-3 md:grid-cols-2">
                         <div className="grid gap-2">
                             <Label htmlFor="birth_date">{t('Date de naissance')}</Label>
                             <Input

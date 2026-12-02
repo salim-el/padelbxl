@@ -67,6 +67,9 @@ return [
 
     'timezone' => env('APP_TIMEZONE', 'UTC'),
 
+    // Les tâches de nuit suivent l'heure de Bruxelles (Clock::ZONE) ; les dates restent stockées en UTC.
+    'schedule_timezone' => 'Europe/Brussels',
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
@@ -80,7 +83,7 @@ return [
 
     'locale' => env('APP_LOCALE', 'en'),
 
-    'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
+    'fallback_locale' => env('APP_FALLBACK_LOCALE', 'fr'),
 
     'faker_locale' => env('APP_FAKER_LOCALE', 'en_US'),
 

@@ -3,7 +3,7 @@ const nl: Record<string, string> = {
     'Padel indoor à Anderlecht': 'Indoor padel in Anderlecht',
     'Aller au contenu': 'Naar de inhoud',
     'Navigation principale': 'Hoofdnavigatie',
-    'PadelBxl, accueil': 'PadelBxl, startpagina',
+    'ArenaBxl, accueil': 'ArenaBxl, startpagina',
     'Comment ça marche': 'Hoe werkt het',
     Tarifs: 'Tarieven',
     Planning: 'Planning',
@@ -40,7 +40,7 @@ const nl: Record<string, string> = {
     'Arena Padel Club · Anderlecht, Bruxelles': 'Arena Padel Club · Anderlecht, Brussel',
     'Liens du pied de page': 'Links onderaan de pagina',
     'Mes réservations': 'Mijn reservaties',
-    'PadelBxl, retour à l’accueil': 'PadelBxl, terug naar de startpagina',
+    'ArenaBxl, retour à l’accueil': 'ArenaBxl, terug naar de startpagina',
     'Arena Padel Club · Anderlecht': 'Arena Padel Club · Anderlecht',
     'Retour à l’accueil': 'Terug naar de startpagina',
     'Connexion à votre compte': 'Inloggen op je account',
@@ -215,11 +215,13 @@ const nl: Record<string, string> = {
     'Un autre membre peut prendre la place et payer sa part.': 'Een ander lid kan de plaats nemen en zijn aandeel betalen.',
     'Une place ouverte de moins': 'Eén open plaats minder',
     'Une place ouverte de plus': 'Eén open plaats meer',
-    'Invitez au plus trois autres joueurs, sans vous compter.': 'Nodig hoogstens drie andere spelers uit, jezelf niet meegerekend.',
     'Place ouverte, prise par un membre': 'Open plaats, ingenomen door een lid',
     'Place ouverte, encore libre': 'Open plaats, nog vrij',
+    'Invitation refusée, part à votre charge': 'Uitnodiging geweigerd, aandeel ten laste van jou',
     'Refuser l’invitation ? Votre place sera proposée aux autres membres du club.':
         'De uitnodiging weigeren? Je plaats wordt aan de andere clubleden aangeboden.',
+    'Refuser l’invitation ? Votre part restera à la charge de l’organisateur.':
+        'De uitnodiging weigeren? Je deel blijft ten laste van de organisator.',
     'Je ne peux pas venir': 'Ik kan niet komen',
     'Padel indoor · Anderlecht': 'Indoor padel · Anderlecht',
     'sans attendre.': 'zonder wachten.',
@@ -238,11 +240,13 @@ const nl: Record<string, string> = {
     'Lire les conditions générales': 'Lees de algemene voorwaarden',
     'Politique de confidentialité': 'Privacybeleid',
     'Le club': 'De club',
-    ':name exploite six terrains de padel couverts à Anderlecht.': ':name baat zes overdekte padelterreinen uit in Anderlecht.',
+    ':name exploite six terrains de padel et quatre terrains de foot à 5, tous couverts, à Anderlecht.':
+        ':name baat zes padelterreinen en vier minivoetbalvelden uit, allemaal overdekt, in Anderlecht.',
     'Adresse : :address.': 'Adres: :address.',
     'Numéro de TVA : :vat.': 'Btw-nummer: :vat.',
-    'Ces conditions valent pour toute réservation faite sur PadelBxl ou à l’accueil du club.':
-        'Deze voorwaarden gelden voor elke reservering via PadelBxl of aan het onthaal van de club.',
+    'Numéro d’entreprise : :number.': 'Ondernemingsnummer: :number.',
+    'Ces conditions valent pour toute réservation faite sur ArenaBxl ou à l’accueil du club.':
+        'Deze voorwaarden gelden voor elke reservering via ArenaBxl of aan het onthaal van de club.',
     'Le compte': 'Het account',
     'Pour réserver, il faut un compte actif et une adresse e-mail confirmée.':
         'Om te reserveren heb je een actief account en een bevestigd e-mailadres nodig.',
@@ -251,15 +255,13 @@ const nl: Record<string, string> = {
     'Un joueur a au plus trois réservations à venir.': 'Je hebt hoogstens drie komende reserveringen.',
     'Au-delà de trois annulations en 30 jours, le compte est signalé au gérant, qui examine la situation. Le signalement seul ne bloque rien.':
         'Na meer dan drie annuleringen in 30 dagen wordt het account gemeld aan de clubbeheerder, die de situatie bekijkt. De melding alleen blokkeert niets.',
-    'Après trois paiements abandonnés pour un même créneau en 24 heures, ce créneau ne peut plus être bloqué avant que 24 heures soient passées depuis le premier.':
-        'Na drie afgebroken betalingen voor hetzelfde tijdslot in 24 uur kan dat tijdslot pas opnieuw worden vastgehouden als er 24 uur voorbij zijn sinds de eerste.',
-    'Après dix paiements abandonnés en 24 heures, tous créneaux confondus, on ne peut plus réserver avant que 24 heures soient passées depuis le premier.':
-        'Na tien afgebroken betalingen in 24 uur, alle tijdsloten samen, kun je pas opnieuw reserveren als er 24 uur voorbij zijn sinds de eerste.',
     'Le club peut suspendre un compte. Un compte suspendu ne peut plus réserver ni payer. Cette décision est toujours prise par une personne du club.':
         'De club kan een account schorsen. Met een geschorst account kun je niet meer reserveren of betalen. Die beslissing neemt altijd een medewerker van de club.',
     'Les créneaux et les prix': 'Tijdsloten en prijzen',
-    'Un créneau dure 90 minutes. Le premier commence à 9 h, le dernier à 21 h.':
-        'Een tijdslot duurt 90 minuten. Het eerste begint om 9 uur, het laatste om 21 uur.',
+    'Au padel, un créneau dure 90 minutes. Le premier commence à 9 h, le dernier à 21 h.':
+        'Bij padel duurt een tijdslot 90 minuten. Het eerste begint om 9 uur, het laatste om 21 uur.',
+    'Au foot à 5, un créneau dure 60 minutes. Le premier commence à 9 h, le dernier à 22 h.':
+        'Bij minivoetbal duurt een tijdslot 60 minuten. Het eerste begint om 9 uur, het laatste om 22 uur.',
     'On réserve jusqu’à 30 jours à l’avance.': 'Je reserveert tot 30 dagen vooraf.',
     'Les prix sont affichés TVA comprise. La TVA est de 6 % sur l’accès au terrain et de 21 % sur le matériel loué ou vendu.':
         'De prijzen zijn inclusief btw. De btw bedraagt 6 % op de toegang tot het terrein en 21 % op gehuurd of gekocht materiaal.',
@@ -275,18 +277,20 @@ const nl: Record<string, string> = {
     'Télécharger le PDF': 'Pdf downloaden',
     'Note de crédit :number (PDF)': 'Creditnota :number (pdf)',
     'Le partage du prix': 'De prijs delen',
-    'Pour un match dans plus de 24 h, l’organisateur peut partager le prix avec trois autres joueurs au plus. Il les invite par e-mail ou ouvre des places aux membres du club.':
-        'Voor een match over meer dan 24 uur kan de organisator de prijs delen met hoogstens drie andere spelers. Hij nodigt hen uit per e-mail of stelt plaatsen open voor de leden van de club.',
+    'Pour un match dans plus de 24 h, l’organisateur peut partager le prix avec d’autres joueurs : trois au plus au padel, neuf au plus au foot à 5. Il les invite par e-mail.':
+        'Voor een match over meer dan 24 uur kan de organisator de prijs delen met andere spelers: hoogstens drie bij padel, hoogstens negen bij minivoetbal. Hij nodigt hen uit per e-mail.',
+    'Au padel seulement, il peut aussi ouvrir des places aux membres du club.':
+        'Alleen bij padel kan hij ook plaatsen openstellen voor de leden van de club.',
     'Le prix est divisé en parts égales. Les centimes qui restent sont à la charge de l’organisateur.':
         'De prijs wordt in gelijke delen verdeeld. De overblijvende centen betaalt de organisator.',
     'Chaque joueur paie sa part et reçoit sa propre facture et son propre QR code.':
         'Elke speler betaalt zijn deel en krijgt een eigen factuur en een eigen QR-code.',
     'L’organisateur se porte garant : 24 h avant le match, il paie les parts encore impayées.':
         'De organisator staat borg: 24 uur voor de match betaalt hij de delen die nog openstaan.',
-    'Un invité peut refuser jusqu’à 24 h avant le match. Sa place est alors proposée aux membres du club.':
-        'Een genodigde kan weigeren tot 24 uur voor de match. Zijn plaats wordt dan aangeboden aan de leden van de club.',
-    'Une place ouverte revient au premier membre qui paie sa part. Quand la partie est complète, un membre peut s’inscrire sur la liste d’attente. Si une place se libère, chaque inscrit reçoit un e-mail et le premier qui paie prend la place.':
-        'Een open plaats gaat naar het eerste lid dat zijn deel betaalt. Is het spel volzet, dan kun je je op de wachtlijst zetten. Komt er een plaats vrij, dan krijgt iedereen op de lijst een e-mail en wie eerst betaalt, krijgt de plaats.',
+    'Un invité peut refuser jusqu’à 24 h avant le match. Au padel, sa place est alors proposée aux membres du club. Au foot à 5, sa part reste à la charge de l’organisateur.':
+        'Een genodigde kan weigeren tot 24 uur voor de match. Bij padel wordt zijn plaats dan aangeboden aan de leden van de club. Bij minivoetbal blijft zijn deel ten laste van de organisator.',
+    'Au padel, une place ouverte revient au premier membre qui paie sa part. Quand la partie est complète, un membre peut s’inscrire sur la liste d’attente. Si une place se libère, chaque inscrit reçoit un e-mail et le premier qui paie prend la place.':
+        'Bij padel gaat een open plaats naar het eerste lid dat zijn deel betaalt. Is het spel volzet, dan kun je je op de wachtlijst zetten. Komt er een plaats vrij, dan krijgt iedereen op de lijst een e-mail en wie eerst betaalt, krijgt de plaats.',
     'L’annulation': 'Annuleren',
     'L’organisateur annule depuis son espace.': 'De organisator annuleert in zijn ruimte.',
     'Jusqu’à 24 h avant le début, chaque paiement de la partie est remboursé en entier. Une note de crédit renvoie à la facture d’origine.':
@@ -315,8 +319,8 @@ const nl: Record<string, string> = {
     'En cas de litige, le joueur peut aussi s’adresser au Service de médiation pour le consommateur.':
         'Bij een geschil kun je ook terecht bij de Consumentenombudsdienst.',
     'Qui traite vos données': 'Wie verwerkt je gegevens',
-    ':name est responsable du traitement des données de ses joueurs. PadelBxl est son logiciel de réservation.':
-        ':name is verwerkingsverantwoordelijke voor de gegevens van zijn spelers. PadelBxl is zijn reserveringssoftware.',
+    ':name est responsable du traitement des données de ses joueurs. ArenaBxl est son logiciel de réservation.':
+        ':name is verwerkingsverantwoordelijke voor de gegevens van zijn spelers. ArenaBxl is zijn reserveringssoftware.',
     'L’hébergeur et le service d’envoi des e-mails traitent les données pour le club, sous contrat.':
         'De hostingprovider en de e-maildienst verwerken de gegevens voor de club, onder contract.',
     'Les données gardées': 'De bewaarde gegevens',
@@ -372,8 +376,8 @@ const nl: Record<string, string> = {
     'Vous pouvez porter plainte auprès de l’Autorité de protection des données.':
         'Je kunt een klacht indienen bij de Gegevensbeschermingsautoriteit.',
     'Les cookies': 'Cookies',
-    'PadelBxl n’utilise que des cookies nécessaires. Il n’y a ni mesure d’audience ni publicité, donc aucun consentement à donner. Un bandeau vous en informe à la première visite.':
-        'PadelBxl gebruikt alleen noodzakelijke cookies. Er is geen bezoekersmeting en geen reclame, dus je hoeft niets toe te staan. Een banner meldt je dat bij je eerste bezoek.',
+    'ArenaBxl n’utilise que des cookies nécessaires. Il n’y a ni mesure d’audience ni publicité, donc aucun consentement à donner. Un bandeau vous en informe à la première visite.':
+        'ArenaBxl gebruikt alleen noodzakelijke cookies. Er is geen bezoekersmeting en geen reclame, dus je hoeft niets toe te staan. Een banner meldt je dat bij je eerste bezoek.',
     'Le cookie de session garde votre connexion. Il expire après deux heures sans activité.':
         'Het sessiecookie houdt je ingelogd. Het vervalt na twee uur zonder activiteit.',
     'Le cookie XSRF-TOKEN protège vos formulaires contre une requête envoyée à votre insu.':
@@ -385,8 +389,8 @@ const nl: Record<string, string> = {
     'Quand vous fermez le bandeau, votre navigateur le note dans son stockage local pendant six mois. Cette note ne quitte pas votre appareil.':
         'Sluit je de banner, dan noteert je browser dat zes maanden lang in zijn lokale opslag. Die notitie verlaat je toestel niet.',
     Cookies: 'Cookies',
-    'PadelBxl n’utilise que des cookies nécessaires : connexion, sécurité des formulaires et menu. Ni mesure d’audience ni publicité, il n’y a donc rien à accepter.':
-        'PadelBxl gebruikt alleen noodzakelijke cookies: inloggen, beveiliging van formulieren en het menu. Geen bezoekersmeting en geen reclame, je hoeft dus niets te aanvaarden.',
+    'ArenaBxl n’utilise que des cookies nécessaires : connexion, sécurité des formulaires et menu. Ni mesure d’audience ni publicité, il n’y a donc rien à accepter.':
+        'ArenaBxl gebruikt alleen noodzakelijke cookies: inloggen, beveiliging van formulieren en het menu. Geen bezoekersmeting en geen reclame, je hoeft dus niets te aanvaarden.',
     'En savoir plus': 'Meer weten',
     'J’ai compris': 'Begrepen',
     'La langue choisie est gardée dans la session et dans votre compte.': 'De gekozen taal wordt bewaard in de sessie en in je account.',
@@ -520,7 +524,6 @@ const nl: Record<string, string> = {
     'Contenu du QR code (simulation du lecteur)': 'Inhoud van de QR-code (simulatie van de lezer)',
     Contestations: 'Bezwaren',
     'Contestations de suspension': 'Bezwaren tegen een schorsing',
-    'Créneau terminé': 'Tijdslot afgelopen',
     De: 'Van',
     'Demande :id': 'Aanvraag :id',
     'Demande de :name': 'Aanvraag van :name',
@@ -546,7 +549,6 @@ const nl: Record<string, string> = {
     'Enregistrer la décision': 'Beslissing opslaan',
     'Espace gérant': 'Ruimte van de clubbeheerder',
     Espèces: 'Contant',
-    Examiner: 'Bekijken',
     'Facture PDF': 'Factuur (pdf)',
     'Fermer ce terrain': 'Dit terrein sluiten',
     'Fermer un terrain': 'Een terrein sluiten',
@@ -569,6 +571,13 @@ const nl: Record<string, string> = {
     'Mauvais terrain': 'Verkeerd terrein',
     'Montant à rembourser (€)': 'Terug te betalen bedrag (€)',
     'Motif (envoyé au joueur)': 'Reden (naar de speler gestuurd)',
+    'En attente de décision': 'Wacht op een beslissing',
+    'Contestation d’une suspension': 'Bezwaar tegen een schorsing',
+    'Offrir un avoir': 'Tegoed schenken',
+    'Offrir un avoir à :name': 'Tegoed schenken aan :name',
+    'Motif (gardé dans le journal)': 'Reden (bewaard in het logboek)',
+    'Montant en euros': 'Bedrag in euro',
+    Offrir: 'Schenken',
     'Motivation (envoyée au joueur)': 'Motivering (naar de speler gestuurd)',
     'Nom du client': 'Naam van de klant',
     'Nom ou e-mail': 'Naam of e-mail',
@@ -591,6 +600,7 @@ const nl: Record<string, string> = {
     Précédent: 'Vorige',
     'QR code déjà utilisé': 'QR-code al gebruikt',
     'QR code d’accès de :name': 'Toegangs-QR-code van :name',
+    'QR code expiré': 'QR-code verlopen',
     'QR code inconnu': 'Onbekende QR-code',
     'Qui a fait quoi, et quand. Les entrées sont gardées un an, puis effacées automatiquement. Le journal ne peut pas être modifié depuis l’application.':
         'Wie deed wat, en wanneer. De regels worden een jaar bewaard en daarna automatisch gewist. Het logboek kan niet worden gewijzigd vanuit de applicatie.',
@@ -650,7 +660,10 @@ const nl: Record<string, string> = {
     'Votre avoir : :amount': 'Uw tegoed: :amount',
     'Il se déduit en priorité de votre prochain paiement. Le premier expire le :date.':
         'Het wordt eerst van uw volgende betaling afgetrokken. Het eerste vervalt op :date.',
-    'Votre avoir paie :credit. Reste à payer par carte : :card.': 'Uw tegoed betaalt :credit. Nog te betalen met kaart: :card.',
+    'Votre avoir paie :credit. Reste à payer par carte ou Bancontact : :card.':
+        'Uw tegoed betaalt :credit. Nog te betalen met kaart of Bancontact: :card.',
+    'Je l’enregistre d’abord sur une page de Stripe, puis je paie ma part par carte ou Bancontact.':
+        'Ik sla ze eerst op via een pagina van Stripe en betaal daarna mijn aandeel met kaart of Bancontact.',
     'Payer avec mon avoir': 'Betalen met mijn tegoed',
     'Accepter en avoir, valable un an': 'Aanvaarden als tegoed, een jaar geldig',
     'Déplacer une réservation': 'Een reservering verplaatsen',
@@ -664,7 +677,8 @@ const nl: Record<string, string> = {
     'Même carte sur plusieurs comptes': 'Dezelfde kaart op meerdere accounts',
     'Annulations répétées': 'Herhaalde annuleringen',
     'Identité bloquée': 'Geblokkeerde identiteit',
-    'Paiement tardif': 'Laattijdige betaling',
+    'Paiement en retard': 'Laattijdige betaling',
+    'Régler cette part': 'Dit aandeel betalen',
     'Signalements à examiner': 'Te onderzoeken meldingen',
     'Le système signale, il ne sanctionne jamais seul. Vérifiez, puis classez le signalement ; une suspension se décide dans la liste des comptes.':
         'Het systeem meldt, het straft nooit zelf. Controleer en sluit de melding af; een schorsing beslist u in de lijst van accounts.',
@@ -674,6 +688,90 @@ const nl: Record<string, string> = {
         'Beveiligde betaling via Stripe, in testmodus: er wordt geen echte kaart gedebiteerd.',
     'Le paiement en ligne passe par Stripe, en mode test : aucune carte réelle n’est débitée.':
         'Online betalen verloopt via Stripe, in testmodus: er wordt geen echte kaart gedebiteerd.',
+    // Accueil padel et foot à 5 (26/11/2026).
+    'Padel et foot à 5 à Anderlecht': 'Padel en minivoetbal in Anderlecht',
+    'Six terrains de padel et quatre terrains de foot à 5 couverts à Anderlecht. Réservation en ligne, prix partagé entre joueurs, accès par QR code.':
+        'Zes overdekte padelterreinen en vier overdekte minivoetbalvelden in Anderlecht. Online reserveren, prijs gedeeld tussen spelers, toegang met QR-code.',
+    'Padel & foot à 5 · Anderlecht': 'Padel & minivoetbal · Anderlecht',
+    'Le padel et le foot,': 'Padel en voetbal,',
+    'Six terrains de padel et quatre terrains de foot à 5, couverts, à Anderlecht. Réservez en ligne, partagez le prix entre joueurs et entrez avec votre QR code.':
+        'Zes padelterreinen en vier minivoetbalvelden, overdekt, in Anderlecht. Reserveer online, deel de prijs tussen spelers en kom binnen met je QR-code.',
+    '9 h – 23 h': '9 – 23 u',
+    'le créneau, dès': 'per tijdslot, vanaf',
+    'Quatre étapes, du planning au terrain. Le prix se partage entre tous les joueurs.':
+        'Vier stappen, van planning tot terrein. De prijs wordt gedeeld tussen alle spelers.',
+    'Le planning montre les terrains libres en temps réel, sans compte. Les tarifs donnent la durée d’un créneau pour chaque sport.':
+        'De planning toont de vrije terreinen in realtime, zonder account. De tarieven geven de duur van een tijdslot per sport.',
+    'Partagez le prix': 'Deel de prijs',
+    'Invitez vos partenaires par e-mail : jusqu’à 3 au padel, 9 au foot. Chacun paie sa part en ligne et reçoit sa propre facture.':
+        'Nodig je partners uit per e-mail: tot 3 bij padel, 9 bij voetbal. Iedereen betaalt zijn deel online en krijgt zijn eigen factuur.',
+    'Payez votre part': 'Betaal je deel',
+    'Le créneau est bloqué 10 minutes pour vous. Annulation remboursée jusqu’à 24 h avant le match.':
+        'Het tijdslot wordt 10 minuten voor je vastgehouden. Annuleren wordt terugbetaald tot 24 uur voor de wedstrijd.',
+    'Entrez avec votre QR code': 'Kom binnen met je QR-code',
+    'Chaque joueur reçoit son propre QR code. Il ouvre le terrain 15 minutes avant le début : pas de clé, pas d’attente à l’accueil.':
+        'Elke speler krijgt zijn eigen QR-code. Die opent het terrein 15 minuten voor de start: geen sleutel, niet wachten aan het onthaal.',
+    'Prix par terrain et par créneau, TVA de 6 % comprise. Le prix se partage entre les joueurs : chacun paie sa part.':
+        'Prijs per terrein en per tijdslot, inclusief 6 % btw. De prijs wordt gedeeld tussen de spelers: iedereen betaalt zijn deel.',
+    Padel: 'Padel',
+    'Foot à 5': 'Minivoetbal',
+    joueurs: 'spelers',
+    '90 minutes': '90 minuten',
+    '1 heure': '1 uur',
+    soit: 'of',
+    'par joueur': 'per speler',
+    'L’organisateur invite ses partenaires. Chacun paie sa part en ligne et reçoit sa facture et son QR code. À 24 h du match, l’organisateur règle les parts encore impayées.':
+        'De organisator nodigt zijn partners uit. Iedereen betaalt zijn deel online en krijgt zijn factuur en QR-code. 24 uur voor de wedstrijd betaalt de organisator de delen die nog openstaan.',
+    // Écrans du padel et du foot à 5 : choix du sport, planning, paiement et gérant (26/11/2026).
+    'Que voulez-vous réserver ?': 'Wat wil je reserveren?',
+    ':n joueurs par terrain': ':n spelers per terrein',
+    'Créneaux de :n minutes': 'Tijdsloten van :n minuten',
+    'Partage du prix entre :n': 'Prijs gedeeld tussen :n',
+    'À partir de': 'Vanaf',
+    'par terrain': 'per terrein',
+    'Voir les créneaux padel': 'Padeltijdsloten bekijken',
+    'Voir les créneaux foot': 'Voetbaltijdsloten bekijken',
+    'Un seul compte pour les deux sports. Le choix reste affiché en haut du planning : on peut passer de l’un à l’autre à tout moment.':
+        'Eén account voor beide sporten. De keuze blijft bovenaan de planning staan: je kunt altijd van de ene naar de andere sport overschakelen.',
+    Sport: 'Sport',
+    ':n min': ':n min',
+    'Prix TTC par créneau de :n minutes, TVA de 6 % comprise. Annulation remboursée jusqu’à 24 h avant.':
+        'Prijs per tijdslot van :n minuten, inclusief 6 % btw. Terugbetaling bij annulering tot 24 uur vooraf.',
+    'À :n joueurs, chacun paie :share.': 'Met :n spelers betaalt iedereen :share.',
+    'Invitez au plus :count autres joueurs, sans vous compter.': 'Nodig hoogstens :count andere spelers uit, jezelf niet meegerekend.',
+    'Durée d’une partie de padel': 'Duur van een padelmatch',
+    Discipline: 'Sport',
+    'Terrains et tarifs par discipline': 'Terreinen en tarieven per sport',
+    Terrains: 'Terreinen',
+    'Chaque terrain a sa discipline. La discipline fixe la durée du créneau et le nombre de joueurs.':
+        'Elk terrein heeft zijn sport. De sport bepaalt de duur van het tijdslot en het aantal spelers.',
+    Joueurs: 'Spelers',
+    'Tarifs par discipline': 'Tarieven per sport',
+    'Code de vérification': 'Verificatiecode',
+    'Entrez le code à six chiffres affiché par votre application d’authentification.': 'Voer de zescijferige code in die je authenticatie-app toont.',
+    Code: 'Code',
+    'Obligatoire pour le personnel : en plus du mot de passe, un code à six chiffres change toutes les 30 secondes sur votre téléphone.':
+        'Verplicht voor het personeel: naast het wachtwoord verandert elke 30 seconden een zescijferige code op je telefoon.',
+    'Activée. Le code vous est demandé à chaque connexion.': 'Ingeschakeld. De code wordt bij elke aanmelding gevraagd.',
+    'Installez une application d’authentification sur votre téléphone (Microsoft Authenticator, Google Authenticator, FreeOTP…).':
+        'Installeer een authenticatie-app op je telefoon (Microsoft Authenticator, Google Authenticator, FreeOTP…).',
+    'Scannez ce code avec l’application.': 'Scan deze code met de app.',
+    'Code QR à scanner avec l’application d’authentification': 'QR-code om te scannen met de authenticatie-app',
+    'Pas d’appareil photo ? Saisissez cette clé à la main :': 'Geen camera? Voer deze sleutel met de hand in:',
+    'Entrez le code affiché par l’application pour confirmer.': 'Voer de code in die de app toont om te bevestigen.',
+    'Code actuel, pour désactiver': 'Huidige code, om uit te schakelen',
+    'Code à six chiffres': 'Zescijferige code',
+    Désactiver: 'Uitschakelen',
+    Activer: 'Inschakelen',
+    'Masquer le mot de passe': 'Wachtwoord verbergen',
+    'Afficher le mot de passe': 'Wachtwoord tonen',
+    'Accepter et rembourser tout': 'Aanvaarden en volledig terugbetalen',
+    'Accepter et rembourser une partie': 'Aanvaarden en gedeeltelijk terugbetalen',
+    Menu: 'Menu',
+    Tout: 'Alles',
+    'Actions du personnel': 'Acties van het personeel',
+    'Jetons API': 'API-tokens',
+    'À examiner': 'Te bekijken',
 };
 
 export default nl;

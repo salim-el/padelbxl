@@ -86,7 +86,7 @@ class EquipmentRentalTest extends TestCase
     public function test_more_than_four_of_an_item_is_refused(): void
     {
         [$booking, $response] = $this->book($this->lucas, 1, [$this->racket->id => 5]);
-        $response->assertSessionHasErrors('items.'.$this->racket->id);
+        $response->assertSessionHasErrors('items.' . $this->racket->id);
         $this->assertSame('pending_payment', $booking->status);
     }
 

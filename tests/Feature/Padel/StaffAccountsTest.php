@@ -85,6 +85,9 @@ class StaffAccountsTest extends TestCase
         $this->assertSame('admin', $this->admin->refresh()->role);
         // Un joueur ne change pas de rôle par cette route : il passe par l'ajout, avec l'e-mail qui le prévient.
         $this->actingAs($this->admin)->patch("/admin/staff/{$this->marc->id}", ['role' => 'admin'])->assertSessionHasErrors('staff');
+        // Seule administratrice, elle ne supprime pas non plus son compte.
+        $this->actingAs($this->admin)->delete('/settings/profile', ['password' => DatabaseSeeder::DEMO_PASSWORD])->assertSessionHasErrors('password');
+        $this->assertNotSoftDeleted($this->admin, deletedAtColumn: 'deactivated_at');
     }
 
     public function test_the_link_can_be_sent_again(): void

@@ -38,7 +38,7 @@ export default function AcceptLegal({ documents }: { documents: Document[] }) {
                             <p className="font-semibold">
                                 {names[d.type]} · {t('version :version du :date', { version: d.version, date: d.published_at })}
                             </p>
-                            <p className="mt-1 text-[#5F6B78]">{d.content}</p>
+                            <div className="mt-2 max-h-64 overflow-y-auto whitespace-pre-line text-[#5F6B78]">{d.content}</div>
                         </li>
                     ))}
                 </ul>

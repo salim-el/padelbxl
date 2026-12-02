@@ -1,6 +1,6 @@
-# PadelBxl
+# ArenaBxl
 
-Application web de l'Arena Padel Club, un club fictif de six terrains couverts à Anderlecht.
+Application web de l'Arena Padel Club, un club fictif à Anderlecht. Il a six terrains de padel et quatre terrains de foot à 5, tous couverts.
 Elle gère la réservation en ligne et au comptoir, le paiement, l'accès au terrain par QR code et la facturation.
 Épreuve intégrée, Bachelier en informatique, orientation développement d'applications, ICC Bruxelles, 2025-2026.
 Auteur : EL GHALBZOURI Salim.
@@ -32,7 +32,7 @@ Pour le joueur :
 - QR code personnel, valable de 15 minutes avant le créneau jusqu'à sa fin.
 - Annulation remboursée jusqu'à 24 h avant, avec note de crédit. Déplacement vers un autre créneau jusqu'à 24 h avant.
 - Demande exceptionnelle pour un imprévu grave, acceptée en remboursement ou en avoir. L'avoir se déduit au paiement suivant.
-- Une adresse e-mail sert à un seul compte. Dix paiements abandonnés en 24 h au plus.
+- Une adresse e-mail sert à un seul compte.
 - Interface en français, en néerlandais et en anglais.
 - Export de ses données, désactivation du compte, réactivation pendant 30 jours, effacement immédiat.
 
@@ -54,15 +54,58 @@ Pour les logiciels partenaires :
 - API REST `/api/v1` avec des jetons Sanctum. Un jeton de joueur expire après 30 jours, un jeton d'appareil du club après un an.
 - Créneaux libres en données ouvertes, au format JSON-LD, sous licence CC BY 4.0.
 
-## Ce qui suit en version 1.1
+## Le foot à 5, ajouté après la remise
 
-Ces points viennent après la remise, avant la défense de mi-décembre 2026.
+La version 1.1 ajoute le foot à 5 en salle. Le padel ne change pas.
+
+- Quatre terrains couverts, de « Foot 1 » à « Foot 4 », à côté des six terrains de padel.
+- Créneaux d'une heure, de 9 h à 23 h. Le planning demande d'abord le sport, puis passe de l'un à l'autre par des onglets.
+- Dix joueurs par match. L'organisateur partage le prix avec neuf invités au plus.
+- Heures creuses à 70 € de 9 h à 17 h, heures pleines à 90 € de 17 h à 23 h, TVA de 6 % comprise. La remise flash vaut aussi pour le foot.
+- Ni place ouverte aux membres ni liste d'attente. Une invitation refusée reste à la charge de l'organisateur, prévenu par e-mail. Sa garantie la paie 24 h avant le match.
+- Avec Stripe, un match partagé demande une carte de garantie, même quand l'avoir couvre la part de l'organisateur.
+- La raquette et les balles restent au padel. Une réservation ne se déplace que sur un terrain du même sport.
+- Les conditions générales passent en version 2026.2. Chaque joueur les accepte avant sa prochaine réservation.
+- `GET /api/v1/courts` donne chaque terrain avec son champ `sport`, qui vaut `padel` ou `foot5`.
+- `GET /api/v1/availability?date=AAAA-MM-JJ&sport=foot5` donne tous les créneaux du jour d'un sport, libres ou non (champ `available`). Sans `sport`, c'est le padel. Un autre sport répond 422.
+- Les données ouvertes restent celles du padel.
+
+## Version 1.1
+
+L'étiquette `v1.1.0` marque cette version sur `main`, le 2 décembre 2026. Elle reprend le foot à 5 et ajoute ce qui suit.
+La suite compte 360 tests et 2480 vérifications. Ils passent tous.
+
+Ajouté :
+
+- E-mail de confirmation après le paiement, avec le lien vers la réservation et le QR code.
+- Rappel par e-mail 48 h avant le match à l'invité dont la part n'est pas payée, une seule fois.
+- Un remboursement refusé par la banque est réessayé chez Stripe, puis rendu en avoir.
+  Pendant une contestation bancaire, le gérant tranche.
+- Un compte jamais confirmé est supprimé après sept jours, s'il n'a ni réservation, ni invitation, ni paiement, ni avoir.
+- Une partie partagée se déplace aussi, jusqu'à 24 h avant.
+- La carte de garantie s'enregistre sur sa propre page Stripe. Si elle est refusée, l'organisateur est prévenu et règle la part.
+- Le gérant peut offrir un avoir, geste du club. Chaque version des documents légaux garde son texte complet.
+- Écrans à la charte graphique du T10, messages du serveur traduits.
+
+Corrigé depuis la remise :
+
+- Annulation tardive : la carte de garantie paie avant que le partenaire soit remboursé, et les invités qui n'avaient pas payé sont prévenus.
+- Plus de blocage automatique après des paiements abandonnés.
+- Un match partagé ne se déplace pas sur un créneau à moins de 24 h. La note de crédit d'un déplacement moins cher porte la TVA du terrain seul.
+- Un paiement tardif dont le remboursement échoue est repris à la notification suivante de Stripe.
+- En production, sans clé Stripe, un paiement par carte est refusé au lieu d'être simulé.
+- Connexion limitée à dix essais par minute, demande de nouveau mot de passe à cinq. Page expirée et excès d'essais expliqués à l'écran.
+- Boutons désactivés pendant l'envoi, messages d'erreur affichés sur chaque écran, traductions complétées.
+- Bouton « Valider » de la borne lisible, en-tête de l'accueil sur une ligne sur mobile.
+- cross-spawn 7.1.2, signalé par `npm audit`.
+
+## Ce qui suit
 
 - Codes de secours de la borne (F19), suivi des absences (F31), export comptable (F33).
-- E-mail de confirmation de réservation, rappels et préférences de notification. Rappel avant la fin d'un avoir.
+- Préférences de notification. Rappel avant la fin d'un avoir.
 - Textes des pages, traductions, documents légaux et clés d'API modifiables par l'administrateur.
 - Codes de secours de la double authentification. Tarif selon le jour. Adresse de facturation d'une entreprise.
-- Suppression d'un compte jamais confirmé après sept jours. Recours contre une décision sur une demande exceptionnelle.
+- Recours contre une décision sur une demande exceptionnelle.
 - Empreinte de la carte gardée sur le paiement, pour repérer une même carte sur plusieurs comptes.
 - Contrôle complet WCAG 2.1 AA, tests de bout en bout avec Playwright, balises hreflang et plan du site.
 
@@ -81,17 +124,25 @@ composer install
 npm install
 cp .env.example .env
 php artisan key:generate
+createdb -U postgres padelbxl_app
 php artisan migrate --seed
 npm run build
 php artisan serve
 ```
 
 Régler `DB_DATABASE`, `DB_USERNAME` et `DB_PASSWORD` dans `.env` avant la migration.
-L'application répond sur http://localhost:8000.
+L'application répond sur http://localhost:8000. Si ce port est pris, `php artisan serve --port=8001` en ouvre un autre.
+
+Les tâches planifiées tournent dans un second terminal, avec `php artisan schedule:work`. Ce sont le rappel à 48 h, la garantie à 24 h,
+la libération des créneaux non payés, la fin des suspensions, l'anonymisation, la suppression des comptes jamais confirmés,
+la purge des passages à la borne et celle du journal.
+Pour développer, `composer run dev` lance ensemble le serveur, la file d'attente, les journaux et Vite.
 
 Pour la démonstration, une seconde commande remplit toutes les tables avec un historique réaliste.
 Elle couvre trois semaines passées et deux semaines à venir : parties payées, partagées et ouvertes, liste d'attente,
 annulations remboursées ou tardives, comptoir, fermeture de terrain, client entreprise, passages à la borne.
+Elle ajoute trois matchs de foot à 5 d'une heure. Deux sont déjà joués, celui d'une entreprise à midi et un match à dix joueurs.
+Le troisième est à venir et partage aussi le prix entre dix joueurs.
 Elle passe par les règles de l'application et se lance une fois, sur une base fraîche, après `migrate --seed` :
 
 ```bash
@@ -114,14 +165,17 @@ Le conteneur `scheduler` lance les tâches planifiées. PostgreSQL 16 garde ses 
 ## Restaurer la base de démonstration
 
 L'archive du code remise avec le rapport contient aussi `T14-dump_padelbxl.sql`, le dump de cette base.
-Sa restauration demande PostgreSQL 16.10 ou plus récent.
+Sa restauration demande PostgreSQL 16.10 ou plus récent. Mettre d'abord `DB_DATABASE=padelbxl` dans `.env`.
 
 ```bash
 createdb padelbxl
 psql -d padelbxl -f T14-dump_padelbxl.sql
+php artisan migrate
 ```
 
-Mettre ensuite `DB_DATABASE=padelbxl` dans `.env`.
+Le dump date de la version remise. Sans `migrate`, l'accueil et le planning ne s'ouvrent pas.
+`migrate` y ajoute le foot à 5, avec la colonne `sport`, quatre terrains et deux tarifs. Il publie aussi les conditions générales 2026.2.
+Chaque compte de démonstration les accepte à sa prochaine réservation.
 
 ## Comptes de démonstration
 
@@ -151,3 +205,9 @@ php artisan test
 ## Branches et feuille de route
 
 Les conventions de branches et de commits, l'historique des versions et la suite sont dans [ROADMAP.md](ROADMAP.md).
+
+## Licence
+
+Le code d'ArenaBxl appartient à son auteur. Une vente à un club dira par écrit ce qui est cédé et ce qui est seulement
+concédé en licence. Le projet part du starter kit React de Laravel, publié sous licence MIT. Laravel, Inertia, React
+et les autres composants gardent leur propre licence, dont la mention reste dans leurs paquets.

@@ -32,12 +32,11 @@ createInertiaApp({
         );
     },
     progress: {
-        // Barre de chargement en vert balle, l'accent de la charte T10.
-        color: '#C8E64A',
+        // Barre de chargement en bleu terrain : le vert balle est réservé à l'action principale (T10).
+        color: '#1D5C7A',
         // Le style de la barre est dans app.css : une balise <style> injectée serait bloquée par la CSP.
         includeCSS: false,
     },
 });
 
-// This will set light / dark mode on load...
 initializeTheme();

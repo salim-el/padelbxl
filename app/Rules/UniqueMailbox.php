@@ -9,7 +9,9 @@ use Illuminate\Contracts\Validation\ValidationRule;
 /** Une boîte aux lettres, un compte : « nom+x@… » ou, chez Gmail, « n.o.m@… » n'en ouvrent pas un second. Comptes désactivés compris. */
 class UniqueMailbox implements ValidationRule
 {
-    public function __construct(private ?int $ignoreId = null) {}
+    public function __construct(private ?int $ignoreId = null)
+    {
+    }
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {

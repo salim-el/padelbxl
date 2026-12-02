@@ -26,11 +26,11 @@ export default function AuthSimpleLayout({ children, title, description }: AuthL
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#0E1B2C] via-[#0E1B2C]/40 to-transparent" aria-hidden />
                 <div className="absolute bottom-0 p-6 text-[#F7F6F1] lg:p-12">
-                    <p className="font-mono text-xs tracking-widest text-[#C8E64A] uppercase">{t('Arena Padel Club · Anderlecht')}</p>
+                    <p className="font-mono text-xs font-bold tracking-widest text-[#F7F6F1] uppercase">{t('Arena Padel Club · Anderlecht')}</p>
                     <p className="mt-2 text-2xl leading-tight font-extrabold uppercase lg:text-4xl">
                         {t('Le padel,')}
                         <br />
-                        <span className="text-[#C8E64A]">{t('sans attendre.')}</span>
+                        <span className="text-[#F7F6F1]">{t('sans attendre.')}</span>
                     </p>
                 </div>
             </aside>
@@ -40,11 +40,11 @@ export default function AuthSimpleLayout({ children, title, description }: AuthL
                 <div className="w-full max-w-sm">
                     <div className="flex flex-col gap-8">
                         <div className="flex flex-col items-center gap-4">
-                            <Link href={route('home')} aria-label={t('PadelBxl, retour à l’accueil')}>
-                                <img src="/images/logo-fond-clair.webp" alt="PadelBxl" className="h-[114px] w-auto" />
+                            <Link href={route('home')} aria-label={t('ArenaBxl, retour à l’accueil')}>
+                                <img src="/images/logo-fond-clair.webp" alt="ArenaBxl" width={1200} height={428} className="h-[114px] w-auto" />
                             </Link>
                             <div className="space-y-2 text-center">
-                                <h1 className="text-2xl font-extrabold uppercase">{title && t(title)}</h1>
+                                <h1 className="text-[34px] font-bold uppercase">{title && t(title)}</h1>
                                 <p className="text-center text-sm text-[#5F6B78]">{description && t(description)}</p>
                             </div>
                         </div>
@@ -56,6 +56,17 @@ export default function AuthSimpleLayout({ children, title, description }: AuthL
                     >
                         <ArrowLeft className="size-4" aria-hidden /> {t('Retour à l’accueil')}
                     </Link>
+                    <nav aria-label={t('Liens du pied de page')} className="mt-4 flex flex-wrap justify-center gap-4 text-xs text-[#5F6B78]">
+                        <Link href="/conditions-generales" className="hover:underline">
+                            {t('Conditions générales')}
+                        </Link>
+                        <Link href="/confidentialite" className="hover:underline">
+                            {t('Confidentialité')}
+                        </Link>
+                        <Link href="/contact" className="hover:underline">
+                            {t('Contact')}
+                        </Link>
+                    </nav>
                 </div>
             </main>
         </div>

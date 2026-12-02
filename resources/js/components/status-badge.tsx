@@ -6,9 +6,9 @@ const STYLES: Record<string, string> = {
     pending_payment: 'bg-[#E6ECF2] text-[#17304A]',
     confirmed: 'bg-[#EEF4D6] text-[#4E6600]',
     used: 'bg-[#E3F0F7] text-[#1D5C7A]',
-    cancelled_refunded: 'bg-[#ECEAE3] text-[#6B7480]',
+    cancelled_refunded: 'bg-[#ECEAE3] text-[#5F6B78]',
     cancelled_unrefunded: 'bg-[#FCE6E8] text-[#9E2833]',
-    expired: 'bg-[#ECEAE3] text-[#6B7480]',
+    expired: 'bg-[#ECEAE3] text-[#5F6B78]',
     missed: 'bg-[#FCE6E8] text-[#9E2833]',
     frozen: 'bg-[#E6ECF2] text-[#17304A]',
 };

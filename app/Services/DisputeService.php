@@ -18,7 +18,9 @@ class DisputeService
     /** Délai pour introduire une demande après la fin du créneau. */
     public const DAYS_AFTER = 7;
 
-    public function __construct(private BookingService $bookings) {}
+    public function __construct(private BookingService $bookings)
+    {
+    }
 
     /** Paiements du joueur sur cette réservation qui peuvent encore être remboursés. */
     public function payments(Booking $booking, User $user)
@@ -28,7 +30,7 @@ class DisputeService
 
     public function open(User $user, Booking $booking, string $reason, ?UploadedFile $file): Dispute
     {
-        // Au comptoir, le paiement est au nom du personnel : il pourrait sinon s'accorder un avoir.
+        // Le client du comptoir n'a pas de compte : son paiement n'a pas de payeur à qui rendre un avoir.
         if ($booking->walk_in_name !== null) {
             throw new BookingException(__('Une réservation encodée au comptoir ne fait pas l’objet d’une demande en ligne.'));
         }
@@ -69,6 +71,10 @@ class DisputeService
             if (! $dispute->isOpen()) {
                 throw new BookingException(__('Cette demande a déjà reçu une décision.'));
             }
+            // 8.18 : une décision part d'« En examen ». La demande s'ouvre d'abord, l'écran le fait à l'affichage.
+            if ($dispute->status !== 'in_review') {
+                throw new BookingException(__('Ouvrez d’abord la demande.'));
+            }
             $payments = $this->payments($dispute->booking, $dispute->user);
             $refundable = $payments->sum(fn (Payment $p) => $p->amount_cents - $p->refunds()->where('status', '<>', 'failed')->sum('amount_cents'));
             $amount = match ($decision) {
@@ -77,7 +83,7 @@ class DisputeService
                 default => 0,
             };
             if ($decision === 'accepted_partial' && ($amount <= 0 || $amount >= $refundable)) {
-                throw new BookingException(__('Le montant partiel doit être supérieur à zéro et inférieur à :max.', ['max' => number_format($refundable / 100, 2, ',', ' ').' €']));
+                throw new BookingException(__('Le montant partiel doit être supérieur à zéro et inférieur à :max.', ['max' => number_format($refundable / 100, 2, ',', ' ') . ' €']));
             }
             $left = $amount;
             foreach ($payments as $payment) {

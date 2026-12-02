@@ -28,7 +28,7 @@ class UblInvoice
     {
         $seller = config('invoicing.seller');
         $lines = InvoiceLine::where('invoice_id', $invoice->id)->orderBy('id')->get();
-        $this->x = new XMLWriter;
+        $this->x = new XMLWriter();
         $this->x->openMemory();
         $this->x->setIndent(true);
         $this->x->startDocument('1.0', 'UTF-8');
@@ -127,7 +127,7 @@ class UblInvoice
 
     private function cac(string $element, callable $children): void
     {
-        $this->x->startElement('cac:'.$element);
+        $this->x->startElement('cac:' . $element);
         $children();
         $this->x->endElement();
     }
@@ -135,7 +135,7 @@ class UblInvoice
     /** @param array<string, string> $attributes */
     private function cbc(string $element, string $value, array $attributes = []): void
     {
-        $this->x->startElement('cbc:'.$element);
+        $this->x->startElement('cbc:' . $element);
         foreach ($attributes as $name => $v) {
             $this->x->writeAttribute($name, $v);
         }

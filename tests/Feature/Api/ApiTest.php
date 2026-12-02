@@ -59,7 +59,7 @@ class ApiTest extends TestCase
         $response = $this->get('/api/v1/opendata/slots.jsonld?date=2026-10-23')->assertOk()
             ->assertHeader('Content-Type', 'application/ld+json')
             ->assertJsonPath('license', 'https://creativecommons.org/licenses/by/4.0/')
-            ->assertJsonCount(Court::where('is_active', true)->count(), 'items');
+            ->assertJsonCount(Court::where('is_active', true)->where('sport', 'padel')->count(), 'items');
 
         $court1 = collect($response->json('items'))->firstWhere('name', 'Terrain 1');
         $this->assertNotContains($taken->starts_at->toIso8601String(), array_column($court1['event'], 'startDate'));
@@ -199,5 +199,19 @@ class ApiTest extends TestCase
         $this->travelTo($booking->starts_at->subMinutes(10));
         $this->withToken($token)->postJson('/api/v1/terminal/access', ['court_id' => $this->court(2)->id, 'token' => $qr])->assertOk()->assertJsonPath('result', 'granted');
         $this->withToken($token)->postJson('/api/v1/terminal/access', ['court_id' => $this->court(2)->id, 'token' => $qr])->assertOk()->assertJsonPath('reason', 'already_used');
+    }
+
+    public function test_five_wrong_passwords_lock_the_email_and_ip_for_fifteen_minutes(): void
+    {
+        $login = fn (string $password) => $this->postJson('/api/v1/tokens', ['email' => 'lucas.martin@example.test', 'password' => $password, 'device_name' => 'tests']);
+        foreach (range(1, 5) as $attempt) {
+            $login('mauvais')->assertUnprocessable();
+        }
+
+        // La limite de la route (5 par minute) est passée ; le bon mot de passe reste refusé jusqu'à 15 minutes.
+        $this->travel(14)->minutes();
+        $login(DatabaseSeeder::DEMO_PASSWORD)->assertUnprocessable()->assertJsonMissingPath('token');
+        $this->travel(2)->minutes();
+        $login(DatabaseSeeder::DEMO_PASSWORD)->assertCreated();
     }
 }

@@ -3,7 +3,7 @@ const en: Record<string, string> = {
     'Padel indoor à Anderlecht': 'Indoor padel in Anderlecht',
     'Aller au contenu': 'Skip to content',
     'Navigation principale': 'Main navigation',
-    'PadelBxl, accueil': 'PadelBxl, home',
+    'ArenaBxl, accueil': 'ArenaBxl, home',
     'Comment ça marche': 'How it works',
     Tarifs: 'Prices',
     Planning: 'Schedule',
@@ -40,7 +40,7 @@ const en: Record<string, string> = {
     'Arena Padel Club · Anderlecht, Bruxelles': 'Arena Padel Club · Anderlecht, Brussels',
     'Liens du pied de page': 'Footer links',
     'Mes réservations': 'My bookings',
-    'PadelBxl, retour à l’accueil': 'PadelBxl, back to home',
+    'ArenaBxl, retour à l’accueil': 'ArenaBxl, back to home',
     'Arena Padel Club · Anderlecht': 'Arena Padel Club · Anderlecht',
     'Retour à l’accueil': 'Back to home',
     'Connexion à votre compte': 'Log in to your account',
@@ -215,11 +215,12 @@ const en: Record<string, string> = {
     'Un autre membre peut prendre la place et payer sa part.': 'Another member can take the spot and pay their share.',
     'Une place ouverte de moins': 'One open spot less',
     'Une place ouverte de plus': 'One more open spot',
-    'Invitez au plus trois autres joueurs, sans vous compter.': 'Invite at most three other players, not counting yourself.',
     'Place ouverte, prise par un membre': 'Open spot, taken by a member',
     'Place ouverte, encore libre': 'Open spot, still free',
+    'Invitation refusée, part à votre charge': 'Invitation declined, share charged to you',
     'Refuser l’invitation ? Votre place sera proposée aux autres membres du club.':
         'Decline the invitation? Your spot will be offered to the other club members.',
+    'Refuser l’invitation ? Votre part restera à la charge de l’organisateur.': 'Decline the invitation? The organiser will keep paying your share.',
     'Je ne peux pas venir': 'I can’t come',
     'Padel indoor · Anderlecht': 'Indoor padel · Anderlecht',
     'sans attendre.': 'no waiting.',
@@ -238,11 +239,13 @@ const en: Record<string, string> = {
     'Lire les conditions générales': 'Read the terms and conditions',
     'Politique de confidentialité': 'Privacy policy',
     'Le club': 'The club',
-    ':name exploite six terrains de padel couverts à Anderlecht.': ':name runs six indoor padel courts in Anderlecht.',
+    ':name exploite six terrains de padel et quatre terrains de foot à 5, tous couverts, à Anderlecht.':
+        ':name runs six padel courts and four five-a-side football pitches, all indoors, in Anderlecht.',
     'Adresse : :address.': 'Address: :address.',
     'Numéro de TVA : :vat.': 'VAT number: :vat.',
-    'Ces conditions valent pour toute réservation faite sur PadelBxl ou à l’accueil du club.':
-        'These terms apply to every booking made on PadelBxl or at the club reception.',
+    'Numéro d’entreprise : :number.': 'Company number: :number.',
+    'Ces conditions valent pour toute réservation faite sur ArenaBxl ou à l’accueil du club.':
+        'These terms apply to every booking made on ArenaBxl or at the club reception.',
     'Le compte': 'Your account',
     'Pour réserver, il faut un compte actif et une adresse e-mail confirmée.': 'To book, you need an active account and a confirmed e-mail address.',
     'Une adresse e-mail ne sert qu’à un seul compte. Une variante de la même adresse, avec un « + » ou, chez Gmail, des points en plus, compte comme la même adresse.':
@@ -250,15 +253,13 @@ const en: Record<string, string> = {
     'Un joueur a au plus trois réservations à venir.': 'A player has at most three upcoming bookings.',
     'Au-delà de trois annulations en 30 jours, le compte est signalé au gérant, qui examine la situation. Le signalement seul ne bloque rien.':
         'Beyond three cancellations in 30 days, the account is flagged to the manager, who looks into it. The flag alone blocks nothing.',
-    'Après trois paiements abandonnés pour un même créneau en 24 heures, ce créneau ne peut plus être bloqué avant que 24 heures soient passées depuis le premier.':
-        'After three abandoned payments for the same slot in 24 hours, that slot cannot be held again until 24 hours have passed since the first one.',
-    'Après dix paiements abandonnés en 24 heures, tous créneaux confondus, on ne peut plus réserver avant que 24 heures soient passées depuis le premier.':
-        'After ten abandoned payments in 24 hours, across all slots, you cannot book again until 24 hours have passed since the first one.',
     'Le club peut suspendre un compte. Un compte suspendu ne peut plus réserver ni payer. Cette décision est toujours prise par une personne du club.':
         'The club can suspend an account. A suspended account can no longer book or pay. This decision is always taken by a member of the club staff.',
     'Les créneaux et les prix': 'Slots and prices',
-    'Un créneau dure 90 minutes. Le premier commence à 9 h, le dernier à 21 h.':
-        'A slot lasts 90 minutes. The first one starts at 9 am, the last one at 9 pm.',
+    'Au padel, un créneau dure 90 minutes. Le premier commence à 9 h, le dernier à 21 h.':
+        'For padel, a slot lasts 90 minutes. The first one starts at 9 am, the last one at 9 pm.',
+    'Au foot à 5, un créneau dure 60 minutes. Le premier commence à 9 h, le dernier à 22 h.':
+        'For five-a-side football, a slot lasts 60 minutes. The first one starts at 9 am, the last one at 10 pm.',
     'On réserve jusqu’à 30 jours à l’avance.': 'You can book up to 30 days ahead.',
     'Les prix sont affichés TVA comprise. La TVA est de 6 % sur l’accès au terrain et de 21 % sur le matériel loué ou vendu.':
         'Prices include VAT. VAT is 6% on court access and 21% on equipment rented or sold.',
@@ -274,18 +275,19 @@ const en: Record<string, string> = {
     'Télécharger le PDF': 'Download the PDF',
     'Note de crédit :number (PDF)': 'Credit note :number (PDF)',
     'Le partage du prix': 'Sharing the price',
-    'Pour un match dans plus de 24 h, l’organisateur peut partager le prix avec trois autres joueurs au plus. Il les invite par e-mail ou ouvre des places aux membres du club.':
-        'For a match more than 24 hours away, the organiser can share the price with up to three other players. They invite them by e-mail or open spots to club members.',
+    'Pour un match dans plus de 24 h, l’organisateur peut partager le prix avec d’autres joueurs : trois au plus au padel, neuf au plus au foot à 5. Il les invite par e-mail.':
+        'For a match more than 24 hours away, the organiser can share the price with other players: up to three for padel, up to nine for five-a-side football. They invite them by e-mail.',
+    'Au padel seulement, il peut aussi ouvrir des places aux membres du club.': 'For padel only, they can also open spots to club members.',
     'Le prix est divisé en parts égales. Les centimes qui restent sont à la charge de l’organisateur.':
         'The price is split into equal shares. The organiser pays any remaining cents.',
     'Chaque joueur paie sa part et reçoit sa propre facture et son propre QR code.':
         'Each player pays their share and gets their own invoice and their own QR code.',
     'L’organisateur se porte garant : 24 h avant le match, il paie les parts encore impayées.':
         'The organiser is the guarantor: 24 hours before the match, they pay the shares still unpaid.',
-    'Un invité peut refuser jusqu’à 24 h avant le match. Sa place est alors proposée aux membres du club.':
-        'A guest can decline up to 24 hours before the match. Their spot is then offered to club members.',
-    'Une place ouverte revient au premier membre qui paie sa part. Quand la partie est complète, un membre peut s’inscrire sur la liste d’attente. Si une place se libère, chaque inscrit reçoit un e-mail et le premier qui paie prend la place.':
-        'An open spot goes to the first member who pays their share. When the match is full, a member can join the waiting list. If a spot frees up, everyone on the list gets an e-mail and the first to pay takes the spot.',
+    'Un invité peut refuser jusqu’à 24 h avant le match. Au padel, sa place est alors proposée aux membres du club. Au foot à 5, sa part reste à la charge de l’organisateur.':
+        'A guest can decline up to 24 hours before the match. For padel, their spot is then offered to club members. For five-a-side football, the organiser keeps paying their share.',
+    'Au padel, une place ouverte revient au premier membre qui paie sa part. Quand la partie est complète, un membre peut s’inscrire sur la liste d’attente. Si une place se libère, chaque inscrit reçoit un e-mail et le premier qui paie prend la place.':
+        'For padel, an open spot goes to the first member who pays their share. When the match is full, a member can join the waiting list. If a spot frees up, everyone on the list gets an e-mail and the first to pay takes the spot.',
     'L’annulation': 'Cancellation',
     'L’organisateur annule depuis son espace.': 'The organiser cancels from their account.',
     'Jusqu’à 24 h avant le début, chaque paiement de la partie est remboursé en entier. Une note de crédit renvoie à la facture d’origine.':
@@ -314,8 +316,8 @@ const en: Record<string, string> = {
     'En cas de litige, le joueur peut aussi s’adresser au Service de médiation pour le consommateur.':
         'In case of a dispute, the player can also contact the Consumer Mediation Service.',
     'Qui traite vos données': 'Who processes your data',
-    ':name est responsable du traitement des données de ses joueurs. PadelBxl est son logiciel de réservation.':
-        ':name is the controller of its players’ data. PadelBxl is its booking software.',
+    ':name est responsable du traitement des données de ses joueurs. ArenaBxl est son logiciel de réservation.':
+        ':name is the controller of its players’ data. ArenaBxl is its booking software.',
     'L’hébergeur et le service d’envoi des e-mails traitent les données pour le club, sous contrat.':
         'The hosting provider and the e-mail service process the data for the club, under contract.',
     'Les données gardées': 'The data we keep',
@@ -371,8 +373,8 @@ const en: Record<string, string> = {
     'Vous pouvez porter plainte auprès de l’Autorité de protection des données.':
         'You can lodge a complaint with the Belgian Data Protection Authority.',
     'Les cookies': 'Cookies',
-    'PadelBxl n’utilise que des cookies nécessaires. Il n’y a ni mesure d’audience ni publicité, donc aucun consentement à donner. Un bandeau vous en informe à la première visite.':
-        'PadelBxl only uses necessary cookies. There is no audience measurement and no advertising, so there is no consent to give. A banner tells you so on your first visit.',
+    'ArenaBxl n’utilise que des cookies nécessaires. Il n’y a ni mesure d’audience ni publicité, donc aucun consentement à donner. Un bandeau vous en informe à la première visite.':
+        'ArenaBxl only uses necessary cookies. There is no audience measurement and no advertising, so there is no consent to give. A banner tells you so on your first visit.',
     'Le cookie de session garde votre connexion. Il expire après deux heures sans activité.':
         'The session cookie keeps you logged in. It expires after two hours of inactivity.',
     'Le cookie XSRF-TOKEN protège vos formulaires contre une requête envoyée à votre insu.':
@@ -384,8 +386,8 @@ const en: Record<string, string> = {
     'Quand vous fermez le bandeau, votre navigateur le note dans son stockage local pendant six mois. Cette note ne quitte pas votre appareil.':
         'When you close the banner, your browser notes it in its local storage for six months. This note never leaves your device.',
     Cookies: 'Cookies',
-    'PadelBxl n’utilise que des cookies nécessaires : connexion, sécurité des formulaires et menu. Ni mesure d’audience ni publicité, il n’y a donc rien à accepter.':
-        'PadelBxl only uses necessary cookies: login, form security and the menu. No audience measurement and no advertising, so there is nothing to accept.',
+    'ArenaBxl n’utilise que des cookies nécessaires : connexion, sécurité des formulaires et menu. Ni mesure d’audience ni publicité, il n’y a donc rien à accepter.':
+        'ArenaBxl only uses necessary cookies: login, form security and the menu. No audience measurement and no advertising, so there is nothing to accept.',
     'En savoir plus': 'Learn more',
     'J’ai compris': 'Got it',
     'La langue choisie est gardée dans la session et dans votre compte.': 'The chosen language is kept in the session and in your account.',
@@ -518,7 +520,6 @@ const en: Record<string, string> = {
     'Contenu du QR code (simulation du lecteur)': 'QR code content (reader simulation)',
     Contestations: 'Appeals',
     'Contestations de suspension': 'Suspension appeals',
-    'Créneau terminé': 'Slot over',
     De: 'From',
     'Demande :id': 'Request :id',
     'Demande de :name': 'Request from :name',
@@ -544,7 +545,6 @@ const en: Record<string, string> = {
     'Enregistrer la décision': 'Save the decision',
     'Espace gérant': 'Manager area',
     Espèces: 'Cash',
-    Examiner: 'Review',
     'Facture PDF': 'Invoice (PDF)',
     'Fermer ce terrain': 'Close this court',
     'Fermer un terrain': 'Close a court',
@@ -567,6 +567,13 @@ const en: Record<string, string> = {
     'Mauvais terrain': 'Wrong court',
     'Montant à rembourser (€)': 'Amount to refund (€)',
     'Motif (envoyé au joueur)': 'Reason (sent to the player)',
+    'En attente de décision': 'Awaiting a decision',
+    'Contestation d’une suspension': 'Appeal against a suspension',
+    'Offrir un avoir': 'Grant a credit',
+    'Offrir un avoir à :name': 'Grant a credit to :name',
+    'Motif (gardé dans le journal)': 'Reason (kept in the log)',
+    'Montant en euros': 'Amount in euros',
+    Offrir: 'Grant',
     'Motivation (envoyée au joueur)': 'Grounds (sent to the player)',
     'Nom du client': 'Customer name',
     'Nom ou e-mail': 'Name or email',
@@ -588,6 +595,7 @@ const en: Record<string, string> = {
     Précédent: 'Previous',
     'QR code déjà utilisé': 'QR code already used',
     'QR code d’accès de :name': 'Access QR code of :name',
+    'QR code expiré': 'QR code expired',
     'QR code inconnu': 'Unknown QR code',
     'Qui a fait quoi, et quand. Les entrées sont gardées un an, puis effacées automatiquement. Le journal ne peut pas être modifié depuis l’application.':
         'Who did what, and when. Entries are kept for one year, then deleted automatically. The log cannot be changed from the application.',
@@ -647,7 +655,9 @@ const en: Record<string, string> = {
     'Votre avoir : :amount': 'Your credit: :amount',
     'Il se déduit en priorité de votre prochain paiement. Le premier expire le :date.':
         'It is taken first from your next payment. The first one expires on :date.',
-    'Votre avoir paie :credit. Reste à payer par carte : :card.': 'Your credit pays :credit. Left to pay by card: :card.',
+    'Votre avoir paie :credit. Reste à payer par carte ou Bancontact : :card.': 'Your credit pays :credit. Left to pay by card or Bancontact: :card.',
+    'Je l’enregistre d’abord sur une page de Stripe, puis je paie ma part par carte ou Bancontact.':
+        'I first save it on a Stripe page, then pay my share by card or Bancontact.',
     'Payer avec mon avoir': 'Pay with my credit',
     'Accepter en avoir, valable un an': 'Accept as credit, valid for one year',
     'Déplacer une réservation': 'Move a booking',
@@ -661,7 +671,8 @@ const en: Record<string, string> = {
     'Même carte sur plusieurs comptes': 'Same card on several accounts',
     'Annulations répétées': 'Repeated cancellations',
     'Identité bloquée': 'Blocked identity',
-    'Paiement tardif': 'Late payment',
+    'Paiement en retard': 'Late payment',
+    'Régler cette part': 'Pay this share',
     'Signalements à examiner': 'Flags to review',
     'Le système signale, il ne sanctionne jamais seul. Vérifiez, puis classez le signalement ; une suspension se décide dans la liste des comptes.':
         'The system flags, it never sanctions on its own. Check, then close the flag; a suspension is decided in the account list.',
@@ -671,6 +682,90 @@ const en: Record<string, string> = {
         'Secure payment by Stripe, in test mode: no real card is charged.',
     'Le paiement en ligne passe par Stripe, en mode test : aucune carte réelle n’est débitée.':
         'Online payment goes through Stripe, in test mode: no real card is charged.',
+    // Accueil padel et foot à 5 (26/11/2026).
+    'Padel et foot à 5 à Anderlecht': 'Padel and 5-a-side football in Anderlecht',
+    'Six terrains de padel et quatre terrains de foot à 5 couverts à Anderlecht. Réservation en ligne, prix partagé entre joueurs, accès par QR code.':
+        'Six indoor padel courts and four indoor 5-a-side football pitches in Anderlecht. Online booking, price shared between players, entry by QR code.',
+    'Padel & foot à 5 · Anderlecht': 'Padel & 5-a-side football · Anderlecht',
+    'Le padel et le foot,': 'Padel and football,',
+    'Six terrains de padel et quatre terrains de foot à 5, couverts, à Anderlecht. Réservez en ligne, partagez le prix entre joueurs et entrez avec votre QR code.':
+        'Six padel courts and four 5-a-side football pitches, all indoors, in Anderlecht. Book online, share the price between players and get in with your QR code.',
+    '9 h – 23 h': '9 am – 11 pm',
+    'le créneau, dès': 'per slot, from',
+    'Quatre étapes, du planning au terrain. Le prix se partage entre tous les joueurs.':
+        'Four steps from the schedule to the court. The price is shared between all players.',
+    'Le planning montre les terrains libres en temps réel, sans compte. Les tarifs donnent la durée d’un créneau pour chaque sport.':
+        'The schedule shows free courts in real time, no account needed. The rates give the length of a slot for each sport.',
+    'Partagez le prix': 'Share the price',
+    'Invitez vos partenaires par e-mail : jusqu’à 3 au padel, 9 au foot. Chacun paie sa part en ligne et reçoit sa propre facture.':
+        'Invite your partners by email: up to 3 for padel, 9 for football. Everyone pays their share online and gets their own invoice.',
+    'Payez votre part': 'Pay your share',
+    'Le créneau est bloqué 10 minutes pour vous. Annulation remboursée jusqu’à 24 h avant le match.':
+        'The slot is held for you for 10 minutes. Cancellations are refunded up to 24 hours before the match.',
+    'Entrez avec votre QR code': 'Get in with your QR code',
+    'Chaque joueur reçoit son propre QR code. Il ouvre le terrain 15 minutes avant le début : pas de clé, pas d’attente à l’accueil.':
+        'Each player gets their own QR code. It opens the court 15 minutes before the start: no key, no queue at the desk.',
+    'Prix par terrain et par créneau, TVA de 6 % comprise. Le prix se partage entre les joueurs : chacun paie sa part.':
+        'Price per court and per slot, 6% VAT included. The price is shared between players: everyone pays their share.',
+    Padel: 'Padel',
+    'Foot à 5': '5-a-side football',
+    joueurs: 'players',
+    '90 minutes': '90 minutes',
+    '1 heure': '1 hour',
+    soit: 'i.e.',
+    'par joueur': 'per player',
+    'L’organisateur invite ses partenaires. Chacun paie sa part en ligne et reçoit sa facture et son QR code. À 24 h du match, l’organisateur règle les parts encore impayées.':
+        'The organiser invites their partners. Everyone pays their share online and gets their invoice and QR code. 24 hours before the match, the organiser pays any shares still unpaid.',
+    // Écrans du padel et du foot à 5 : choix du sport, planning, paiement et gérant (26/11/2026).
+    'Que voulez-vous réserver ?': 'What would you like to book?',
+    ':n joueurs par terrain': ':n players per court',
+    'Créneaux de :n minutes': ':n-minute slots',
+    'Partage du prix entre :n': 'Price shared between :n',
+    'À partir de': 'From',
+    'par terrain': 'per court',
+    'Voir les créneaux padel': 'See padel slots',
+    'Voir les créneaux foot': 'See football slots',
+    'Un seul compte pour les deux sports. Le choix reste affiché en haut du planning : on peut passer de l’un à l’autre à tout moment.':
+        'One account for both sports. The choice stays at the top of the schedule: you can switch from one to the other at any time.',
+    Sport: 'Sport',
+    ':n min': ':n min',
+    'Prix TTC par créneau de :n minutes, TVA de 6 % comprise. Annulation remboursée jusqu’à 24 h avant.':
+        'Price per :n-minute slot, 6% VAT included. Cancellations are refunded up to 24 hours before.',
+    'À :n joueurs, chacun paie :share.': 'With :n players, everyone pays :share.',
+    'Invitez au plus :count autres joueurs, sans vous compter.': 'Invite at most :count other players, not counting yourself.',
+    'Durée d’une partie de padel': 'Length of a padel game',
+    Discipline: 'Sport',
+    'Terrains et tarifs par discipline': 'Courts and prices by sport',
+    Terrains: 'Courts',
+    'Chaque terrain a sa discipline. La discipline fixe la durée du créneau et le nombre de joueurs.':
+        'Each court has its sport. The sport sets the slot length and the number of players.',
+    Joueurs: 'Players',
+    'Tarifs par discipline': 'Prices by sport',
+    'Code de vérification': 'Verification code',
+    'Entrez le code à six chiffres affiché par votre application d’authentification.': 'Enter the six-digit code shown by your authenticator app.',
+    Code: 'Code',
+    'Obligatoire pour le personnel : en plus du mot de passe, un code à six chiffres change toutes les 30 secondes sur votre téléphone.':
+        'Required for staff: on top of the password, a six-digit code changes every 30 seconds on your phone.',
+    'Activée. Le code vous est demandé à chaque connexion.': 'Enabled. The code is asked at each login.',
+    'Installez une application d’authentification sur votre téléphone (Microsoft Authenticator, Google Authenticator, FreeOTP…).':
+        'Install an authenticator app on your phone (Microsoft Authenticator, Google Authenticator, FreeOTP…).',
+    'Scannez ce code avec l’application.': 'Scan this code with the app.',
+    'Code QR à scanner avec l’application d’authentification': 'QR code to scan with the authenticator app',
+    'Pas d’appareil photo ? Saisissez cette clé à la main :': 'No camera? Enter this key by hand:',
+    'Entrez le code affiché par l’application pour confirmer.': 'Enter the code shown by the app to confirm.',
+    'Code actuel, pour désactiver': 'Current code, to disable',
+    'Code à six chiffres': 'Six-digit code',
+    Désactiver: 'Disable',
+    Activer: 'Enable',
+    'Masquer le mot de passe': 'Hide password',
+    'Afficher le mot de passe': 'Show password',
+    'Accepter et rembourser tout': 'Accept and refund in full',
+    'Accepter et rembourser une partie': 'Accept and refund part of it',
+    Menu: 'Menu',
+    Tout: 'All',
+    'Actions du personnel': 'Staff actions',
+    'Jetons API': 'API tokens',
+    'À examiner': 'To review',
 };
 
 export default en;

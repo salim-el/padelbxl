@@ -46,7 +46,7 @@ export default function CookieNotice() {
             <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-3">
                 <p className="min-w-60 flex-1">
                     {t(
-                        'PadelBxl n’utilise que des cookies nécessaires : connexion, sécurité des formulaires et menu. Ni mesure d’audience ni publicité, il n’y a donc rien à accepter.',
+                        'ArenaBxl n’utilise que des cookies nécessaires : connexion, sécurité des formulaires et menu. Ni mesure d’audience ni publicité, il n’y a donc rien à accepter.',
                     )}{' '}
                     <Link href="/confidentialite" className="font-semibold text-[#1D5C7A] underline">
                         {t('En savoir plus')}
@@ -55,7 +55,7 @@ export default function CookieNotice() {
                 <button
                     type="button"
                     onClick={close}
-                    className="rounded-lg bg-[#0E1B2C] px-4 py-2 font-semibold text-[#F7F6F1] focus-visible:ring-2 focus-visible:ring-[#C8E64A] focus-visible:ring-offset-2 focus-visible:outline-none"
+                    className="rounded-md bg-[#0E1B2C] px-4 py-2 text-[15px] font-bold text-[#F7F6F1] focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:ring-offset-2 focus-visible:outline-none"
                 >
                     {t('J’ai compris')}
                 </button>

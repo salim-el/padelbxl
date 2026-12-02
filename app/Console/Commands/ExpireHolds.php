@@ -13,7 +13,7 @@ class ExpireHolds extends Command
 
     public function handle(BookingService $bookings): int
     {
-        $this->info($bookings->expireHolds().' créneau(x) libéré(s).');
+        $this->info($bookings->expireHolds() . ' créneau(x) libéré(s).');
 
         return self::SUCCESS;
     }

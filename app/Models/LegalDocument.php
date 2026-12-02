@@ -18,4 +18,43 @@ class LegalDocument extends Model
     {
         return ['published_at' => 'datetime'];
     }
+
+    /**
+     * T09 : texte complet d'une version, tiré de resources/legal. Comme sur la page, les coordonnées du club viennent
+     * du .env et une ligne dont la donnée manque est retirée ; le paiement décrit suit Stripe, actif ou simulé.
+     */
+    public static function fullText(string $type, string $version, string $locale): string
+    {
+        $seller = config('invoicing.seller');
+        $values = [
+            ':name' => $seller['name'] ?? 'Arena Padel Club',
+            ':address' => ($seller['street'] ?? null) && ($seller['postcode'] ?? null) && ($seller['city'] ?? null)
+                ? "{$seller['street']}, {$seller['postcode']} {$seller['city']}" : null,
+            ':email' => $seller['email'] ?? null,
+            ':vat' => $seller['vat'] ?? null,
+            // Numéro d'entreprise : le numéro de TVA sans le préfixe BE, comme dans l'UBL.
+            ':number' => isset($seller['vat']) ? substr($seller['vat'], 2) : null,
+        ];
+        $stripe = filled(config('services.stripe.secret'));
+        $lines = [];
+        foreach (file(resource_path("legal/{$type}-{$version}.{$locale}.txt"), FILE_IGNORE_NEW_LINES) as $line) {
+            if (preg_match('/^\[(stripe|simulé)\] (.*)$/u', $line, $m)) {
+                if (($m[1] === 'stripe') !== $stripe) {
+                    continue;
+                }
+                $line = $m[2];
+            }
+            foreach ($values as $key => $value) {
+                if (str_contains($line, $key)) {
+                    if ($value === null) {
+                        continue 2;
+                    }
+                    $line = str_replace($key, $value, $line);
+                }
+            }
+            $lines[] = $line;
+        }
+
+        return trim(implode("\n", $lines));
+    }
 }

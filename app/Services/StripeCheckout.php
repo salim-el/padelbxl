@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\BookingException;
 use App\Models\Booking;
+use App\Models\BookingPlayer;
 use App\Models\Court;
 use App\Models\Payment;
 use App\Models\User;
@@ -17,18 +18,34 @@ use Stripe\Checkout\Session;
  */
 class StripeCheckout
 {
-    public function __construct(private BookingService $bookings, private StripePayments $stripe, private MatchCallService $calls) {}
+    public function __construct(private BookingService $bookings, private StripePayments $stripe, private MatchCallService $calls)
+    {
+    }
 
     /**
      * Ouvre la page de Stripe et met la commande de côté, un jour au plus.
      *
-     * @param  string  $purpose  booking, share, join ou move
+     * @param  string  $purpose  booking, share, join, move ou cover
      * @param  array<string, mixed>  $order
      */
-    public function start(Booking $booking, User $user, string $purpose, int $cents, string $label, bool $keepCard, string $cancelUrl, array $order = []): Session
+    public function start(Booking $booking, User $user, string $purpose, int $cents, string $label, string $cancelUrl, array $order = []): Session
     {
-        $session = $this->stripe->checkout($booking, $user, $cents, $label, $keepCard, $purpose, $cancelUrl);
-        Cache::put('checkout:'.$session->id, ['purpose' => $purpose, 'user' => $user->id] + $order, now()->addDay());
+        $session = $this->stripe->checkout($booking, $user, $cents, $label, $purpose, $cancelUrl);
+        Cache::put('checkout:' . $session->id, ['purpose' => $purpose, 'user' => $user->id] + $order, now()->addDay());
+
+        return $session;
+    }
+
+    /**
+     * F10 : pour partager le prix, l'organisateur enregistre d'abord sa carte de garantie. Sa part se paie ensuite,
+     * par carte ou Bancontact, sauf si son avoir la couvre.
+     *
+     * @param  array<string, mixed>  $order
+     */
+    public function startGuarantee(Booking $booking, User $user, int $cents, string $label, string $cancelUrl, array $order): Session
+    {
+        $session = $this->stripe->setupCard($booking, $user, $cancelUrl);
+        Cache::put('checkout:' . $session->id, ['purpose' => 'guarantee', 'user' => $user->id, 'cents' => $cents, 'label' => $label, 'cancel' => $cancelUrl] + $order, now()->addDay());
 
         return $session;
     }
@@ -38,15 +55,19 @@ class StripeCheckout
      * Si la commande ne peut plus être honorée (trop tard, place prise, montant changé), le paiement est rendu en entier
      * et une BookingException porte le message pour le joueur.
      *
+     * @param  bool  $back  retour du joueur (paid()), et non notification de Stripe
      * @return array<string, mixed>|null
      */
-    public function complete(Session $session): ?array
+    public function complete(Session $session, bool $back = false): ?array
     {
+        if ($session->mode === 'setup') {
+            return $this->guarantee($session, $back);
+        }
         $intent = $session->payment_intent;
         if ($session->payment_status !== 'paid' || $intent === null || Payment::where('provider_reference', $intent->id)->exists()) {
             return null;
         }
-        $order = Cache::get('checkout:'.$session->id);
+        $order = Cache::get('checkout:' . $session->id);
         $booking = Booking::where('public_id', (string) ($session->metadata['booking'] ?? ''))->first();
         try {
             // Rien n'est deviné : sans la commande, la bonne réservation et la bonne devise, le paiement est rendu.
@@ -57,23 +78,39 @@ class StripeCheckout
             $user = User::findOrFail($order['user']);
             $paid = $intent->amount_received;
             match ($order['purpose']) {
-                'booking' => $this->bookings->confirmPayment($booking, $user, $order['items'], 'card', $order['guests'], $order['open'],
-                    $intent->id, $order['guests'] !== [] || $order['open'] > 0 ? $intent->payment_method : null, received: $paid),
+                // F10 : la carte de garantie vient de la page d'enregistrement qui a précédé ce paiement.
+                'booking' => $this->bookings->confirmPayment(
+                    $booking,
+                    $user,
+                    $order['items'],
+                    'card',
+                    $order['guests'],
+                    $order['open'],
+                    $intent->id,
+                    $order['guarantee'] ?? null,
+                    received: $paid
+                ),
                 'share' => $this->bookings->payShare($booking, $user, $intent->id, $paid),
+                'cover' => $this->bookings->coverShare($booking, BookingPlayer::findOrFail($order['player']), $intent->id, $paid),
                 'join' => $this->bookings->joinOpenMatch($booking, $user, $intent->id, $paid),
                 'move' => $this->bookings->move($booking, $user, Court::findOrFail($order['court']), CarbonImmutable::parse($order['starts_at']), $intent->id, $paid),
             };
-            Cache::forget('checkout:'.$session->id);
+            Cache::forget('checkout:' . $session->id);
         } catch (BookingException $e) {
             // Retour du joueur et notification de Stripe en même temps : l'un a terminé, l'autre n'a rien à rendre.
             if (Payment::where('provider_reference', $intent->id)->exists()) {
                 return null;
             }
+            // La commande est rendue : un rechargement de la page de retour ne doit plus pouvoir la terminer.
+            Cache::forget('checkout:' . $session->id);
             try {
-                $this->stripe->refund($intent->id, $intent->amount_received, 'late-'.$intent->id);
+                $this->stripe->refund($intent->id, $intent->amount_received, 'late-' . $intent->id);
             } catch (BookingException $refusal) {
-                // Rejoué à la prochaine notification de Stripe (même clé d'idempotence) ; le détail part dans le journal.
                 report($refusal);
+                // Sur une notification, l'erreur remonte : Stripe la renvoie plus tard et le remboursement est retenté.
+                if (! $back) {
+                    throw new \RuntimeException('Remboursement refusé, notification à rejouer.', 0, $refusal);
+                }
             }
             $late = ($order['purpose'] ?? null) === 'booking' && $booking !== null
                 && ($booking->fresh()->status !== 'pending_payment' || $booking->hold_expires_at?->isPast());
@@ -81,15 +118,56 @@ class StripeCheckout
                 ? __('Le paiement est arrivé après les dix minutes : le créneau a été libéré et le paiement vous est remboursé en entier.')
                 : __(':reason Le paiement vous est remboursé en entier.', ['reason' => $e->getMessage()]));
         }
-        // Après la confirmation : un e-mail qui échoue ne doit pas annuler une réservation payée.
-        if ($order['purpose'] === 'booking' && $order['open'] > 0) {
+        if ($order['purpose'] === 'booking') {
+            $this->publishCall($booking, $order);
+        }
+
+        return $order;
+    }
+
+    /**
+     * Carte de garantie enregistrée. Si l'avoir paie toute la part de l'organisateur, la réservation se confirme ;
+     * sinon, au retour du joueur, la page de paiement de sa part s'ouvre. La notification de Stripe ne l'ouvre pas :
+     * personne n'est là pour payer.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function guarantee(Session $session, bool $back): ?array
+    {
+        $order = Cache::get('checkout:' . $session->id);
+        $method = $session->setup_intent?->payment_method;
+        $booking = Booking::where('public_id', (string) ($session->metadata['booking'] ?? ''))->first();
+        if ($session->status !== 'complete' || ! is_array($order) || $method === null || $booking === null
+            || (string) ($session->metadata['user'] ?? '') !== (string) $order['user'] || ($order['cents'] > 0 && ! $back)
+            || Cache::pull('checkout:' . $session->id) === null) {
+            return null;
+        }
+        $user = User::findOrFail($order['user']);
+        if ($order['cents'] > 0) {
+            $next = $this->start($booking, $user, 'booking', $order['cents'], $order['label'], $order['cancel'], ['guarantee' => $method] + $order);
+
+            return ['next' => $next->url] + $order;
+        }
+        // L'avoir paie toute la part : received 0 refuse un avoir dépensé entre-temps.
+        $this->bookings->confirmPayment($booking, $user, $order['items'], 'card', $order['guests'], $order['open'], guaranteeMethod: $method, received: 0);
+        $this->publishCall($booking, $order);
+
+        return $order;
+    }
+
+    /**
+     * Après la confirmation, appel aux joueurs du niveau demandé. Un e-mail qui échoue n'annule pas une réservation payée.
+     *
+     * @param  array<string, mixed>  $order
+     */
+    private function publishCall(Booking $booking, array $order): void
+    {
+        if ($order['open'] > 0) {
             try {
                 $this->calls->publish($booking, (int) $order['level_min'], (int) $order['level_max']);
             } catch (\Throwable $e) {
                 report($e);
             }
         }
-
-        return $order;
     }
 }

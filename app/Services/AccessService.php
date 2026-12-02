@@ -9,6 +9,10 @@ use Illuminate\Support\Facades\DB;
 
 class AccessService
 {
+    public function __construct(private BookingService $bookings)
+    {
+    }
+
     /** Valide un QR code à la borne. Chaque passage, autorisé ou refusé, est journalisé. */
     public function validate(string $token, Court $court): array
     {
@@ -30,12 +34,8 @@ class AccessService
             // Usage unique posé de façon atomique : deux scans simultanés ne passent pas tous les deux.
             $updated = DB::table('access_passes')->where('id', $pass->id)->whereNull('used_at')->update(['used_at' => now()]);
             $reason = $updated === 1 ? null : 'already_used';
-            if ($reason === null && $booking->status === 'confirmed') {
-                $booking->update(['status' => 'used']);
-                // Même trace que les autres changements d'état, pour que l'historique d'une partie soit complet.
-                DB::table('booking_status_histories')->insert([
-                    'booking_id' => $booking->id, 'from_status' => 'confirmed', 'to_status' => 'used', 'reason' => 'Accès validé à la borne.', 'changed_by' => null, 'created_at' => now(),
-                ]);
+            if ($reason === null) {
+                $this->bookings->markUsed($booking);
             }
         }
 

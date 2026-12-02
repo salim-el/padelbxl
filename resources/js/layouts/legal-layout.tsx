@@ -15,12 +15,20 @@ export type Club = {
 
 export type Section = { title: string; lines: (string | false)[] };
 
-// À changer à chaque modification d'un des deux textes : c'est la version que le joueur accepte au paiement.
-const VERSION = '11/11/2026';
-
 // Pages publiques : lisibles sans compte, depuis la case « conditions » du paiement ou le pied de page.
 // La page de contact réutilise le même cadre, avec un formulaire à la place des sections.
-export default function LegalLayout({ title, sections = [], children }: { title: string; sections?: Section[]; children?: ReactNode }) {
+// Chaque texte porte sa propre date de version : les conditions générales changent sans la politique de confidentialité.
+export default function LegalLayout({
+    title,
+    version,
+    sections = [],
+    children,
+}: {
+    title: string;
+    version?: string;
+    sections?: Section[];
+    children?: ReactNode;
+}) {
     const t = useT();
 
     return (
@@ -28,19 +36,22 @@ export default function LegalLayout({ title, sections = [], children }: { title:
             <Head title={title} />
             <div className="min-h-screen bg-[#F7F6F1] text-[#0E1B2C]">
                 <header className="bg-[#0E1B2C] text-[#F7F6F1]">
-                    <nav aria-label={t('Navigation principale')} className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-4">
-                        <Link href="/" aria-label={t('PadelBxl, accueil')}>
-                            <img src="/images/logo-fond-sombre.webp" alt="PadelBxl" className="h-10 w-auto" />
+                    <nav
+                        aria-label={t('Navigation principale')}
+                        className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-2 md:px-10"
+                    >
+                        <Link href="/" aria-label={t('ArenaBxl, accueil')}>
+                            <img src="/images/logo-fond-sombre.webp" alt="ArenaBxl" width={1200} height={428} className="h-12 w-auto" />
                         </Link>
                         <LanguageSwitcher />
                     </nav>
                 </header>
-                <main id="contenu" className="mx-auto max-w-3xl px-4 py-12">
-                    <h1 className="text-3xl font-extrabold uppercase">{title}</h1>
-                    {sections.length > 0 && <p className="mt-2 text-sm text-[#5F6B78]">{t('Version du :date', { date: VERSION })}</p>}
+                <main id="contenu" className="mx-auto max-w-3xl px-4 py-12 md:px-10">
+                    <h1 className="text-[34px] font-bold uppercase">{title}</h1>
+                    {version && <p className="mt-2 text-sm text-[#5F6B78]">{t('Version du :date', { date: version })}</p>}
                     {sections.map((s) => (
                         <section key={s.title} className="mt-8">
-                            <h2 className="text-xl font-bold">{s.title}</h2>
+                            <h2 className="text-[22px] font-bold">{s.title}</h2>
                             <ul className="mt-3 list-disc space-y-2 pl-5">
                                 {s.lines.filter(Boolean).map((line) => (
                                     <li key={line as string}>{line}</li>
@@ -50,18 +61,18 @@ export default function LegalLayout({ title, sections = [], children }: { title:
                     ))}
                     {children}
                 </main>
-                <footer className="bg-[#0A1420] py-8 text-sm text-[#F7F6F1]/70">
-                    <nav aria-label={t('Liens du pied de page')} className="mx-auto flex max-w-3xl flex-wrap gap-4 px-4">
-                        <Link href="/" className="hover:text-[#C8E64A]">
+                <footer className="bg-[#0E1B2C] py-8 text-sm text-[#F7F6F1]/70">
+                    <nav aria-label={t('Liens du pied de page')} className="mx-auto flex max-w-3xl flex-wrap gap-4 px-4 md:px-10">
+                        <Link href="/" className="hover:underline">
                             {t('Accueil')}
                         </Link>
-                        <Link href="/conditions-generales" className="hover:text-[#C8E64A]">
+                        <Link href="/conditions-generales" className="hover:underline">
                             {t('Conditions générales')}
                         </Link>
-                        <Link href="/confidentialite" className="hover:text-[#C8E64A]">
+                        <Link href="/confidentialite" className="hover:underline">
                             {t('Confidentialité')}
                         </Link>
-                        <Link href="/contact" className="hover:text-[#C8E64A]">
+                        <Link href="/contact" className="hover:underline">
                             {t('Contact')}
                         </Link>
                     </nav>

@@ -6,7 +6,7 @@
 
 | Branche | Rôle |
 |---|---|
-| `main` | Versions livrées uniquement, chacune marquée d'une étiquette (`v0.1.0-alpha`, `v1.0.0`) |
+| `main` | Versions livrées uniquement, chacune marquée d'une étiquette (`v0.1.0-alpha`, `v1.0.0`, `v1.1.0`) |
 | `develop` | Intégration des fonctionnalités terminées |
 | `feature/<sujet>` | Une fonctionnalité, créée depuis `develop`, fusionnée dans `develop` |
 | `fix/<sujet>`, `bugfix/<sujet>` | Correction d'une anomalie trouvée sur `develop` |
@@ -57,7 +57,7 @@ Le même jour, ce fichier et le README sont mis à jour et l'étiquette `v1.0.0`
 
 | Fusion | Branche | Contenu |
 |---|---|---|
-| 30/10 | `chore/rename-padelbxl`, `bugfix/symfony-mime-cve` | Projet renommé PadelBxl ; PHP 8.4.27 au moins et correctif de symfony/mime |
+| 30/10 | `chore/rename-padelbxl`, `bugfix/symfony-mime-cve` | Projet renommé ArenaBxl ; PHP 8.4.27 au moins et correctif de symfony/mime |
 | 30/10 | `fix/account-soft-delete` | Désinscription en soft delete, anonymisation après 30 jours |
 | 31/10 au 02/11 | `feature/i18n-nl-en`, `feature/i18n-pages` | Interface du joueur en français, néerlandais et anglais |
 | 01/11 au 02/11 | `feature/api-rest`, `feature/opendata-jsonld` | API REST `/api/v1` (Sanctum), créneaux libres en JSON-LD ouvert |
@@ -110,18 +110,41 @@ Le même jour, ce fichier et le README sont mis à jour et l'étiquette `v1.0.0`
 | 25/11 | `bugfix/php-upload-progress` | Option `session.upload_progress` coupée dans l'image de production (CVE-2026-115560) |
 | 26/11 | `bugfix/symfony-cve-novembre` | Symfony 8.1.12 : cinq failles publiées le 25 novembre corrigées |
 
-## Après la remise — version 1.1 (27 novembre au 11 décembre 2026)
+## Version 1.1 — v1.1.0 (2 décembre 2026)
 
 Ces points suivent la remise du 26 novembre 2026 et précèdent la défense de mi-décembre.
-Le rapport écrit les présente comme « version 1.1 ».
+Le rapport écrit les présente comme « version 1.1 ». La suite compte 360 tests et 2480 vérifications.
+
+| Fusion | Branche | Contenu |
+|---|---|---|
+| 26/11 au 27/11 | `feature/sport-schema`, `feature/sport-booking`, `feature/sport-screens`, `feature/sport-demo-data`, `docs/sport-api-readme` | Foot à 5 : quatre terrains, créneaux d'une heure, partage à dix, écrans par sport, données de démonstration, API et Postman |
+| 27/11 | `bugfix/php-expose` | Version de PHP retirée de l'en-tête `X-Powered-By` |
+| 30/11 | `fix/garantie-carte`, `feat/garantie-carte-enregistree`, `feat/garantie-refusee` | Carte de garantie exigée pour un prix partagé, enregistrée sur sa page Stripe ; carte refusée, organisateur prévenu |
+| 30/11 | `fix/moyen-avoir`, `feat/avoir-geste` | L'avoir n'est plus un moyen de paiement à part ; le gérant offre un avoir, geste du club |
+| 30/11 | `fix/remboursements-stripe`, `fix/annulation-comptoir` | Statut réel d'un remboursement Stripe ; le club annule aussi un ticket du comptoir |
+| 30/11 | `fix/suppression-compte` | Invitations ouvertes refusées à la suppression, dernier administrateur protégé, historique des statuts, anonymisation complète |
+| 30/11 | `test/regles-paiement`, `test/sessions-stripe-mode` | Tests des règles de paiement et des sessions simulées |
+| 30/11 | `fix/regles-donnees`, `fix/demande-ouverte`, `fix/regles-ecrans` | PDF sans données du club, appel au niveau, purge du journal, décision d'une demande, horaires et fermetures |
+| 30/11 | `feat/cgu-texte-complet`, `fix/abandons-cgu-2026-3` | Texte complet de chaque version des documents légaux ; plus de blocage automatique après des paiements abandonnés |
+| 30/11 | `feat/deplacement-partage` | Une partie partagée se déplace aussi |
+| 30/11 | `fix/securite-connexion`, `fix/langues-serveur`, `fix/ecrans-traduits` | Connexion de l'API et compte révoqué ; messages du serveur et écrans traduits |
+| 30/11 | `style/charte-graphique`, `chore/pint-psr12` | Charte graphique du T10 ; PHP au format PSR-12 |
+| 01/12 | `fix/stripe-ordre-remboursements`, `fix/commande-remboursee`, `fix/stripe-obligatoire` | Notifications de remboursement dans le désordre ; garantie avant le remboursement du partenaire ; limites de connexion ; Stripe obligatoire en production |
+| 01/12 | `fix/deplacement-partage-24h`, `fix/notes-de-credit` | Partie partagée jamais déplacée à moins de 24 h ; TVA juste sur les notes de crédit |
+| 01/12 | `fix/erreurs-419-429`, `fix/double-clic` | Message pour une page expirée ou trop d'essais ; un double clic n'envoie plus deux fois |
+| 01/12 | `fix/npm-audit-cross-spawn` | cross-spawn 7.1.2 |
+| 02/12 | `fix/borne-bouton-valider` | Bouton de la borne lisible, en-tête de l'accueil sur mobile |
+| 02/12 | `feat/email-confirmation`, `feat/rappel-48h` | E-mail de confirmation après le paiement ; rappel 48 h avant le match d'une part impayée |
+| 02/12 | `feat/remboursement-avoir` | Remboursement refusé : nouvel essai, puis avoir ; suppression des comptes jamais confirmés après sept jours |
+
+## Ce qui suit
 
 - F19 codes de secours de la borne, F31 suivi des absences, F33 export comptable.
-- E-mail de confirmation de réservation, rappels et préférences de notification ; rappel avant la fin d'un avoir.
+- Préférences de notification ; rappel avant la fin d'un avoir.
 - Textes des pages, traductions, documents légaux et clés d'API modifiables par l'administrateur.
 - Codes de secours de la double authentification ; tarif selon le jour ; adresse de facturation d'une entreprise.
-- Suppression d'un compte jamais confirmé après sept jours ; recours contre une décision sur une demande exceptionnelle.
+- Recours contre une décision sur une demande exceptionnelle.
 - Empreinte de la carte gardée sur le paiement, pour repérer une même carte sur plusieurs comptes.
-- Adresse du joueur lue dans l'en-tête `CF-Connecting-IP` derrière Cloudflare.
 - Contrôle complet WCAG 2.1 AA, tests de bout en bout avec Playwright, balises hreflang et plan du site.
 
 ## Idées à étudier plus tard

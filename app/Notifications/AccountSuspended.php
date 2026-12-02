@@ -12,7 +12,9 @@ use Illuminate\Support\Facades\URL;
 /** F28 et F29 : le motif est communiqué au joueur, avec un lien pour contester sans pouvoir se connecter. */
 class AccountSuspended extends Notification
 {
-    public function __construct(private AccountStatusHistory $suspension) {}
+    public function __construct(private AccountStatusHistory $suspension)
+    {
+    }
 
     /** @return list<string> */
     public function via(object $notifiable): array
@@ -23,8 +25,8 @@ class AccountSuspended extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         $url = URL::temporarySignedRoute('account.appeal', now()->addDays(AccountStatusService::APPEAL_DAYS), ['suspension' => $this->suspension->id]);
-        $mail = (new MailMessage)
-            ->subject(__('Votre compte PadelBxl est suspendu'))
+        $mail = (new MailMessage())
+            ->subject(__('Votre compte ArenaBxl est suspendu'))
             ->line(__('Le club a suspendu votre compte. Vous ne pouvez plus vous connecter ni réserver.'))
             ->line(__('Motif : :reason', ['reason' => $this->suspension->reason]));
         $mail = $this->suspension->until

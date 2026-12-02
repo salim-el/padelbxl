@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\BlockedIdentity;
+use App\Models\FraudFlag;
 use App\Models\User;
 use App\Rules\NotDisposableEmail;
 use App\Rules\UniqueMailbox;
@@ -22,26 +23,27 @@ use Inertia\Response;
 
 class RegisteredUserController extends Controller
 {
-    /**
-     * Show the registration page.
-     */
     public function create(): Response
     {
         return Inertia::render('auth/register');
     }
 
-    /**
-     * Handle an incoming registration request.
-     *
-     * @throws ValidationException
-     */
+    /** @throws ValidationException */
     public function store(Request $request): RedirectResponse
     {
         $request->merge(['vat_number' => self::normalizeVat($request->input('vat_number'))]);
         $request->validate([
             'name' => 'required|string|max:255',
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', new UniqueMailbox, new NotDisposableEmail, function (string $attribute, mixed $value, \Closure $fail) {
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', new UniqueMailbox(), new NotDisposableEmail(), function (string $attribute, mixed $value, \Closure $fail) {
                 if (BlockedIdentity::blocksEmail((string) $value)) {
+                    // 5.4 : un compte révoqué qui tente de revenir est signalé au gérant.
+                    $revoked = User::where('email_canonical', User::canonicalEmail((string) $value))->where('status', 'revoked')->first();
+                    if ($revoked !== null) {
+                        FraudFlag::firstOrCreate(
+                            ['user_id' => $revoked->id, 'type' => 'blocked_identity', 'status' => 'open'],
+                            ['details' => 'Nouvelle inscription tentée avec l’adresse de ce compte révoqué.']
+                        );
+                    }
                     $fail(__('Cette adresse ne peut pas être utilisée pour créer un compte.'));
                 }
             }],
@@ -55,7 +57,7 @@ class RegisteredUserController extends Controller
             'company_name' => ['exclude_unless:account_type,company', 'required', 'string', 'max:120'],
             'vat_number' => ['exclude_unless:account_type,company', 'required', function (string $attribute, mixed $value, \Closure $fail) {
                 if (! self::isValidBelgianVat($value)) {
-                    $fail('Ce numéro de TVA belge n’est pas valide (format BE0123456789).');
+                    $fail(__('Ce numéro de TVA belge n’est pas valide (format BE0123456789).'));
                 }
             }],
         ]);
@@ -72,6 +74,8 @@ class RegisteredUserController extends Controller
             'level' => $request->level,
             'guardian_email' => self::isUnder13($request->birth_date) ? $request->guardian_email : null,
         ]);
+        // F23 : la langue choisie avant l'inscription reste celle du compte et de ses e-mails.
+        $user->forceFill(['locale' => app()->getLocale()])->save();
         // F1 : la version acceptée des conditions et de la vie privée est enregistrée avec la date.
         app(LegalConsents::class)->accept($user, $request->ip());
 
@@ -100,7 +104,7 @@ class RegisteredUserController extends Controller
         }
         $digits = preg_replace('/\D/', '', $vat);
 
-        return 'BE'.(strlen($digits) === 9 ? '0'.$digits : $digits);
+        return 'BE' . (strlen($digits) === 9 ? '0' . $digits : $digits);
     }
 
     /** Numéro d'entreprise belge : 10 chiffres commençant par 0 ou 1, les deux derniers = 97 − (les 8 premiers modulo 97). */

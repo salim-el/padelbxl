@@ -5,19 +5,23 @@ namespace Tests\Feature\Padel;
 use App\Models\Booking;
 use App\Models\Court;
 use App\Models\CreditNote;
+use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Refund;
 use App\Models\StoreCredit;
+use App\Models\StoreCreditUsage;
 use App\Models\User;
 use App\Services\BookingService;
 use App\Services\Clock;
 use App\Services\DisputeService;
+use App\Services\InvoicePdf;
 use App\Services\StoreCreditService;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
 /** F15 : l'avoir se déduit en priorité au paiement, vaut un an, et ce qu'il a payé revient en avoir. */
@@ -62,17 +66,19 @@ class StoreCreditTest extends TestCase
         $credit = $this->credit(6000);
         $payment = Payment::where('booking_id', $this->book()->id)->sole();
 
-        $this->assertSame('store_credit', $payment->method);
+        $this->assertSame('card', $payment->method);
         $this->assertNull($payment->provider_reference);
         $this->assertSame(4800, $payment->amount_cents);
         $this->assertSame(1200, $credit->fresh()->remaining_cents);
         $this->assertSame(1200, StoreCreditService::balance($this->lucas));
+        $this->assertStringContainsString('par avoir', app(InvoicePdf::class)->html(Invoice::where('payment_id', $payment->id)->sole()));
     }
 
     public function test_the_card_pays_only_what_the_credit_does_not_cover(): void
     {
-        $old = $this->credit(500, now()->addMonth());
+        // Créé en second, l'avoir qui expire dans un mois doit pourtant servir le premier.
         $new = $this->credit(1000);
+        $old = $this->credit(500, now()->addMonth());
         $payment = Payment::where('booking_id', $this->book()->id)->sole();
 
         $this->assertSame('card', $payment->method);
@@ -80,6 +86,7 @@ class StoreCreditTest extends TestCase
         // L'avoir qui expire le plus tôt sert d'abord.
         $this->assertSame([0, 0], [$old->fresh()->remaining_cents, $new->fresh()->remaining_cents]);
         $this->assertSame(1500, StoreCreditService::creditPart($payment));
+        $this->assertSame([$old->id, $new->id], StoreCreditUsage::where('payment_id', $payment->id)->orderBy('id')->pluck('store_credit_id')->all());
     }
 
     public function test_an_expired_credit_is_not_used(): void
@@ -133,6 +140,7 @@ class StoreCreditTest extends TestCase
         $dispute = app(DisputeService::class)->open($this->lucas, $booking, 'Hospitalisation la veille du match, certificat joint.', null);
         $marc = User::where('email', 'marc.dumont@example.test')->firstOrFail();
 
+        $this->actingAs($marc)->get("/admin/disputes/{$dispute->id}");
         $this->actingAs($marc)->post("/admin/disputes/{$dispute->id}/decision", ['decision' => 'accepted_credit', 'decision_note' => 'Certificat valable, avoir accordé.'])
             ->assertSessionHasNoErrors();
 
@@ -142,5 +150,20 @@ class StoreCreditTest extends TestCase
         $credit = StoreCredit::where('refund_id', $refund->id)->sole();
         $this->assertSame(['dispute', 4800], [$credit->origin, $credit->amount_cents]);
         $this->assertSame(4800, StoreCreditService::balance($this->lucas));
+    }
+
+    public function test_the_manager_grants_a_goodwill_credit_and_its_reason_stays_in_the_log(): void
+    {
+        $marc = User::where('email', 'marc.dumont@example.test')->firstOrFail();
+        $data = ['cents' => 1500, 'reason' => 'Éclairage en panne pendant la partie.'];
+        $this->actingAs($marc)->post("/admin/users/{$this->lucas->id}/credits", $data)->assertSessionHasNoErrors();
+
+        $this->assertSame(1500, StoreCreditService::balance($this->lucas));
+        $this->assertSame('goodwill', StoreCredit::where('user_id', $this->lucas->id)->sole()->origin);
+        $this->assertSame($data['reason'], Activity::where('event', 'credit-granted')->sole()->properties['reason']);
+
+        // Un joueur ne s'offre rien, et un motif trop court est refusé.
+        $this->actingAs($this->lucas)->post("/admin/users/{$this->lucas->id}/credits", $data)->assertForbidden();
+        $this->actingAs($marc)->post("/admin/users/{$this->lucas->id}/credits", ['cents' => 1500, 'reason' => 'Court'])->assertSessionHasErrors('reason');
     }
 }

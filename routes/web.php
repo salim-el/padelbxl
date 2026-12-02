@@ -16,7 +16,9 @@ use App\Http\Controllers\PassController;
 use App\Http\Controllers\PlanningController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\SuspensionAppealController;
+use App\Models\Court;
 use App\Models\PricingRule;
+use App\Services\Clock;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -31,6 +33,10 @@ Route::get('/', fn () => Inertia::render('home', [
             'start' => substr($r->start_time, 0, 5),
             'end' => substr($r->end_time, 0, 5),
             'price_cents' => $r->price_cents,
+            'sport' => $r->sport,
+            // Prix par joueur et durée de chaque tarif : 4 joueurs au padel, 10 au foot à 5, une heure de foot.
+            'players' => Court::PLAYERS[$r->sport],
+            'minutes' => Clock::slotMinutes($r->sport),
         ]),
 ]))->name('home');
 
@@ -72,6 +78,7 @@ Route::middleware(['auth', 'verified', 'consented'])->group(function () {
     Route::get('bookings/{booking}/share', [BookingController::class, 'share'])->name('bookings.share');
     Route::post('bookings/{booking}/share', [BookingController::class, 'payShare'])->middleware('throttle:10,1')->name('bookings.share.pay');
     Route::post('bookings/{booking}/share/decline', [BookingController::class, 'declineShare'])->middleware('throttle:10,1')->name('bookings.share.decline');
+    Route::post('bookings/{booking}/cover/{player}', [BookingController::class, 'cover'])->scopeBindings()->middleware('throttle:10,1')->name('bookings.cover');
     Route::get('open-matches', [OpenMatchController::class, 'index'])->name('open-matches.index');
     Route::post('open-matches/{booking}/join', [OpenMatchController::class, 'join'])->middleware('throttle:10,1')->name('open-matches.join');
     Route::post('open-matches/{booking}/waitlist', [OpenMatchController::class, 'wait'])->middleware('throttle:10,1')->name('open-matches.wait');
@@ -96,6 +103,7 @@ Route::middleware(['auth', 'verified', 'consented'])->group(function () {
     Route::post('admin/users/{user}/suspend', [AdminController::class, 'suspend'])->name('admin.users.suspend');
     Route::post('admin/users/{user}/reactivate', [AdminController::class, 'reactivate'])->name('admin.users.reactivate');
     Route::post('admin/users/{user}/revoke', [AdminController::class, 'revoke'])->name('admin.users.revoke');
+    Route::post('admin/users/{user}/credits', [AdminController::class, 'grantCredit'])->name('admin.users.credits');
     Route::post('admin/flags/{flag}/review', [AdminController::class, 'reviewFlag'])->name('admin.flags.review');
     Route::get('admin/appeals', [AdminAppealController::class, 'index'])->name('admin.appeals.index');
     Route::post('admin/appeals/{appeal}/decision', [AdminAppealController::class, 'decide'])->name('admin.appeals.decide');
@@ -119,5 +127,5 @@ Route::middleware(['auth'])->group(function () {
     Route::redirect('dashboard', '/planning')->name('dashboard');
 });
 
-require __DIR__.'/settings.php';
-require __DIR__.'/auth.php';
+require __DIR__ . '/settings.php';
+require __DIR__ . '/auth.php';

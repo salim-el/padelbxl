@@ -3,9 +3,9 @@ import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
-import { euros } from '@/lib/money';
+import { SPORT_LABELS, euros } from '@/lib/money';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { CalendarCheck, Gauge, TrendingUp, Wallet } from 'lucide-react';
+import { CalendarCheck, Gauge, ShieldAlert, TrendingUp, Wallet } from 'lucide-react';
 import { useState } from 'react';
 
 type Stats = { bookings_today: number; occupancy: number; revenue_today_cents: number; revenue_month_cents: number };
@@ -18,13 +18,15 @@ type Flag = {
     user: { id: number; name: string; email: string; status: string };
     created_at: string;
 };
+type Pending = { id: number; user: string; court: string; date: string; status: string };
+type Appeal = { id: number; user: string; created_at: string };
 type Page<T> = { data: T[]; current_page: number; last_page: number; total: number; prev_page_url: string | null; next_page_url: string | null };
 
 const ROLES: Record<string, string> = { player: 'Joueur', manager: 'Gérant', admin: 'Administrateur' };
 const ACCOUNT: Record<string, [string, string]> = {
     active: ['Actif', 'bg-[#EEF4D6] text-[#4E6600]'],
     suspended: ['Suspendu', 'bg-[#FCE6E8] text-[#9E2833]'],
-    revoked: ['Révoqué', 'bg-[#0E1B2C] text-[#F7F6F1]'],
+    revoked: ['Révoqué', 'bg-[#FCE6E8] text-[#9E2833]'],
     pending: ['En attente', 'bg-[#E6ECF2] text-[#17304A]'],
 };
 // F30 et F18 : motifs des signalements, traduits à l'affichage.
@@ -34,14 +36,16 @@ const FLAG_LABELS: Record<string, string> = {
     shared_card: 'Même carte sur plusieurs comptes',
     repeated_cancellations: 'Annulations répétées',
     blocked_identity: 'Identité bloquée',
-    late_payment: 'Paiement tardif',
+    late_payment: 'Paiement en retard',
 };
 const pill = 'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold';
+// Couleur de la discipline d'un terrain, comme sur la maquette : vert pour le padel, bleu pour le foot à 5.
+const SPORT_PILL: Record<string, string> = { padel: 'bg-[#EEF4D6] text-[#4E6600]', foot5: 'bg-[#E3F0F7] text-[#1D5C7A]' };
 
 function Stat({ label, value, icon: Icon }: { label: string; value: string; icon: typeof Gauge }) {
     return (
         <div className="bg-card flex items-center gap-4 rounded-2xl border p-5 shadow-sm">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#0E1B2C] text-[#C8E64A]">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#0E1B2C] text-[#F7F6F1]">
                 <Icon className="size-6" aria-hidden />
             </span>
             <div>
@@ -55,6 +59,7 @@ function Stat({ label, value, icon: Icon }: { label: string; value: string; icon
 type Rule = {
     id: number;
     name: string;
+    sport: string;
     start: string;
     end: string;
     price_cents: number;
@@ -75,7 +80,7 @@ function Settings({ settings }: { settings: { opens_at: string; closes_at: strin
                 e.preventDefault();
                 form.put('/admin/settings', { preserveScroll: true });
             }}
-            className="grid gap-2 text-sm sm:grid-cols-4"
+            className="grid gap-2 text-sm md:grid-cols-2"
         >
             <label>
                 {t('Ouverture')}
@@ -92,7 +97,8 @@ function Settings({ settings }: { settings: { opens_at: string; closes_at: strin
                 />
             </label>
             <label>
-                {t('Créneau')}
+                {/* Le foot à 5 garde des créneaux d'une heure : ce réglage ne vaut que pour le padel. */}
+                {t('Durée d’une partie de padel')}
                 <select value={form.data.slot_minutes} onChange={(e) => form.setData('slot_minutes', e.target.value)} className={field}>
                     <option value="60">{t(':n minutes', { n: 60 })}</option>
                     <option value="90">{t(':n minutes', { n: 90 })}</option>
@@ -105,7 +111,7 @@ function Settings({ settings }: { settings: { opens_at: string; closes_at: strin
                 </Button>
             </div>
             {Object.values(form.errors)[0] && (
-                <p role="alert" className="text-[#9E2833] sm:col-span-4">
+                <p role="alert" className="text-[#9E2833] md:col-span-2">
                     {Object.values(form.errors)[0]}
                 </p>
             )}
@@ -117,7 +123,7 @@ function Settings({ settings }: { settings: { opens_at: string; closes_at: strin
 function NewRule() {
     const t = useT();
     const today = new Date().toISOString().slice(0, 10);
-    const form = useForm({ name: '', start_time: '09:00', end_time: '17:00', price: '', vat_rate: '6', valid_from: today });
+    const form = useForm({ name: '', sport: 'padel', start_time: '09:00', end_time: '17:00', price: '', vat_rate: '6', valid_from: today });
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         form.transform((d) => ({ ...d, price_cents: Math.round(parseFloat(d.price.replace(',', '.')) * 100) }));
@@ -125,9 +131,9 @@ function NewRule() {
     };
     const field = 'bg-card mt-1 block w-full rounded-md border px-2 py-1.5';
     return (
-        <form onSubmit={submit} className="mt-4 grid gap-2 border-t pt-4 text-sm sm:grid-cols-3">
-            <p className="font-semibold sm:col-span-3">{t('Nouveau tarif')}</p>
-            <label className="sm:col-span-3">
+        <form onSubmit={submit} className="mt-4 grid gap-2 border-t pt-4 text-sm md:grid-cols-3">
+            <p className="font-semibold md:col-span-3">{t('Nouveau tarif')}</p>
+            <label className="md:col-span-2">
                 {t('Nom')}
                 <input
                     required
@@ -136,6 +142,16 @@ function NewRule() {
                     className={field}
                     placeholder={t('Heures creuses hiver')}
                 />
+            </label>
+            <label>
+                {t('Discipline')}
+                <select value={form.data.sport} onChange={(e) => form.setData('sport', e.target.value)} className={field}>
+                    {Object.entries(SPORT_LABELS).map(([value, label]) => (
+                        <option key={value} value={value}>
+                            {t(label)}
+                        </option>
+                    ))}
+                </select>
             </label>
             <label>
                 {t('De')}
@@ -185,7 +201,7 @@ function NewRule() {
                 </Button>
             </div>
             {Object.values(form.errors)[0] && (
-                <p role="alert" className="text-[#9E2833] sm:col-span-3">
+                <p role="alert" className="text-[#9E2833] md:col-span-3">
                     {Object.values(form.errors)[0]}
                 </p>
             )}
@@ -229,7 +245,7 @@ function PriceRow({ rule }: { rule: Rule }) {
                 {!rule.valid_until && (
                     <Button
                         type="button"
-                        variant="ghost"
+                        variant="outline"
                         size="sm"
                         onClick={() => {
                             const until = prompt(t('Dernier jour de ce tarif (AAAA-MM-JJ) :'), new Date().toISOString().slice(0, 10));
@@ -251,21 +267,29 @@ export default function Dashboard({
     users,
     search,
     courts,
+    minutes,
+    players,
     rules,
     settings,
     closures,
     flags,
+    disputes,
+    appeals,
 }: {
     stats: Stats;
     day: string;
     today: Row[];
     users: Page<Account>;
     search: string;
-    courts: { id: number; name: string }[];
+    courts: { id: number; name: string; sport: string }[];
+    minutes: Record<string, number>;
+    players: Record<string, number>;
     rules: Rule[];
     settings: { opens_at: string; closes_at: string; slot_minutes: number };
     closures: Closure[];
     flags: Flag[];
+    disputes: Pending[];
+    appeals: Appeal[];
 }) {
     const t = useT();
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
@@ -296,13 +320,19 @@ export default function Dashboard({
             router.post(`/admin/users/${u.id}/reactivate`, {}, { preserveScroll: true });
     };
     // F28 : suspension et révocation toujours motivées ; le motif part chez le joueur.
-    const [target, setTarget] = useState<{ user: Account; action: 'suspend' | 'revoke' } | null>(null);
-    const decision = useForm({ reason: '', days: '7' });
+    // F15 : un avoir offert par le club garde son motif au journal.
+    const [target, setTarget] = useState<{ user: Account; action: 'suspend' | 'revoke' | 'credits' } | null>(null);
+    // Le montant part en centimes (transform ci-dessous) : l'erreur du serveur revient donc sous « cents ».
+    const decision = useForm<{ reason: string; days: string; euros: string; cents?: number }>({ reason: '', days: '7', euros: '' });
     const confirmDecision = (e: React.FormEvent) => {
         e.preventDefault();
         if (!target) return;
         decision.transform((d) =>
-            target.action === 'suspend' ? { reason: d.reason, days: d.days === '' ? null : Number(d.days) } : { reason: d.reason },
+            target.action === 'suspend'
+                ? { reason: d.reason, days: d.days === '' ? null : Number(d.days) }
+                : target.action === 'credits'
+                  ? { reason: d.reason, cents: Math.round(Number(d.euros) * 100) }
+                  : { reason: d.reason },
         );
         decision.post(`/admin/users/${target.user.id}/${target.action}`, {
             preserveScroll: true,
@@ -319,7 +349,7 @@ export default function Dashboard({
             <div className="flex flex-col gap-6 p-4">
                 <PageHeader eyebrow={t('Espace gérant')} title={t('Tableau de bord')} />
 
-                <section aria-label={t('Chiffres du jour')} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <section aria-label={t('Chiffres du jour')} className="grid gap-3 md:grid-cols-2">
                     <Stat icon={CalendarCheck} label={t('Réservations aujourd’hui')} value={String(stats.bookings_today)} />
                     <Stat icon={Gauge} label={t('Occupation des terrains')} value={`${stats.occupancy} %`} />
                     <Stat icon={Wallet} label={t('Encaissé aujourd’hui (TTC)')} value={euros(stats.revenue_today_cents)} />
@@ -328,12 +358,49 @@ export default function Dashboard({
 
                 {flags.length > 0 && (
                     <section aria-labelledby="signalements" className="flex flex-col gap-2 rounded-2xl border border-[#CC3342]/30 p-4">
-                        <h2 id="signalements" className="text-lg font-semibold">
+                        <h2 id="signalements" className="flex items-center gap-2 text-[22px] font-bold">
+                            <ShieldAlert className="size-5" aria-hidden />
                             {t('Signalements à examiner')}
                         </h2>
                         <p className="text-sm text-[#5F6B78]">
                             {t(
                                 'Le système signale, il ne sanctionne jamais seul. Vérifiez, puis classez le signalement ; une suspension se décide dans la liste des comptes.',
+                            )}
+
+                            {(disputes.length > 0 || appeals.length > 0) && (
+                                <section aria-labelledby="decisions" className="flex flex-col gap-2 rounded-2xl border p-4">
+                                    <h2 id="decisions" className="text-[22px] font-bold">
+                                        {t('En attente de décision')}
+                                    </h2>
+                                    <ul className="flex flex-col gap-2">
+                                        {disputes.map((d) => (
+                                            <li
+                                                key={`d${d.id}`}
+                                                className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm"
+                                            >
+                                                <span>
+                                                    <strong>{t('Demande exceptionnelle')}</strong> · {d.user} · {d.court}, {d.date}
+                                                </span>
+                                                <Link href={`/admin/disputes/${d.id}`} className="font-semibold underline">
+                                                    {t('Ouvrir')}
+                                                </Link>
+                                            </li>
+                                        ))}
+                                        {appeals.map((a) => (
+                                            <li
+                                                key={`a${a.id}`}
+                                                className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm"
+                                            >
+                                                <span>
+                                                    <strong>{t('Contestation d’une suspension')}</strong> · {a.user} · {a.created_at}
+                                                </span>
+                                                <Link href="/admin/appeals" className="font-semibold underline">
+                                                    {t('Ouvrir')}
+                                                </Link>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </section>
                             )}
                         </p>
                         <ul className="flex flex-col gap-2">
@@ -344,7 +411,7 @@ export default function Dashboard({
                                             {t(FLAG_LABELS[f.type] ?? f.type)} · {f.user.name} ({f.user.email})
                                         </p>
                                         {f.details && <p className="text-[#5F6B78]">{f.details}</p>}
-                                        <p className="text-xs text-[#6B7480]">{f.created_at}</p>
+                                        <p className="text-xs text-[#5F6B78]">{f.created_at}</p>
                                     </div>
                                     <div className="flex gap-3">
                                         <button
@@ -374,14 +441,14 @@ export default function Dashboard({
 
                 <section className="flex flex-col gap-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="text-lg font-semibold">{t('Réservations du jour')}</h2>
+                        <h2 className="text-[22px] font-bold">{t('Réservations du jour')}</h2>
                         <label className="flex items-center gap-2 text-sm">
                             {t('Jour affiché')}
                             <input
                                 type="date"
                                 value={day}
                                 onChange={(e) => showDay(e.target.value)}
-                                className="bg-background rounded-md border px-2 py-1"
+                                className="bg-card rounded-md border px-2 py-1"
                             />
                         </label>
                     </div>
@@ -417,12 +484,7 @@ export default function Dashboard({
                                             </td>
                                             <td className="p-2 text-right">
                                                 {b.cancellable && (
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        className="border-[#CC3342]/40 text-[#9E2833] hover:bg-[#FCE6E8]"
-                                                        onClick={() => cancelBooking(b)}
-                                                    >
+                                                    <Button variant="destructive" size="sm" onClick={() => cancelBooking(b)}>
                                                         {t('Annuler et rembourser')}
                                                     </Button>
                                                 )}
@@ -437,7 +499,7 @@ export default function Dashboard({
 
                 <section className="flex flex-col gap-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="text-lg font-semibold">
+                        <h2 className="text-[22px] font-bold">
                             {t('Comptes')} <span className="text-muted-foreground text-sm font-normal">({users.total})</span>
                         </h2>
                         <form onSubmit={find} role="search" className="flex gap-2">
@@ -488,7 +550,7 @@ export default function Dashboard({
                                             <td className="p-2">{u.email}</td>
                                             <td className="p-2">
                                                 <span
-                                                    className={`${pill} ${u.verified ? 'bg-[#EEF4D6] text-[#4E6600]' : 'bg-[#ECEAE3] text-[#6B7480]'}`}
+                                                    className={`${pill} ${u.verified ? 'bg-[#EEF4D6] text-[#4E6600]' : 'bg-[#ECEAE3] text-[#5F6B78]'}`}
                                                 >
                                                     {u.verified ? t('Confirmé') : t('Non confirmé')}
                                                 </span>
@@ -508,17 +570,22 @@ export default function Dashboard({
                                                     <Button
                                                         variant="outline"
                                                         size="sm"
-                                                        className="border-[#CC3342]/40 text-[#9E2833] hover:bg-[#FCE6E8]"
-                                                        onClick={() => setTarget({ user: u, action: 'suspend' })}
+                                                        className="mr-1"
+                                                        onClick={() => setTarget({ user: u, action: 'credits' })}
                                                     >
+                                                        {t('Offrir un avoir')}
+                                                    </Button>
+                                                )}
+                                                {u.role === 'player' && u.status === 'active' && (
+                                                    <Button variant="destructive" size="sm" onClick={() => setTarget({ user: u, action: 'suspend' })}>
                                                         {t('Suspendre')}
                                                     </Button>
                                                 )}
                                                 {u.role === 'player' && ['active', 'suspended'].includes(u.status) && (
                                                     <Button
-                                                        variant="ghost"
+                                                        variant="destructive"
                                                         size="sm"
-                                                        className="ml-1 text-[#9E2833]"
+                                                        className="ml-1"
                                                         onClick={() => setTarget({ user: u, action: 'revoke' })}
                                                     >
                                                         {t('Révoquer')}
@@ -531,18 +598,25 @@ export default function Dashboard({
                             </tbody>
                         </table>
                     </div>
+                    {errors.account && (
+                        <p role="alert" className="text-sm text-[#9E2833]">
+                            {errors.account}
+                        </p>
+                    )}
                     {target && (
                         <form
                             onSubmit={confirmDecision}
-                            className="flex flex-col gap-3 rounded-xl border border-[#CC3342]/40 bg-[#FFF7F7] p-4 text-sm"
+                            className={`flex flex-col gap-3 rounded-xl border p-4 text-sm ${target.action === 'credits' ? 'bg-card' : 'border-[#CC3342]/40 bg-[#FCE6E8]'}`}
                         >
                             <p className="font-semibold">
                                 {target.action === 'suspend'
                                     ? t('Suspendre le compte de :name', { name: target.user.name })
-                                    : t('Révoquer définitivement le compte de :name', { name: target.user.name })}
+                                    : target.action === 'credits'
+                                      ? t('Offrir un avoir à :name', { name: target.user.name })
+                                      : t('Révoquer définitivement le compte de :name', { name: target.user.name })}
                             </p>
                             <label className="flex flex-col gap-1">
-                                {t('Motif (envoyé au joueur)')}
+                                {target.action === 'credits' ? t('Motif (gardé dans le journal)') : t('Motif (envoyé au joueur)')}
                                 <textarea
                                     required
                                     minLength={10}
@@ -569,14 +643,38 @@ export default function Dashboard({
                                     </select>
                                 </label>
                             )}
+                            {target.action === 'credits' && (
+                                <label className="flex flex-col gap-1">
+                                    {t('Montant en euros')}
+                                    <input
+                                        required
+                                        type="number"
+                                        min={1}
+                                        max={1000}
+                                        step="0.01"
+                                        value={decision.data.euros}
+                                        onChange={(e) => decision.setData('euros', e.target.value)}
+                                        className="h-9 w-56 rounded-md border border-[#DAD7CC] bg-white px-2"
+                                    />
+                                </label>
+                            )}
+                            {decision.errors.cents && (
+                                <p role="alert" className="text-[#9E2833]">
+                                    {decision.errors.cents}
+                                </p>
+                            )}
                             {decision.errors.reason && (
                                 <p role="alert" className="text-[#9E2833]">
                                     {decision.errors.reason}
                                 </p>
                             )}
                             <div className="flex gap-2">
-                                <Button type="submit" disabled={decision.processing} className="bg-[#9E2833] text-white hover:bg-[#82202A]">
-                                    {target.action === 'suspend' ? t('Suspendre') : t('Révoquer')}
+                                <Button
+                                    type="submit"
+                                    disabled={decision.processing}
+                                    variant={target.action === 'credits' ? 'default' : 'destructive'}
+                                >
+                                    {target.action === 'suspend' ? t('Suspendre') : target.action === 'credits' ? t('Offrir') : t('Révoquer')}
                                 </Button>
                                 <Button type="button" variant="outline" onClick={() => setTarget(null)}>
                                     {t('Annuler')}
@@ -605,39 +703,91 @@ export default function Dashboard({
                     )}
                 </section>
 
-                <section className="grid gap-4 lg:grid-cols-2">
+                <section aria-labelledby="disciplines" className="flex flex-col gap-2">
+                    <h2 id="disciplines" className="text-[22px] font-bold">
+                        {t('Terrains et tarifs par discipline')}
+                    </h2>
+                    <div className="grid gap-4 md:grid-cols-2">
+                        <div className="bg-card rounded-2xl border p-5">
+                            <h3 className="text-[22px] font-bold">{t('Terrains')}</h3>
+                            <p className="text-muted-foreground mb-2 text-sm">
+                                {t('Chaque terrain a sa discipline. La discipline fixe la durée du créneau et le nombre de joueurs.')}
+                            </p>
+                            <div className="relative overflow-x-auto">
+                                <table className="w-full text-sm">
+                                    <thead>
+                                        <tr className="border-b text-left">
+                                            <th className="p-2">{t('Terrain')}</th>
+                                            <th className="p-2">{t('Discipline')}</th>
+                                            <th className="p-2">{t('Créneau')}</th>
+                                            <th className="p-2">{t('Joueurs')}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {courts.map((c) => (
+                                            <tr key={c.id} className="border-b last:border-0">
+                                                <td className="p-2">{c.name}</td>
+                                                <td className="p-2">
+                                                    <span className={`${pill} ${SPORT_PILL[c.sport]}`}>{t(SPORT_LABELS[c.sport])}</span>
+                                                </td>
+                                                <td className="p-2 whitespace-nowrap">{t(':n min', { n: minutes[c.sport] })}</td>
+                                                <td className="p-2">{players[c.sport]}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div className="bg-card rounded-2xl border p-5">
+                            <h3 className="text-[22px] font-bold">{t('Tarifs par discipline')}</h3>
+                            <p className="text-muted-foreground mb-2 text-sm">
+                                {t('Prix TTC par créneau. Les réservations déjà payées gardent leur prix.')}
+                            </p>
+                            {Object.keys(SPORT_LABELS)
+                                .filter((s) => rules.some((r) => r.sport === s))
+                                .map((s) => (
+                                    <div key={s} className="mt-3">
+                                        <h4 className="text-sm font-semibold">
+                                            {t(SPORT_LABELS[s])} · {t(':n min', { n: minutes[s] })}
+                                        </h4>
+                                        {rules
+                                            .filter((r) => r.sport === s)
+                                            .map((r) => (
+                                                <PriceRow key={r.id} rule={r} />
+                                            ))}
+                                    </div>
+                                ))}
+                            <NewRule />
+                            {(errors.pricing || errors.valid_until) && (
+                                <p role="alert" className="mt-2 text-sm text-[#9E2833]">
+                                    {errors.pricing ?? errors.valid_until}
+                                </p>
+                            )}
+                            {errors.price_cents && (
+                                <p role="alert" className="mt-2 text-sm text-[#9E2833]">
+                                    {errors.price_cents}
+                                </p>
+                            )}
+                        </div>
+                    </div>
+                </section>
+
+                <section className="grid gap-4 md:grid-cols-2">
                     <div className="bg-card rounded-2xl border p-5">
-                        <h2 className="text-lg font-semibold">{t('Horaires')}</h2>
+                        <h2 className="text-[22px] font-bold">{t('Horaires')}</h2>
                         <p className="text-muted-foreground mb-2 text-sm">{t('Les réservations déjà faites gardent leurs heures.')}</p>
                         <Settings settings={settings} />
-                        <h2 className="mt-6 text-lg font-semibold">{t('Tarifs')}</h2>
-                        <p className="text-muted-foreground mb-2 text-sm">
-                            {t('Prix TTC par créneau. Les réservations déjà payées gardent leur prix.')}
-                        </p>
-                        {rules.map((r) => (
-                            <PriceRow key={r.id} rule={r} />
-                        ))}
-                        <NewRule />
-                        {(errors.pricing || errors.valid_until) && (
-                            <p role="alert" className="mt-2 text-sm text-[#9E2833]">
-                                {errors.pricing ?? errors.valid_until}
-                            </p>
-                        )}
-                        {errors.price_cents && (
-                            <p role="alert" className="mt-2 text-sm text-[#9E2833]">
-                                {errors.price_cents}
-                            </p>
-                        )}
                     </div>
 
                     <div className="bg-card rounded-2xl border p-5">
-                        <h2 className="text-lg font-semibold">{t('Fermer un terrain')}</h2>
+                        <h2 className="text-[22px] font-bold">{t('Fermer un terrain')}</h2>
                         <form
                             onSubmit={(e) => {
                                 e.preventDefault();
                                 closure.post('/admin/closures', { preserveScroll: true, onSuccess: () => closure.reset('from', 'to', 'reason') });
                             }}
-                            className="mt-2 grid gap-2 sm:grid-cols-2"
+                            className="mt-2 grid gap-2 md:grid-cols-2"
                         >
                             <label className="text-sm">
                                 {t('Terrain')}
@@ -648,7 +798,7 @@ export default function Dashboard({
                                 >
                                     {courts.map((c) => (
                                         <option key={c.id} value={c.id}>
-                                            {c.name}
+                                            {c.name} · {t(SPORT_LABELS[c.sport])}
                                         </option>
                                     ))}
                                 </select>
@@ -681,11 +831,11 @@ export default function Dashboard({
                                 />
                             </label>
                             {(errors.closure || Object.keys(closure.errors).length > 0) && (
-                                <p role="alert" className="text-sm text-[#9E2833] sm:col-span-2">
+                                <p role="alert" className="text-sm text-[#9E2833] md:col-span-2">
                                     {errors.closure ?? t('Vérifiez le terrain, les dates et le motif.')}
                                 </p>
                             )}
-                            <Button type="submit" disabled={closure.processing} className="sm:col-span-2">
+                            <Button type="submit" variant="destructive" disabled={closure.processing} className="md:col-span-2">
                                 {t('Fermer ce terrain')}
                             </Button>
                         </form>

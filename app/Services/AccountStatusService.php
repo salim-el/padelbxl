@@ -21,7 +21,9 @@ class AccountStatusService
     /** Délai pour contester une suspension depuis le lien reçu par e-mail. */
     public const APPEAL_DAYS = 14;
 
-    public function __construct(private BookingService $bookings) {}
+    public function __construct(private BookingService $bookings)
+    {
+    }
 
     public function suspend(User $user, User $staff, string $reason, ?int $days): AccountStatusHistory
     {
@@ -121,7 +123,7 @@ class AccountStatusService
             }
             $appeal->update(['status' => $accepted ? 'accepted' : 'rejected', 'decision_note' => $note, 'decided_by' => $staff->id, 'decided_at' => now()]);
             if ($accepted) {
-                $this->reactivate($user, $staff, 'Contestation acceptée : '.$note);
+                $this->reactivate($user, $staff, 'Contestation acceptée : ' . $note);
             }
 
             return $appeal;

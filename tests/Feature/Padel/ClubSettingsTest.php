@@ -42,16 +42,18 @@ class ClubSettingsTest extends TestCase
         $this->assertDatabaseHas('activity_log', ['event' => 'club-settings-updated']);
     }
 
-    public function test_hours_that_would_strand_an_upcoming_booking_are_refused(): void
+    public function test_new_hours_apply_and_upcoming_bookings_keep_their_times(): void
     {
         $lucas = User::where('email', 'lucas.martin@example.test')->first();
         $service = app(BookingService::class);
-        $service->confirmPayment($service->hold($lucas, Court::first(), Clock::slotStart('2026-11-20', '21:00')), $lucas);
+        $booking = $service->confirmPayment($service->hold($lucas, Court::first(), Clock::slotStart('2026-11-20', '21:00')), $lucas);
+        [$start, $end] = [$booking->starts_at, $booking->ends_at];
 
-        // 21 h – 22 h 30 ne tient plus si le club ferme à 22 h.
-        $this->actingAs($this->marc)->put('/admin/settings', ['opens_at' => '09:00', 'closes_at' => '22:00', 'slot_minutes' => 90])->assertSessionHasErrors('settings');
-        $this->actingAs($this->marc)->put('/admin/settings', ['opens_at' => '22:00', 'closes_at' => '22:30', 'slot_minutes' => 60])->assertSessionHasErrors('settings');
-        $this->assertSame('23:00:00', ClubSetting::firstOrFail()->closes_at);
+        // 21 h – 22 h 30 ne tient plus si le club ferme à 22 h : l'horaire s'enregistre, la réservation garde ses heures.
+        $this->actingAs($this->marc)->put('/admin/settings', ['opens_at' => '09:00', 'closes_at' => '22:00', 'slot_minutes' => 90])->assertSessionHasNoErrors();
+        $this->assertSame('22:00:00', ClubSetting::firstOrFail()->closes_at);
+        $this->assertTrue($booking->fresh()->starts_at->equalTo($start));
+        $this->assertTrue($booking->fresh()->ends_at->equalTo($end));
     }
 
     public function test_players_cannot_change_hours(): void

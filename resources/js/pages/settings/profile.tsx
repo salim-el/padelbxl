@@ -96,7 +96,7 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                             <InputError className="mt-2" message={errors.phone} />
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid gap-3 md:grid-cols-2">
                             <div className="grid gap-2">
                                 <Label htmlFor="locale">{t('Langue')}</Label>
                                 <select

@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Notifications\MatchCall;
 use App\Services\BookingService;
 use App\Services\Clock;
-use App\Services\MatchCallService;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -35,7 +34,7 @@ class MatchCallTest extends TestCase
 
     private function player(string $name, ?int $level, array $extra = []): User
     {
-        return User::factory()->create(['name' => $name, 'email' => strtolower(str_replace(' ', '.', $name)).'@example.test', 'level' => $level, ...$extra]);
+        return User::factory()->create(['name' => $name, 'email' => strtolower(str_replace(' ', '.', $name)) . '@example.test', 'level' => $level, ...$extra]);
     }
 
     private function open(array $levels = ['level_min' => 3, 'level_max' => 5]): Booking
@@ -91,16 +90,15 @@ class MatchCallTest extends TestCase
         $this->assertNull($booking->refresh()->level_min);
     }
 
-    public function test_the_call_goes_to_twenty_players_at_most_closest_level_first(): void
+    public function test_the_call_goes_to_every_free_player_of_the_level(): void
     {
-        foreach (range(1, MatchCallService::MAX_RECIPIENTS) as $i) {
-            $this->player("Edge Player$i", 3);
-        }
-        $centre = $this->player('Centre Player', 4);
+        $players = array_map(fn (int $i) => $this->player("Joueur Niveau$i", 3), range(1, 21));
+        $players[] = $this->player('Joueur Centre', 4);
 
         $this->open();
 
-        Notification::assertSentTo($centre, MatchCall::class);
-        Notification::assertSentTimes(MatchCall::class, MatchCallService::MAX_RECIPIENTS);
+        foreach ($players as $player) {
+            Notification::assertSentTo($player, MatchCall::class);
+        }
     }
 }

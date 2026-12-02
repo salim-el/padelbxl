@@ -18,15 +18,18 @@ use Inertia\Response;
 /** Réservation au comptoir : un client sans compte réserve et paie sur place, le gérant encode. */
 class CounterController extends Controller
 {
-    public function __construct(private BookingService $bookings) {}
+    public function __construct(private BookingService $bookings)
+    {
+    }
 
     public function create(Request $request): Response
     {
         $this->ensureStaff($request);
 
         return Inertia::render('admin/counter', [
-            'courts' => Court::where('is_active', true)->orderBy('id')->get(['id', 'name'])->all(),
-            'slots' => Clock::slots(),
+            'courts' => Court::where('is_active', true)->orderBy('id')->get(['id', 'name', 'sport'])->all(),
+            // Heures de départ de chaque sport : l'écran propose celles du terrain choisi.
+            'slots' => collect(Court::SPORTS)->mapWithKeys(fn (string $s) => [$s => Clock::slots($s)]),
             'today' => now(Clock::ZONE)->format('Y-m-d'),
         ]);
     }
@@ -37,16 +40,21 @@ class CounterController extends Controller
         $data = $request->validate([
             'court_id' => ['required', 'integer', 'exists:courts,id'],
             'date' => ['required', 'date_format:Y-m-d'],
-            'time' => ['required', 'in:'.implode(',', Clock::slots())],
+            // Les heures dépendent du sport du terrain : le service refuse celle qui n'est pas un de ses créneaux.
+            'time' => ['required', 'date_format:H:i'],
             'name' => ['required', 'string', 'max:120'],
             // Un e-mail ou un numéro de téléphone, pour prévenir le client en cas de fermeture du terrain.
             'contact' => ['required', 'string', 'max:190', 'regex:/^([^@\s]+@[^@\s]+\.[^@\s]+|\+?[0-9 .\/-]{8,20})$/'],
             'method' => ['required', 'in:cash,terminal'],
-        ], ['contact.regex' => 'Indiquez un e-mail ou un numéro de téléphone.']);
+        ], ['contact.regex' => __('Indiquez un e-mail ou un numéro de téléphone.')]);
         try {
             $booking = $this->bookings->counter(
-                $request->user(), Court::findOrFail($data['court_id']), Clock::slotStart($data['date'], $data['time']),
-                $data['name'], $data['contact'], $data['method'],
+                $request->user(),
+                Court::findOrFail($data['court_id']),
+                Clock::slotStart($data['date'], $data['time']),
+                $data['name'],
+                $data['contact'],
+                $data['method'],
             );
         } catch (BookingException $e) {
             return back()->withErrors(['booking' => $e->getMessage()]);
@@ -72,7 +80,7 @@ class CounterController extends Controller
                 'id' => $booking->public_id,
                 'court' => $booking->court->name,
                 'date' => Clock::local($booking->starts_at)->format('d/m/Y'),
-                'time' => Clock::local($booking->starts_at)->format('H:i').' – '.Clock::local($booking->ends_at)->format('H:i'),
+                'time' => Clock::local($booking->starts_at)->format('H:i') . ' – ' . Clock::local($booking->ends_at)->format('H:i'),
                 'name' => $booking->walk_in_name,
                 'contact' => $booking->walk_in_contact,
                 'status' => $booking->status,
@@ -82,8 +90,8 @@ class CounterController extends Controller
                 'cancellable' => $booking->status === 'confirmed' && $booking->starts_at->isFuture(),
                 'refundable' => now()->lte($booking->starts_at->subHours(BookingService::FREE_CANCELLATION_HOURS)),
             ],
-            'qr' => $pass && $pass->revoked_at === null && $booking->status === 'confirmed' ? (new QRCode)->render(BookingService::passToken($player)) : null,
-            'qr_window' => $pass ? Clock::local($pass->valid_from)->format('H:i').' – '.Clock::local($pass->valid_until)->format('H:i') : null,
+            'qr' => $pass && $pass->revoked_at === null && $booking->status === 'confirmed' ? (new QRCode())->render(BookingService::passToken($player)) : null,
+            'qr_window' => $pass ? Clock::local($pass->valid_from)->format('H:i') . ' – ' . Clock::local($pass->valid_until)->format('H:i') : null,
         ]);
     }
 

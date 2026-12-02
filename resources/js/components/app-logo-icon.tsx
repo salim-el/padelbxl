@@ -1,6 +1,6 @@
 import { SVGAttributes } from 'react';
 
-// Balle de padel (coutures découpées par un masque) et deux cases en diagonale, comme deux pixels.
+// Balle de padel, coutures découpées par un masque. C'est l'icône du T10, la balle seule.
 export default function AppLogoIcon(props: SVGAttributes<SVGElement>) {
     return (
         <svg {...props} viewBox="0 0 45 42" xmlns="http://www.w3.org/2000/svg">
@@ -11,8 +11,6 @@ export default function AppLogoIcon(props: SVGAttributes<SVGElement>) {
             <g transform="translate(0 4) scale(0.9)">
                 <circle cx="20" cy="21" r="18" mask="url(#padelbxl-seams)" />
             </g>
-            <rect x="34" y="6" width="5" height="5" />
-            <rect x="40" y="0" width="5" height="5" />
         </svg>
     );
 }

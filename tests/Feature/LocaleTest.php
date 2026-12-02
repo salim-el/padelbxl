@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Court;
 use App\Models\User;
+use App\Notifications\AccountSuspended;
 use App\Services\BookingService;
 use App\Services\Clock;
 use Carbon\CarbonImmutable;
@@ -44,6 +45,12 @@ class LocaleTest extends TestCase
 
         $this->post('/locale', ['locale' => 'en']);
         $this->post('/login', [])->assertSessionHasErrors(['email' => 'The email address field is required.']);
+
+        // Une règle que Laravel ne traduit pas en français ni en néerlandais a sa phrase dans lang/.
+        $this->post('/locale', ['locale' => 'fr']);
+        $this->post('/register', ['level' => 9])->assertSessionHasErrors(['level' => 'Niveau doit être compris entre 1 et 7.']);
+        $this->post('/locale', ['locale' => 'nl']);
+        $this->post('/register', ['level' => 9])->assertSessionHasErrors(['level' => 'Niveau moet tussen 1 en 7 liggen.']);
     }
 
     public function test_a_dutch_player_reads_dates_and_booking_errors_in_dutch(): void
@@ -60,7 +67,7 @@ class LocaleTest extends TestCase
         $this->actingAs($lucas)->get('/bookings')
             ->assertInertia(fn (Assert $page) => $page->where('bookings', fn ($bookings) => collect($bookings)->contains('date', 'vrijdag 23 oktober 2026')));
         $this->post('/bookings', ['court_id' => $court->id, 'starts_at' => $start->toIso8601String()])
-            ->assertSessionHasErrors(['booking' => 'Iemand anders heeft dit tijdslot net gereserveerd.']);
+            ->assertSessionHasErrors(['booking' => 'Tijdslot niet beschikbaar. Iemand anders heeft het net gereserveerd.']);
     }
 
     public function test_the_staff_works_in_dutch_and_in_english(): void
@@ -77,6 +84,9 @@ class LocaleTest extends TestCase
         $this->actingAs($marc)->get('/admin')->assertInertia(fn (Assert $page) => $page->where('locale', 'nl'));
         $this->post("/admin/users/{$lucas->id}/suspend", ['reason' => 'Trois absences sans prévenir ce mois-ci.', 'days' => 7])
             ->assertSessionHas('success', 'Het account van Lucas Martin is geschorst. De reden wordt per e-mail verstuurd.');
+        // Lucas lit son e-mail en français, et le journal parle la langue de Marc.
+        Notification::assertSentTo($lucas, AccountSuspended::class, fn ($mail, $channels, $notifiable, $locale) => $locale === 'fr');
+        $this->get('/admin/journal')->assertInertia(fn (Assert $page) => $page->where('entries.data.0.description', 'Account geschorst'));
 
         $this->actingAs($admin)->post("/admin/users/{$lucas->id}/reactivate")
             ->assertSessionHas('success', 'The account of Lucas Martin is active again.');
@@ -91,5 +101,17 @@ class LocaleTest extends TestCase
         // Nouvelle session : la langue vient du compte.
         $this->flushSession();
         $this->actingAs($user->fresh())->get('/planning')->assertInertia(fn (Assert $page) => $page->where('locale', 'en'));
+    }
+
+    public function test_the_language_chosen_before_signing_up_stays_with_the_account(): void
+    {
+        $this->post('/locale', ['locale' => 'nl']);
+        $this->post('/register', [
+            'name' => 'Nieuwe Speler', 'email' => 'nieuwe.speler@example.test', 'account_type' => 'individual',
+            'birth_date' => '1995-04-12', 'level' => 3, 'accept_terms' => true,
+            'password' => 'mot-de-passe-long-2026', 'password_confirmation' => 'mot-de-passe-long-2026',
+        ])->assertRedirect('/dashboard');
+
+        $this->assertSame('nl', User::where('email', 'nieuwe.speler@example.test')->value('locale'));
     }
 }

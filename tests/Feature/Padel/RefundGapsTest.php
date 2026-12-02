@@ -177,6 +177,7 @@ class RefundGapsTest extends TestCase
         $disputes = app(DisputeService::class);
         $dispute = $disputes->open($this->lucas, $this->booking, 'Hospitalisation la veille du match, certificat joint.', null);
 
+        $disputes->review($dispute->fresh());
         $disputes->decide($dispute, $this->marc, 'accepted_full', 'Certificat reçu, remboursement complet.');
 
         // Remboursé, Lucas ne joue plus : la réservation est annulée et son QR code ne passe plus.
@@ -191,7 +192,9 @@ class RefundGapsTest extends TestCase
         $booking = $this->sharedWithInes();
         $disputes = app(DisputeService::class);
 
-        $disputes->decide($disputes->open($this->ines, $booking, 'Blessure à l’entraînement, certificat joint.', null), $this->marc, 'accepted_full', 'Certificat reçu.');
+        $dispute = $disputes->open($this->ines, $booking, 'Blessure à l’entraînement, certificat joint.', null);
+        $disputes->review($dispute->fresh());
+        $disputes->decide($dispute, $this->marc, 'accepted_full', 'Certificat reçu.');
 
         $place = BookingPlayer::where('booking_id', $booking->id)->where('user_id', $this->ines->id)->sole();
         $this->assertSame('withdrawn', $place->status);

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\AccountStatusHistory;
 use App\Models\User;
 use App\Notifications\ReactivateAccount;
 use Illuminate\Database\Eloquent\Builder;
@@ -30,7 +31,7 @@ class AccountReactivationController extends Controller
         $email = mb_strtolower($request->string('email'));
         // Recherche et envoi après la réponse : même texte et même durée que le compte existe ou non,
         // la page ne dit pas qui est inscrit.
-        defer(fn () => $this->reactivable()->whereRaw('lower(email) = ?', [$email])->first()?->notify(new ReactivateAccount));
+        defer(fn () => $this->reactivable()->whereRaw('lower(email) = ?', [$email])->first()?->notify(new ReactivateAccount()));
 
         return back()->with('status', __('Si un compte désactivé depuis moins de trente jours utilise cette adresse, un lien de réactivation vient d’y être envoyé.'));
     }
@@ -40,6 +41,7 @@ class AccountReactivationController extends Controller
         // Un compte déjà réactivé, anonymisé ou hors délai n'est plus trouvé : le lien ne sert qu'une fois.
         $account = $this->reactivable()->findOrFail($user);
         $account->restore();
+        AccountStatusHistory::create(['user_id' => $account->id, 'from_status' => 'deactivated', 'to_status' => 'active', 'reason' => 'Réactivé par son titulaire.']);
         $account->forceFill(['status' => 'active'])->save();
         activity('account')->performedOn($account)->causedBy($account)->event('account-reactivated-by-owner')->log('Compte réactivé par son titulaire');
 

@@ -15,7 +15,9 @@ use Inertia\Response;
 /** F17 : le joueur introduit une demande pour un imprévu grave et suit son état. */
 class DisputeController extends Controller
 {
-    public function __construct(private DisputeService $disputes) {}
+    public function __construct(private DisputeService $disputes)
+    {
+    }
 
     public function index(Request $request): Response
     {

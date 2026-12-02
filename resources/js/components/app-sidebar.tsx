@@ -54,7 +54,7 @@ export function AppSidebar() {
     const items = [...mainNavItems, ...(isStaff ? staffNavItems : []), ...(auth.user?.role === 'admin' ? adminNavItems : [])];
 
     return (
-        <Sidebar collapsible="icon" variant="inset">
+        <Sidebar collapsible="offcanvas" variant="inset">
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>

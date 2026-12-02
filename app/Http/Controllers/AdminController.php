@@ -7,12 +7,15 @@ use App\Models\Booking;
 use App\Models\ClubSetting;
 use App\Models\Court;
 use App\Models\CourtClosure;
+use App\Models\Dispute;
 use App\Models\FraudFlag;
 use App\Models\PricingRule;
+use App\Models\SuspensionAppeal;
 use App\Models\User;
 use App\Services\AccountStatusService;
 use App\Services\BookingService;
 use App\Services\Clock;
+use App\Services\StoreCreditService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,7 +46,8 @@ class AdminController extends Controller
         $today = $bookingsOf($day);
         $list = $listed->equalTo($day) ? $today : $bookingsOf($listed);
         $played = $today->whereIn('status', ['confirmed', 'used', 'missed'])->count();
-        $slots = Court::where('is_active', true)->count() * count(Clock::slots());
+        // Chaque terrain compte ses propres créneaux : 9 de 90 minutes au padel, 14 d'une heure au foot à 5.
+        $slots = Court::where('is_active', true)->get(['sport'])->sum(fn (Court $c) => count(Clock::slots($c->sport)));
 
         return Inertia::render('admin/dashboard', [
             'stats' => [
@@ -56,11 +60,11 @@ class AdminController extends Controller
             'today' => $list->map(fn (Booking $b) => [
                 'id' => $b->public_id,
                 'court' => $b->court->name,
-                'time' => Clock::local($b->starts_at)->format('H:i').' – '.Clock::local($b->ends_at)->format('H:i'),
-                'player' => $b->walk_in_name ? $b->walk_in_name.' (comptoir)' : $b->organizer->name,
+                'time' => Clock::local($b->starts_at)->format('H:i') . ' – ' . Clock::local($b->ends_at)->format('H:i'),
+                'player' => $b->walk_in_name ? $b->walk_in_name . ' ' . __('(comptoir)') : $b->organizer->name,
                 'status' => $b->status,
-                // Une réservation du comptoir s'annule depuis son ticket, avec la règle des 24 heures.
-                'cancellable' => $b->walk_in_name === null && $b->status === 'confirmed' && $b->starts_at->isFuture() && $b->organizer_id !== $request->user()->id,
+                // Le club annule aussi un ticket du comptoir : remboursé en entier, comme une réservation en ligne.
+                'cancellable' => $b->status === 'confirmed' && $b->starts_at->isFuture() && ($b->walk_in_name !== null || $b->organizer_id !== $request->user()->id),
             ])->all(),
             'search' => $search,
             // F30 et F18 : signalements à examiner. Le système signale, une personne décide (RGPD, art. 22).
@@ -69,13 +73,24 @@ class AdminController extends Controller
                 'user' => ['id' => $f->user->id, 'name' => $f->user->name, 'email' => $f->user->email, 'status' => $f->user->status],
                 'created_at' => Clock::local($f->created_at)->format('d/m/Y H:i'),
             ])->all(),
+            // Litiges, demandes exceptionnelles et contestations : ce qui attend une décision, sur le même écran.
+            'disputes' => Dispute::with(['booking.court', 'user'])->whereIn('status', Dispute::OPEN)->latest('id')->limit(20)->get()->map(fn (Dispute $d) => [
+                'id' => $d->id, 'user' => $d->user->name, 'court' => $d->booking->court->name,
+                'date' => Clock::local($d->booking->starts_at)->format('d/m/Y H:i'), 'status' => $d->status,
+            ])->all(),
+            'appeals' => SuspensionAppeal::with('user')->where('status', 'received')->latest('id')->limit(20)->get()->map(fn (SuspensionAppeal $a) => [
+                'id' => $a->id, 'user' => $a->user->name, 'created_at' => Clock::local($a->created_at)->format('d/m/Y H:i'),
+            ])->all(),
             'settings' => ['opens_at' => substr(app(ClubSetting::class)->opens_at, 0, 5), 'closes_at' => substr(app(ClubSetting::class)->closes_at, 0, 5),
                 'slot_minutes' => app(ClubSetting::class)->slot_minutes],
-            'courts' => Court::orderBy('id')->get(['id', 'name'])->all(),
+            'courts' => Court::orderBy('id')->get(['id', 'name', 'sport'])->all(),
+            // « Terrains et tarifs par discipline » : durée du créneau et joueurs de chaque sport.
+            'minutes' => collect(Court::SPORTS)->mapWithKeys(fn (string $s) => [$s => Clock::slotMinutes($s)]),
+            'players' => Court::PLAYERS,
             // Tarifs en cours et à venir ; ceux qui sont clos restent en base pour l'historique des prix.
             'rules' => PricingRule::where(fn ($q) => $q->whereNull('valid_until')->orWhereDate('valid_until', '>=', today()))
                 ->orderBy('valid_from')->orderBy('start_time')->get()->map(fn (PricingRule $r) => [
-                    'id' => $r->id, 'name' => $r->name, 'start' => substr($r->start_time, 0, 5), 'end' => substr($r->end_time, 0, 5),
+                    'id' => $r->id, 'name' => $r->name, 'sport' => $r->sport, 'start' => substr($r->start_time, 0, 5), 'end' => substr($r->end_time, 0, 5),
                     'price_cents' => $r->price_cents, 'vat_rate' => (float) $r->vat_rate,
                     'valid_from' => $r->valid_from->format('d/m/Y'), 'valid_until' => $r->valid_until?->format('d/m/Y'),
                     'upcoming' => $r->valid_from->isFuture(),
@@ -115,7 +130,7 @@ class AdminController extends Controller
                     'at' => $a->created_at->setTimezone(Clock::ZONE)->format('d/m/Y H:i'),
                     'log' => $a->log_name,
                     'event' => $a->event,
-                    'description' => $a->description,
+                    'description' => __($a->description),
                     'causer' => $a->causer?->name,
                     'subject' => $this->subjectLabel($a),
                     'details' => $this->details($a),
@@ -141,9 +156,9 @@ class AdminController extends Controller
         $p = $a->properties;
 
         return match ($a->event) {
-            'price-updated' => number_format($p['old_cents'] / 100, 2, ',', ' ').' € → '.number_format($p['new_cents'] / 100, 2, ',', ' ').' €',
-            'closure-deleted' => Clock::local(CarbonImmutable::parse($p['from']))->format('d/m/Y H:i').' → '.Clock::local(CarbonImmutable::parse($p['to']))->format('d/m/Y H:i'),
-            'staff-invited', 'staff-role-changed' => isset($p['old']) ? self::ROLE_LABELS[$p['old']].' → '.self::ROLE_LABELS[$p['role']] : self::ROLE_LABELS[$p['role']],
+            'price-updated' => number_format($p['old_cents'] / 100, 2, ',', ' ') . ' € → ' . number_format($p['new_cents'] / 100, 2, ',', ' ') . ' €',
+            'closure-deleted' => Clock::local(CarbonImmutable::parse($p['from']))->format('d/m/Y H:i') . ' → ' . Clock::local(CarbonImmutable::parse($p['to']))->format('d/m/Y H:i'),
+            'staff-invited', 'staff-role-changed' => isset($p['old']) ? __(self::ROLE_LABELS[$p['old']]) . ' → ' . __(self::ROLE_LABELS[$p['role']]) : __(self::ROLE_LABELS[$p['role']]),
             'booking-cancelled-by-club' => $p['reason'] ?? null,
             default => null,
         };
@@ -153,10 +168,10 @@ class AdminController extends Controller
     public function cancelBooking(Request $request, Booking $booking, BookingService $bookings): RedirectResponse
     {
         $this->ensureStaff($request);
-        abort_if($booking->walk_in_name !== null, 404);
         $data = $request->validate(['reason' => ['required', 'string', 'min:10', 'max:200']]);
         // Séparation des tâches : annulée « par le club », sa propre partie serait remboursée en entier même une heure avant.
-        if ($booking->players()->where('user_id', $request->user()->id)->exists()) {
+        // Un ticket du comptoir porte le membre du personnel qui l'a encodé : il n'y joue pas.
+        if ($booking->walk_in_name === null && $booking->players()->where('user_id', $request->user()->id)->exists()) {
             return back()->withErrors(['booking' => __('Un autre membre du personnel doit annuler une partie où vous jouez.')]);
         }
         try {
@@ -167,7 +182,9 @@ class AdminController extends Controller
         activity('staff')->performedOn($booking)->causedBy($request->user())->event('booking-cancelled-by-club')
             ->withProperties(['reason' => $data['reason']])->log('Réservation annulée par le club');
 
-        return back()->with('success', __('Réservation annulée et remboursée. Les joueurs sont prévenus par e-mail.'));
+        return back()->with('success', $booking->walk_in_name !== null
+            ? __('Annulée. Rendez le montant au client : une note de crédit a été émise.')
+            : __('Réservation annulée et remboursée. Les joueurs sont prévenus par e-mail.'));
     }
 
     /** F28 : suspension motivée, pour une durée fixe ou jusqu'à nouvelle décision. Le joueur reçoit le motif. */
@@ -208,6 +225,23 @@ class AdminController extends Controller
         return back()->with('success', __('Le compte de :name est révoqué.', ['name' => $user->name]));
     }
 
+    /** F15 : geste du club. L'avoir vaut un an comme les autres ; son motif reste dans le journal. */
+    public function grantCredit(Request $request, User $user, StoreCreditService $credits): RedirectResponse
+    {
+        $this->ensurePlayer($request, $user);
+        $data = $request->validate([
+            'cents' => ['required', 'integer', 'min:100', 'max:100000'],
+            'reason' => ['required', 'string', 'min:10', 'max:200'],
+        ]);
+        $credits->grant($user, $data['cents'], 'goodwill');
+        activity('staff')->performedOn($user)->causedBy($request->user())->event('credit-granted')
+            ->withProperties(['cents' => $data['cents'], 'reason' => $data['reason']])->log('Avoir offert');
+
+        return back()->with('success', __('Un avoir de :amount est offert à :name.', [
+            'amount' => number_format($data['cents'] / 100, 2, ',', ' ') . ' €', 'name' => $user->name,
+        ]));
+    }
+
     // Chiffre d'affaires TTC encaissé : factures émises moins notes de crédit sur la période.
     private function revenue(CarbonImmutable $from, CarbonImmutable $to): int
     {
@@ -238,15 +272,18 @@ class AdminController extends Controller
         $this->ensureStaff($request);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:60'],
-            'start_time' => ['required', 'date_format:H:i', 'after_or_equal:'.substr(app(ClubSetting::class)->opens_at, 0, 5)],
-            'end_time' => ['required', 'date_format:H:i', 'after:start_time', 'before_or_equal:'.substr(app(ClubSetting::class)->closes_at, 0, 5)],
+            'sport' => ['nullable', Rule::in(Court::SPORTS)],
+            'start_time' => ['required', 'date_format:H:i', 'after_or_equal:' . substr(app(ClubSetting::class)->opens_at, 0, 5)],
+            'end_time' => ['required', 'date_format:H:i', 'after:start_time', 'before_or_equal:' . substr(app(ClubSetting::class)->closes_at, 0, 5)],
             'price_cents' => ['required', 'integer', 'min:100', 'max:100000'],
             // 6 % : accès aux installations sportives ; 21 % : par exemple un cours vendu seul (circulaire 2022/C/118).
             'vat_rate' => ['required', 'in:6,21'],
             'valid_from' => ['required', 'date', 'after_or_equal:today'],
         ]);
-        $overlap = PricingRule::whereDate('valid_from', $data['valid_from'])
-            ->where('start_time', '<', $data['end_time'].':00')->where('end_time', '>', $data['start_time'].':00')->exists();
+        // Sans sport, le tarif reste du padel, comme avant le foot à 5. Seuls les tarifs du même sport peuvent se chevaucher.
+        $data['sport'] ??= 'padel';
+        $overlap = PricingRule::where('sport', $data['sport'])->whereDate('valid_from', $data['valid_from'])
+            ->where('start_time', '<', $data['end_time'] . ':00')->where('end_time', '>', $data['start_time'] . ':00')->exists();
         if ($overlap) {
             return back()->withErrors(['pricing' => __('Un autre tarif commence le même jour sur ces heures.')]);
         }
@@ -261,7 +298,7 @@ class AdminController extends Controller
     public function closePricingRule(Request $request, PricingRule $rule): RedirectResponse
     {
         $this->ensureStaff($request);
-        $data = $request->validate(['valid_until' => ['required', 'date', 'after_or_equal:today', 'after_or_equal:'.$rule->valid_from->toDateString()]]);
+        $data = $request->validate(['valid_until' => ['required', 'date', 'after_or_equal:today', 'after_or_equal:' . $rule->valid_from->toDateString()]]);
         $rule->update($data);
         activity('staff')->performedOn($rule)->event('price-rule-closed')->withProperties($data)->log('Tarif clôturé');
 
@@ -269,8 +306,8 @@ class AdminController extends Controller
     }
 
     /**
-     * F24 : heures d'ouverture et durée des créneaux. Refusé si une réservation à venir ne tombe plus sur un créneau :
-     * le gérant la déplace ou l'annule d'abord, comme pour une fermeture de terrain.
+     * F24 : heures d'ouverture et durée des créneaux. Le changement vaut pour les créneaux à venir : les réservations
+     * déjà faites gardent leurs heures (A.7.3).
      */
     public function updateSettings(Request $request): RedirectResponse
     {
@@ -283,12 +320,6 @@ class AdminController extends Controller
         $next = new ClubSetting($data);
         if ($next->slots() === []) {
             return back()->withErrors(['settings' => __('Aucun créneau ne tient entre ces heures.')]);
-        }
-        $misplaced = Booking::whereIn('status', ['pending_payment', 'confirmed'])->where('starts_at', '>', now())->get(['starts_at', 'ends_at'])
-            ->filter(fn (Booking $b) => ! in_array(Clock::local($b->starts_at)->format('H:i'), $next->slots(), true)
-                || $b->starts_at->diffInMinutes($b->ends_at) !== $next->slot_minutes)->count();
-        if ($misplaced > 0) {
-            return back()->withErrors(['settings' => __(':count réservation(s) à venir ne tomberai(en)t plus sur un créneau. Déplacez-les ou annulez-les d’abord.', ['count' => $misplaced])]);
         }
         $settings = ClubSetting::firstOrFail();
         $old = $settings->only(['opens_at', 'closes_at', 'slot_minutes']);

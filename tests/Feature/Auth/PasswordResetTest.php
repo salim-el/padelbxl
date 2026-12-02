@@ -30,6 +30,22 @@ class PasswordResetTest extends TestCase
         Notification::assertSentTo($user, ResetPassword::class);
     }
 
+    public function test_reset_link_requests_are_limited_per_minute()
+    {
+        Notification::fake();
+
+        // Cinq adresses différentes passent ; la sixième demande de la minute est refusée.
+        foreach (range(1, 5) as $i) {
+            $this->post('/forgot-password', ['email' => "personne{$i}@example.test"])->assertRedirect();
+        }
+        $this->post('/forgot-password', ['email' => 'personne6@example.test'])->assertTooManyRequests();
+
+        // Depuis l'application, la page ne s'ouvre pas sur l'erreur brute : elle revient avec un message.
+        $this->from('/forgot-password')->post('/forgot-password', ['email' => 'personne7@example.test'], ['X-Inertia' => 'true'])
+            ->assertRedirect('/forgot-password')
+            ->assertSessionHas('error', 'Trop de tentatives. Patientez une minute puis réessayez.');
+    }
+
     public function test_reset_password_screen_can_be_rendered()
     {
         Notification::fake();
@@ -39,7 +55,7 @@ class PasswordResetTest extends TestCase
         $this->post('/forgot-password', ['email' => $user->email]);
 
         Notification::assertSentTo($user, ResetPassword::class, function ($notification) {
-            $response = $this->get('/reset-password/'.$notification->token);
+            $response = $this->get('/reset-password/' . $notification->token);
 
             $response->assertStatus(200);
 

@@ -10,10 +10,15 @@ Artisan::command('inspire', function () {
 
 Schedule::command('bookings:expire-holds')->everyMinute();
 Schedule::command('bookings:charge-unpaid-shares')->everyFiveMinutes();
+// F10 : rappel à 48 h d'une part encore impayée, une seule fois par invité.
+Schedule::command('bookings:remind-unpaid-shares')->everyFifteenMinutes();
 Schedule::command('accounts:anonymize')->dailyAt('03:00');
+// Un compte jamais confirmé est supprimé après sept jours.
+Schedule::command('accounts:prune-unverified')->dailyAt('03:05');
 // Les passages à la borne ne sont gardés que trois mois (T18).
 Schedule::command('access-logs:prune')->dailyAt('03:15');
 // Le journal des actions sensibles n'est gardé qu'un an (minimisation RGPD).
-Schedule::command('activitylog:clean')->dailyAt('03:30');
+// --force : en production, la commande attendrait une confirmation que personne ne donne.
+Schedule::command('activitylog:clean --force')->dailyAt('03:30');
 // F28 : à la fin de la durée, le compte suspendu redevient actif.
 Schedule::command('accounts:lift-suspensions')->everyFifteenMinutes();

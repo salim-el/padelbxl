@@ -3,7 +3,7 @@ import { StatusBadge } from '@/components/status-badge';
 import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
 import { euros, SHARE_LABELS, shortMonth, ucfirst } from '@/lib/money';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { ChevronRight, Ticket, Users, Wallet } from 'lucide-react';
 
 type Booking = { id: string; court: string; date: string; time: string; status: string; price_cents: number };
@@ -21,24 +21,31 @@ export default function Index({
     store_credit: StoreCredit;
 }) {
     const t = useT();
+    // Retour de Stripe impossible à relire : le message arrive ici.
+    const { errors } = usePage<{ errors: Record<string, string> }>().props;
     return (
         <AppLayout breadcrumbs={[{ title: t('Mes réservations'), href: '/bookings' }]}>
             <Head title={t('Mes réservations')} />
             <div className="flex flex-col gap-5 p-4">
+                {errors.booking && (
+                    <p role="alert" className="rounded-lg border border-[#9E2833]/30 bg-[#FCE6E8] p-3 text-sm text-[#9E2833]">
+                        {errors.booking}
+                    </p>
+                )}
                 <PageHeader eyebrow={t('Mon espace')} title={t('Mes réservations')}>
                     <Link
                         href="/planning"
-                        className="rounded-lg bg-[#C8E64A] px-4 py-2 text-sm font-bold text-[#0E1B2C] transition hover:bg-[#b5d23c]"
+                        className="rounded-md bg-[#C8E64A] px-4 py-2 text-[15px] font-bold text-[#0E1B2C] transition hover:bg-[#b5d23c]"
                     >
                         {t('Réserver un terrain')}
                     </Link>
                 </PageHeader>
 
                 {store_credit.cents > 0 && (
-                    <section aria-labelledby="avoir" className="flex items-center gap-4 rounded-2xl border border-[#C8E64A] bg-[#F4F9E1] p-4">
-                        <Wallet className="size-8 shrink-0 text-[#1D5C7A]" aria-hidden />
+                    <section aria-labelledby="avoir" className="flex items-center gap-4 rounded-2xl border border-[#4E6600]/30 bg-[#EEF4D6] p-4">
+                        <Wallet className="size-6 shrink-0 text-[#1D5C7A]" aria-hidden />
                         <div className="min-w-0 flex-1">
-                            <h2 id="avoir" className="font-bold">
+                            <h2 id="avoir" className="text-[22px] font-bold">
                                 {t('Votre avoir : :amount', { amount: euros(store_credit.cents) })}
                             </h2>
                             <p className="text-sm text-[#5F6B78]">
@@ -52,7 +59,7 @@ export default function Index({
 
                 {invitations.length > 0 && (
                     <section aria-labelledby="invitations" className="flex flex-col gap-3">
-                        <h2 id="invitations" className="font-bold">
+                        <h2 id="invitations" className="text-[22px] font-bold">
                             {t('Parties où l’on vous invite')}
                         </h2>
                         <ul className="grid gap-3 md:grid-cols-2">
@@ -60,9 +67,9 @@ export default function Index({
                                 <li key={b.id}>
                                     <Link
                                         href={`/bookings/${b.id}/share`}
-                                        className="bg-card group flex items-center gap-4 rounded-2xl border p-4 shadow-sm transition hover:border-[#C8E64A] hover:shadow-md focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none"
+                                        className="bg-card group flex items-center gap-4 rounded-2xl border p-4 shadow-sm transition hover:border-[#1D5C7A] hover:shadow-md focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none"
                                     >
-                                        <Users className="size-8 shrink-0 text-[#1D5C7A]" aria-hidden />
+                                        <Users className="size-6 shrink-0 text-[#1D5C7A]" aria-hidden />
                                         <span className="min-w-0 flex-1">
                                             <span className="block font-bold">
                                                 {b.court} · {t('Invitation de :name', { name: b.organizer })}
@@ -71,7 +78,9 @@ export default function Index({
                                                 {ucfirst(b.date)} · {b.time}
                                             </span>
                                             <span className="mt-1 flex items-center gap-3 text-sm">
-                                                <span className={b.share_status === 'invited' ? 'font-semibold text-[#9E2833]' : 'text-[#4E6600]'}>
+                                                <span
+                                                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${b.share_status === 'invited' ? 'bg-[#E6ECF2] text-[#17304A]' : 'bg-[#EEF4D6] text-[#4E6600]'}`}
+                                                >
                                                     {t(SHARE_LABELS[b.share_status] ?? b.share_status)}
                                                 </span>
                                                 <span className="font-semibold">{euros(b.share_cents)}</span>
@@ -87,7 +96,7 @@ export default function Index({
 
                 {bookings.length === 0 ? (
                     <div className="bg-card flex flex-col items-center gap-3 rounded-2xl border border-dashed p-10 text-center">
-                        <Ticket className="size-10 text-[#1D5C7A]" aria-hidden />
+                        <Ticket className="size-6 text-[#1D5C7A]" aria-hidden />
                         <p className="font-semibold">{t('Aucune réservation pour l’instant.')}</p>
                         <Link href="/planning" className="text-sm font-semibold underline">
                             {t('Voir les créneaux libres')}
@@ -102,7 +111,7 @@ export default function Index({
                                 <li key={b.id}>
                                     <Link
                                         href={b.status === 'pending_payment' ? `/bookings/${b.id}/checkout` : `/bookings/${b.id}`}
-                                        className="bg-card group flex items-center gap-4 rounded-2xl border p-4 shadow-sm transition hover:border-[#C8E64A] hover:shadow-md focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none"
+                                        className="bg-card group flex items-center gap-4 rounded-2xl border p-4 shadow-sm transition hover:border-[#1D5C7A] hover:shadow-md focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none"
                                     >
                                         <span
                                             className={`flex size-16 shrink-0 flex-col items-center justify-center rounded-xl bg-[#E3F0F7] text-[#1D5C7A]`}

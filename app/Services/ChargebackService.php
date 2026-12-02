@@ -14,13 +14,15 @@ use Illuminate\Support\Facades\DB;
  */
 class ChargebackService
 {
-    public function __construct(private BookingService $bookings) {}
+    public function __construct(private BookingService $bookings)
+    {
+    }
 
     /** Ouverture. Rejouée par Stripe, elle ne fait rien de plus : la référence de la contestation est unique. */
     public function opened(string $disputeId, string $paymentIntent, int $amountCents, string $reason): ?Chargeback
     {
         $payment = Payment::where('provider_reference', $paymentIntent)->first();
-        // Un paiement inconnu ne vient pas de PadelBxl (autre usage du compte Stripe) : rien à faire.
+        // Un paiement inconnu ne vient pas d’ArenaBxl (autre usage du compte Stripe) : rien à faire.
         if ($payment === null) {
             return null;
         }
@@ -35,8 +37,14 @@ class ChargebackService
             FraudFlag::create([
                 'user_id' => $payment->payer_id,
                 'type' => 'chargeback',
-                'details' => sprintf('Contestation %s de %s € sur le paiement %d (réservation %s). Motif donné par la banque : %s.',
-                    $disputeId, number_format($amountCents / 100, 2, ',', ' '), $payment->id, $booking->public_id, $reason),
+                'details' => sprintf(
+                    'Contestation %s de %s € sur le paiement %d (réservation %s). Motif donné par la banque : %s.',
+                    $disputeId,
+                    number_format($amountCents / 100, 2, ',', ' '),
+                    $payment->id,
+                    $booking->public_id,
+                    $reason
+                ),
             ]);
             activity('stripe')->performedOn($chargeback)->event('chargeback-opened')->log('Contestation bancaire ouverte');
 

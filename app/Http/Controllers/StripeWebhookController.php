@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\BookingException;
+use App\Services\BookingService;
 use App\Services\ChargebackService;
 use App\Services\StripeCheckout;
 use App\Services\StripePayments;
@@ -16,7 +17,7 @@ use Stripe\Exception\SignatureVerificationException;
  */
 class StripeWebhookController extends Controller
 {
-    public function __invoke(Request $request, StripePayments $stripe, StripeCheckout $checkout, ChargebackService $chargebacks): Response
+    public function __invoke(Request $request, StripePayments $stripe, StripeCheckout $checkout, ChargebackService $chargebacks, BookingService $bookings): Response
     {
         abort_unless($stripe->enabled() && filled(config('services.stripe.webhook_secret')), 404);
         try {
@@ -31,6 +32,8 @@ class StripeWebhookController extends Controller
                 'checkout.session.completed', 'checkout.session.async_payment_succeeded' => $this->complete($stripe, $checkout, $object->id),
                 'charge.dispute.created' => $chargebacks->opened($object->id, (string) $object->payment_intent, $object->amount, (string) $object->reason),
                 'charge.dispute.closed' => $chargebacks->closed($object->id, (string) $object->status),
+                // Un remboursement en attente chez Stripe aboutit ou échoue.
+                'refund.updated', 'refund.failed' => $bookings->refundUpdated($object->id, (string) $object->status),
                 default => null,
             };
         } catch (BookingException $e) {

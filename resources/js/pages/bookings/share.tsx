@@ -8,21 +8,22 @@ import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
 import { euros, SHARE_LABELS, ucfirst } from '@/lib/money';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { CalendarDays, Clock, FileText, Users } from 'lucide-react';
+import { CalendarDays, Clock, Receipt, Users } from 'lucide-react';
 
 type Props = {
     booking: { id: string; court: string; date: string; time: string; status: string };
     organizer: string;
+    sport: string;
     share_cents: number;
     share_status: string;
     payable: boolean;
     declinable: boolean;
     qr: string | null;
     qr_window: string | null;
-    invoices: { number: string; total_cents: number; vat_cents: number; credit_notes: string[] }[];
+    invoices: { number: string; total_cents: number; vat_cents: number; ubl: boolean; credit_notes: string[] }[];
 };
 
-export default function Share({ booking, organizer, share_cents, share_status, payable, declinable, qr, qr_window, invoices }: Props) {
+export default function Share({ booking, organizer, sport, share_cents, share_status, payable, declinable, qr, qr_window, invoices }: Props) {
     const t = useT();
     // F9 : avec les clés Stripe, le paiement passe par la page de Stripe ; sinon il reste simulé.
     const { stripe } = usePage<{ stripe: boolean }>().props;
@@ -46,13 +47,18 @@ export default function Share({ booking, organizer, share_cents, share_status, p
                 <section className="bg-card rounded-2xl border p-6 shadow-sm">
                     <ul className="space-y-2 text-sm">
                         <li className="flex items-center gap-2">
-                            <CalendarDays className="size-4 text-[#1D5C7A]" aria-hidden /> {ucfirst(booking.date)}
+                            <CalendarDays className="size-5 text-[#1D5C7A]" aria-hidden /> {ucfirst(booking.date)}
                         </li>
                         <li className="flex items-center gap-2">
-                            <Clock className="size-4 text-[#1D5C7A]" aria-hidden /> {booking.time}
+                            <Clock className="size-5 text-[#1D5C7A]" aria-hidden /> {booking.time}
                         </li>
                         <li className="flex items-center gap-2">
-                            <Users className="size-4 text-[#1D5C7A]" aria-hidden /> {t(SHARE_LABELS[share_status] ?? share_status)}
+                            <Users className="size-5 text-[#1D5C7A]" aria-hidden />{' '}
+                            <span
+                                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${share_status === 'invited' ? 'bg-[#E6ECF2] text-[#17304A]' : 'bg-[#EEF4D6] text-[#4E6600]'}`}
+                            >
+                                {t(SHARE_LABELS[share_status] ?? share_status)}
+                            </span>
                         </li>
                     </ul>
                     <div className="mt-5 flex items-end justify-between border-t border-dashed pt-4">
@@ -91,7 +97,7 @@ export default function Share({ booking, organizer, share_cents, share_status, p
                         </label>
                         <TermsLink />
                         {errors.accept_terms && <p className="text-sm text-[#9E2833]">{t('Vous devez accepter les conditions pour réserver.')}</p>}
-                        <Button type="submit" size="lg" className="h-12 text-base font-bold" disabled={processing}>
+                        <Button type="submit" size="lg" className="h-12" disabled={processing}>
                             {t('Payer :amount', { amount: euros(share_cents) })}
                         </Button>
                         <p className="text-sm text-[#5F6B78]">{t('Sans paiement 24 h avant le match, l’organisateur règle votre part.')}</p>
@@ -103,7 +109,12 @@ export default function Share({ booking, organizer, share_cents, share_status, p
                         variant="outline"
                         disabled={processing}
                         onClick={() => {
-                            if (window.confirm(t('Refuser l’invitation ? Votre place sera proposée aux autres membres du club.'))) {
+                            // Seul le padel ouvre la place refusée aux membres ; au foot, l'organisateur garde la part.
+                            const question =
+                                sport === 'padel'
+                                    ? t('Refuser l’invitation ? Votre place sera proposée aux autres membres du club.')
+                                    : t('Refuser l’invitation ? Votre part restera à la charge de l’organisateur.');
+                            if (window.confirm(question)) {
                                 router.post(`/bookings/${booking.id}/share/decline`);
                             }
                         }}
@@ -123,8 +134,14 @@ export default function Share({ booking, organizer, share_cents, share_status, p
                 {invoices.map((i) => (
                     <p key={i.number} className="bg-card flex items-center justify-between gap-3 rounded-xl border p-3 text-sm">
                         <span className="flex flex-wrap items-center gap-2">
-                            <FileText className="size-4 text-[#1D5C7A]" aria-hidden /> {t('Facture :number', { number: i.number })}
+                            <Receipt className="size-5 text-[#1D5C7A]" aria-hidden /> {t('Facture :number', { number: i.number })}
                             <InvoiceLinks booking={booking.id} invoice={i.number} creditNotes={i.credit_notes} />
+                            {/* Un partenaire entreprise télécharge aussi l'UBL de la facture de sa part. */}
+                            {i.ubl && (
+                                <a href={`/bookings/${booking.id}/invoices/${i.number}/ubl`} download className="text-[#1D5C7A] underline">
+                                    {t('Facture électronique (UBL)')}
+                                </a>
+                            )}
                         </span>
                         <span>
                             <strong>{euros(i.total_cents)}</strong>{' '}

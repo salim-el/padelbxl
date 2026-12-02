@@ -3,6 +3,7 @@
 namespace Tests\Feature\Padel;
 
 use App\Models\AccountStatusHistory;
+use App\Models\FraudFlag;
 use App\Models\SuspensionAppeal;
 use App\Models\User;
 use App\Notifications\AccountRevoked;
@@ -144,13 +145,18 @@ class AccountSuspensionTest extends TestCase
         $this->post('/login', ['email' => 'lucas.martin@example.test', 'password' => DatabaseSeeder::DEMO_PASSWORD]);
         $this->get('/bookings')->assertRedirect('/login');
 
-        // L'adresse libérée reste refusée : l'empreinte la reconnaît, même en majuscules.
-        $this->lucas->forceFill(['email' => 'archive-'.$this->lucas->id.'@padelbxl.invalid'])->save();
-        $this->post('/register', [
+        // Il revient avec la même adresse : refusé, et le gérant voit un signalement (5.4).
+        $form = [
             'name' => 'Lucas Martin', 'email' => 'Lucas.Martin@example.test', 'account_type' => 'individual',
             'birth_date' => '1995-04-12', 'level' => 3, 'accept_terms' => true,
             'password' => 'mot-de-passe-long-2026', 'password_confirmation' => 'mot-de-passe-long-2026',
-        ])->assertSessionHasErrors('email');
+        ];
+        $this->post('/register', $form)->assertSessionHasErrors('email');
+        $this->assertSame(1, FraudFlag::where('user_id', $this->lucas->id)->where('type', 'blocked_identity')->where('status', 'open')->count());
+
+        // L'adresse libérée reste refusée : l'empreinte la reconnaît, même en majuscules.
+        $this->lucas->forceFill(['email' => 'archive-' . $this->lucas->id . '@padelbxl.invalid'])->save();
+        $this->post('/register', $form)->assertSessionHasErrors('email');
     }
 
     public function test_players_cannot_suspend_revoke_or_read_appeals(): void

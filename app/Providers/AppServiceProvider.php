@@ -10,9 +10,6 @@ use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
         // F24 : réglages du club lus une fois par requête.
@@ -20,9 +17,6 @@ class AppServiceProvider extends ServiceProvider
         //
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
         // Cahier des charges : 15 caractères minimum, sans règle de composition imposée.

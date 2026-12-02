@@ -4,19 +4,25 @@ namespace App\Models;
 
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 use PragmaRX\Google2FA\Google2FA;
 
-class User extends Authenticatable implements MustVerifyEmail
+class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
+    use HasApiTokens;
+    use HasFactory;
+    use Notifiable;
+    use SoftDeletes;
 
     // Désinscription en soft delete : la colonne prévue par le schéma (T08) marque le compte désactivé.
     public const DELETED_AT = 'deactivated_at';
@@ -38,11 +44,7 @@ class User extends Authenticatable implements MustVerifyEmail
     // Mêmes valeurs par défaut que la base, pour un modèle tout juste créé.
     protected $attributes = ['role' => 'player', 'status' => 'active'];
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var list<string>
-     */
+    /** @var list<string> */
     protected $fillable = [
         'name',
         'email',
@@ -55,11 +57,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'level',
     ];
 
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var list<string>
-     */
+    /** @var list<string> */
     protected $hidden = [
         'password',
         'remember_token',
@@ -68,11 +66,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'stripe_customer_id',
     ];
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
+    /** @return array<string, string> */
     protected function casts(): array
     {
         return [
@@ -89,6 +83,12 @@ class User extends Authenticatable implements MustVerifyEmail
      * La boîte aux lettres derrière l'adresse : la casse, un « +alias » et, chez Gmail, les points n'y changent rien.
      * shortcut: le « + » est retiré chez tous les fournisseurs ; un fournisseur où « a+b » est une autre boîte verrait deux adresses confondues.
      */
+    /** F23 : un e-mail part dans la langue du compte, pas dans celle de la personne qui agit. */
+    public function preferredLocale(): ?string
+    {
+        return $this->locale;
+    }
+
     public static function canonicalEmail(string $email): string
     {
         $email = mb_strtolower(trim($email));
@@ -102,7 +102,7 @@ class User extends Authenticatable implements MustVerifyEmail
             [$local, $domain] = [str_replace('.', '', $local), 'gmail.com'];
         }
 
-        return $local.'@'.$domain;
+        return $local . '@' . $domain;
     }
 
     // Un mutateur et non un événement : anonymize() enregistre sans événements (saveQuietly).
@@ -122,7 +122,7 @@ class User extends Authenticatable implements MustVerifyEmail
         if (! $this->hasTwoFactor()) {
             return false;
         }
-        $counter = (new Google2FA)->verifyKeyNewer($this->two_factor_secret, $code, $this->two_factor_last_counter ?? 0);
+        $counter = (new Google2FA())->verifyKeyNewer($this->two_factor_secret, $code, $this->two_factor_last_counter ?? 0);
         if ($counter === false) {
             return false;
         }
@@ -141,12 +141,15 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function anonymize(): void
     {
+        // Le jeton de réinitialisation est rangé sous l'ancienne adresse : il part avant qu'elle soit remplacée.
+        DB::table('password_reset_tokens')->where('email', $this->email)->delete();
         // L'adresse tapée par l'organisateur reste dans booking_players : elle disparaît aussi.
         BookingPlayer::whereNotNull('guest_email')
             ->where(fn ($q) => $q->where('user_id', $this->id)
                 ->orWhere(fn ($q) => $q->whereNull('user_id')->whereRaw('lower(guest_email) = ?', [mb_strtolower($this->email)])))
             ->update(['guest_email' => "supprime-{$this->id}@padelbxl.invalid"]);
 
+        AccountStatusHistory::create(['user_id' => $this->id, 'from_status' => $this->status, 'to_status' => 'anonymized', 'reason' => 'Données anonymisées.']);
         $this->forceFill([
             'name' => 'Compte supprimé',
             'email' => "supprime-{$this->id}@padelbxl.invalid",
@@ -161,10 +164,17 @@ class User extends Authenticatable implements MustVerifyEmail
             'two_factor_secret' => null,
             'two_factor_confirmed_at' => null,
             'two_factor_last_counter' => null,
+            'stripe_customer_id' => null,
             'status' => 'anonymized',
             'anonymized_at' => now(),
         ])->saveQuietly();
         // Plus aucun jeton d'API ne doit ouvrir ce compte.
         $this->tokens()->delete();
+        // RGPD : adresse IP des consentements, textes libres et pièce jointe des demandes, sessions encore ouvertes.
+        Consent::where('user_id', $this->id)->update(['ip_address' => null]);
+        Storage::disk('local')->delete(Dispute::where('user_id', $this->id)->whereNotNull('attachment_path')->pluck('attachment_path')->all());
+        Dispute::where('user_id', $this->id)->update(['reason' => 'Supprimé à l’anonymisation.', 'attachment_path' => null]);
+        SuspensionAppeal::where('user_id', $this->id)->update(['message' => 'Supprimé à l’anonymisation.']);
+        DB::table('sessions')->where('user_id', $this->id)->delete();
     }
 }

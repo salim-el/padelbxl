@@ -4,7 +4,11 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Models\AccountStatusHistory;
 use App\Models\Booking;
+use App\Models\BookingPlayer;
+use App\Models\User;
+use App\Services\BookingService;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,9 +18,6 @@ use Inertia\Response;
 
 class ProfileController extends Controller
 {
-    /**
-     * Show the user's profile settings page.
-     */
     public function edit(Request $request): Response
     {
         return Inertia::render('settings/profile', [
@@ -25,9 +26,6 @@ class ProfileController extends Controller
         ]);
     }
 
-    /**
-     * Update the user's profile settings.
-     */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
         $request->user()->fill($request->safe()->only(['name', 'email', 'level']));
@@ -46,10 +44,7 @@ class ProfileController extends Controller
         return to_route('profile.edit');
     }
 
-    /**
-     * Delete the user's account.
-     */
-    public function destroy(Request $request): RedirectResponse
+    public function destroy(Request $request, BookingService $bookings): RedirectResponse
     {
         $request->validate([
             'password' => ['required', 'current_password'],
@@ -67,11 +62,24 @@ class ProfileController extends Controller
         if ($upcoming) {
             return back()->withErrors(['password' => __('Annulez d’abord vos réservations à venir.')]);
         }
+        // Le dernier administrateur reste : sans lui, plus personne ne gère les comptes du personnel.
+        if ($user->isAdmin() && ! User::where('role', 'admin')->whereKeyNot($user->id)->exists()) {
+            return back()->withErrors(['password' => __('Le dernier administrateur ne peut pas supprimer son compte.')]);
+        }
+
+        // Une invitation encore ouverte se refuse : la place se libère et l'organisateur est prévenu.
+        $invitations = BookingService::invitationsOf(BookingPlayer::query(), $user)->where('status', 'invited')
+            ->whereHas('booking', fn ($q) => $q->where('status', 'confirmed')->where('starts_at', '>', now()->addHours(BookingService::FREE_CANCELLATION_HOURS)))
+            ->with('booking')->get();
+        foreach ($invitations as $player) {
+            $bookings->declineShare($player->booking, $user);
+        }
 
         Auth::logout();
 
         // Soft delete : réservations et factures restent liées au compte, anonymisé après 30 jours (accounts:anonymize).
         // Le délai laisse au joueur le temps de revenir sur une erreur ; il peut aussi demander l'effacement tout de suite.
+        AccountStatusHistory::create(['user_id' => $user->id, 'from_status' => $user->status, 'to_status' => 'deactivated', 'reason' => 'Désactivé par son titulaire.']);
         $user->forceFill(['status' => 'deactivated'])->save();
         // Les jetons d'API ne survivent pas à la désactivation : un compte réactivé repart sans accès resté ouvert.
         $user->tokens()->delete();

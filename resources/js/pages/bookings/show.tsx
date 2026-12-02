@@ -1,11 +1,13 @@
 import { BackButton } from '@/components/back-button';
 import InvoiceLinks from '@/components/invoice-links';
 import { StatusBadge } from '@/components/status-badge';
+import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
 import { euros, SHARE_LABELS, ucfirst } from '@/lib/money';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { CalendarDays, Clock, FileText, RotateCcw, Users } from 'lucide-react';
+import { CalendarDays, Clock, Receipt, RotateCcw, Users } from 'lucide-react';
+import { useState } from 'react';
 
 type Booking = {
     id: string;
@@ -26,15 +28,28 @@ type Props = {
     date_local: string;
     items: { name: string; quantity: number; total_cents: number }[];
     invoices: { number: string; total_cents: number; vat_cents: number; ubl: boolean; credit_notes: string[] }[];
-    players: { name: string | null; is_organizer: boolean; open: boolean; taken: boolean; share_cents: number; status: string }[];
+    players: {
+        id: number;
+        name: string | null;
+        is_organizer: boolean;
+        open: boolean;
+        declined: boolean;
+        taken: boolean;
+        share_cents: number;
+        status: string;
+        coverable: boolean;
+    }[];
 };
 
 export default function Show({ booking, qr, qr_window, movable, date_local, items, invoices, players }: Props) {
     const t = useT();
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
+    // Un double clic n'envoie pas deux fois la même action (paiement Stripe, revanche, annulation).
+    const [busy, setBusy] = useState(false);
+    const send = (url: string) => router.post(url, {}, { onStart: () => setBusy(true), onFinish: () => setBusy(false) });
 
     const cancel = () => {
-        if (confirm(t('Annuler cette réservation ?'))) router.post(`/bookings/${booking.id}/cancel`);
+        if (confirm(t('Annuler cette réservation ?'))) send(`/bookings/${booking.id}/cancel`);
     };
 
     return (
@@ -59,16 +74,16 @@ export default function Show({ booking, qr, qr_window, movable, date_local, item
                         <img src="/images/hero-800.webp" alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover opacity-20" />
                         <div className="relative">
                             <div className="flex items-center justify-between gap-3">
-                                <p className="font-mono text-xs tracking-widest text-[#C8E64A] uppercase">{t('Partie classique')}</p>
+                                <p className="font-mono text-xs font-bold tracking-widest text-[#F7F6F1] uppercase">{t('Partie classique')}</p>
                                 <StatusBadge status={booking.status} />
                             </div>
-                            <h1 className="mt-1 text-3xl font-extrabold uppercase">{booking.court}</h1>
+                            <h1 className="mt-1 text-[34px] font-bold uppercase">{booking.court}</h1>
                             <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
                                 <span className="flex items-center gap-1.5">
-                                    <CalendarDays className="size-4" aria-hidden /> {ucfirst(booking.date)}
+                                    <CalendarDays className="size-5" aria-hidden /> {ucfirst(booking.date)}
                                 </span>
                                 <span className="flex items-center gap-1.5">
-                                    <Clock className="size-4" aria-hidden /> {booking.time}
+                                    <Clock className="size-5" aria-hidden /> {booking.time}
                                 </span>
                             </p>
                         </div>
@@ -105,7 +120,7 @@ export default function Show({ booking, qr, qr_window, movable, date_local, item
                             invoices.map((i) => (
                                 <p key={i.number} className="flex items-center justify-between gap-3">
                                     <span className="flex flex-wrap items-center gap-2">
-                                        <FileText className="size-4 text-[#1D5C7A]" aria-hidden /> {t('Facture :number', { number: i.number })}
+                                        <Receipt className="size-5 text-[#1D5C7A]" aria-hidden /> {t('Facture :number', { number: i.number })}
                                         <InvoiceLinks booking={booking.id} invoice={i.number} creditNotes={i.credit_notes} />
                                         {i.ubl && (
                                             <a
@@ -134,19 +149,39 @@ export default function Show({ booking, qr, qr_window, movable, date_local, item
 
                 {players.length > 0 && (
                     <section className="bg-card rounded-2xl border p-5" aria-labelledby="partage">
-                        <h2 id="partage" className="mb-3 flex items-center gap-2 font-bold">
-                            <Users className="size-4 text-[#1D5C7A]" aria-hidden /> {t('Prix partagé')}
+                        <h2 id="partage" className="mb-3 flex items-center gap-2 text-[22px] font-bold">
+                            <Users className="size-5 text-[#1D5C7A]" aria-hidden /> {t('Prix partagé')}
                         </h2>
                         <ul className="space-y-2 text-sm">
                             {players.map((p, i) => (
                                 <li key={i} className="flex items-center justify-between gap-3">
                                     <span className="min-w-0 truncate">
-                                        {p.open ? t(p.taken ? 'Place ouverte, prise par un membre' : 'Place ouverte, encore libre') : p.name}{' '}
+                                        {/* Au foot, une invitation refusée ne devient pas une place ouverte : sa part revient à l'organisateur. */}
+                                        {p.declined
+                                            ? t('Invitation refusée, part à votre charge')
+                                            : p.open
+                                              ? t(p.taken ? 'Place ouverte, prise par un membre' : 'Place ouverte, encore libre')
+                                              : p.name}{' '}
                                         {p.is_organizer && <span className="text-[#5F6B78]">({t('vous')})</span>}
                                     </span>
                                     <span className="flex shrink-0 items-center gap-2">
-                                        <span className="text-[#5F6B78]">{t(SHARE_LABELS[p.status] ?? p.status)}</span>
+                                        <span
+                                            className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${p.status === 'invited' ? 'bg-[#E6ECF2] text-[#17304A]' : 'bg-[#EEF4D6] text-[#4E6600]'}`}
+                                        >
+                                            {t(SHARE_LABELS[p.status] ?? p.status)}
+                                        </span>
                                         <strong>{euros(p.share_cents)}</strong>
+                                        {/* F10 : la carte de garantie a été refusée, l'organisateur règle la part lui-même. */}
+                                        {p.coverable && (
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                disabled={busy}
+                                                onClick={() => send(`/bookings/${booking.id}/cover/${p.id}`)}
+                                            >
+                                                {t('Régler cette part')}
+                                            </Button>
+                                        )}
                                     </span>
                                 </li>
                             ))}
@@ -156,10 +191,11 @@ export default function Show({ booking, qr, qr_window, movable, date_local, item
                 {['confirmed', 'used'].includes(booking.status) && (
                     <button
                         type="button"
-                        onClick={() => router.post(`/bookings/${booking.id}/rematch`)}
-                        className="flex items-center justify-center gap-2 rounded-lg bg-[#C8E64A] px-4 py-3 font-bold text-[#0E1B2C] transition hover:bg-[#b5d23c] focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none"
+                        disabled={busy}
+                        onClick={() => send(`/bookings/${booking.id}/rematch`)}
+                        className="flex items-center justify-center gap-2 rounded-md bg-[#C8E64A] px-4 py-3 text-[15px] font-bold text-[#0E1B2C] transition hover:bg-[#b5d23c] focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none disabled:opacity-60"
                     >
-                        <RotateCcw className="size-4" aria-hidden /> {t('Revanche : même terrain, même heure, la semaine prochaine')}
+                        <RotateCcw className="size-5" aria-hidden /> {t('Revanche : même terrain, même heure, la semaine prochaine')}
                     </button>
                 )}
                 {['confirmed', 'used', 'missed', 'cancelled_unrefunded'].includes(booking.status) && !booking.refundable && (
@@ -177,18 +213,14 @@ export default function Show({ booking, qr, qr_window, movable, date_local, item
                         {movable && (
                             <Link
                                 href={`/planning?move=${booking.id}&date=${date_local}`}
-                                className="flex items-center justify-center gap-2 rounded-lg border border-[#1D5C7A] px-4 py-2.5 text-sm font-semibold text-[#1D5C7A] transition hover:bg-[#E3F0F7] focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none"
+                                className="flex items-center justify-center gap-2 rounded-md border border-[#1D5C7A] px-4 py-2.5 text-[15px] font-bold text-[#1D5C7A] transition hover:bg-[#E3F0F7] focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none"
                             >
-                                <CalendarDays className="size-4" aria-hidden /> {t('Déplacer vers un autre créneau')}
+                                <CalendarDays className="size-5" aria-hidden /> {t('Déplacer vers un autre créneau')}
                             </Link>
                         )}
-                        <button
-                            type="button"
-                            onClick={cancel}
-                            className="rounded-lg border border-[#CC3342] px-4 py-2.5 text-sm font-semibold text-[#9E2833] transition hover:bg-[#FCE6E8] focus-visible:ring-2 focus-visible:ring-[#CC3342] focus-visible:outline-none"
-                        >
+                        <Button variant="destructive" disabled={busy} onClick={cancel}>
                             {t('Annuler la réservation')}
-                        </button>
+                        </Button>
                     </div>
                 )}
             </div>

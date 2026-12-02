@@ -5,7 +5,7 @@ import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
 import { euros, ucfirst } from '@/lib/money';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { CalendarDays, Clock, Gauge, Users } from 'lucide-react';
+import { Bell, CalendarDays, Clock, Gauge, Users } from 'lucide-react';
 import { useState } from 'react';
 
 type Match = {
@@ -52,21 +52,21 @@ export default function OpenMatches({ matches }: { matches: Match[] }) {
                         <li key={m.id} className="bg-card rounded-2xl border p-5 shadow-sm">
                             <div className="flex items-start justify-between gap-3">
                                 <div>
-                                    <h2 className="text-lg font-bold">{m.court}</h2>
+                                    <h2 className="text-[22px] font-bold">{m.court}</h2>
                                     <ul className="mt-2 space-y-1 text-sm">
                                         <li className="flex items-center gap-2">
-                                            <CalendarDays className="size-4 text-[#1D5C7A]" aria-hidden /> {ucfirst(m.date)}
+                                            <CalendarDays className="size-5 text-[#1D5C7A]" aria-hidden /> {ucfirst(m.date)}
                                         </li>
                                         <li className="flex items-center gap-2">
-                                            <Clock className="size-4 text-[#1D5C7A]" aria-hidden /> {m.time}
+                                            <Clock className="size-5 text-[#1D5C7A]" aria-hidden /> {m.time}
                                         </li>
                                         {m.level && (
                                             <li className="flex items-center gap-2">
-                                                <Gauge className="size-4 text-[#1D5C7A]" aria-hidden /> {t('Niveau :level', { level: m.level })}
+                                                <Gauge className="size-5 text-[#1D5C7A]" aria-hidden /> {t('Niveau :level', { level: m.level })}
                                             </li>
                                         )}
                                         <li className="flex items-center gap-2">
-                                            <Users className="size-4 text-[#1D5C7A]" aria-hidden />
+                                            <Users className="size-5 text-[#1D5C7A]" aria-hidden />
                                             {m.free === 0 ? t('Complet') : m.free === 1 ? t('1 place libre') : t(':n places libres', { n: m.free })}
                                         </li>
                                     </ul>
@@ -95,6 +95,7 @@ export default function OpenMatches({ matches }: { matches: Match[] }) {
                                         </label>
                                         <TermsLink />
                                         <Button
+                                            variant="secondary"
                                             disabled={busy || accepted !== m.id}
                                             onClick={() => send('post', `/open-matches/${m.id}/join`, { accept_terms: true })}
                                         >
@@ -103,11 +104,11 @@ export default function OpenMatches({ matches }: { matches: Match[] }) {
                                     </div>
                                 ) : m.waiting ? (
                                     <Button variant="outline" disabled={busy} onClick={() => send('delete', `/open-matches/${m.id}/waitlist`)}>
-                                        {t('Quitter la liste d’attente')}
+                                        <Bell aria-hidden /> {t('Quitter la liste d’attente')}
                                     </Button>
                                 ) : (
                                     <Button variant="outline" disabled={busy} onClick={() => send('post', `/open-matches/${m.id}/waitlist`)}>
-                                        {t('M’inscrire sur la liste d’attente')}
+                                        <Bell aria-hidden /> {t('M’inscrire sur la liste d’attente')}
                                     </Button>
                                 )}
                             </div>

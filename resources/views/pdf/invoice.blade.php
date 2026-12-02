@@ -33,8 +33,10 @@
             <td>
                 <strong>{{ $seller['name'] }}</strong><br>
                 {{ $seller['street'] }}<br>
-                {{ $seller['postcode'] }} {{ $seller['city'] }}<br>
-                {{ __('TVA :vat', ['vat' => $seller['vat']]) }}
+                {{ $seller['postcode'] }} {{ $seller['city'] }}
+                @if (! empty($seller['vat']))
+                    <br>{{ __('TVA :vat', ['vat' => $seller['vat']]) }}
+                @endif
                 @if (! empty($seller['email']))
                     <br>{{ $seller['email'] }}
                 @endif
@@ -118,7 +120,7 @@
         @if ($note)
             {{ __('Montant remboursé au client. Cette note de crédit annule la facture :number.', ['number' => $invoice->number]) }}
         @else
-            {{ __('Payée le :date par :method. Reste à payer : :rest.', ['date' => $date($payment->paid_at), 'method' => $methods[$payment->method] ?? $payment->method, 'rest' => $eur(0)]) }}
+            {{ __('Payée le :date par :method. Reste à payer : :rest.', ['date' => $date($payment->paid_at), 'method' => $paidByCredit ? __('avoir') : ($methods[$payment->method] ?? $payment->method), 'rest' => $eur(0)]) }}
         @endif
     </p>
 </body>

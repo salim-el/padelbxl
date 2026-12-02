@@ -12,7 +12,7 @@ class NotDisposableEmail implements ValidationRule
     {
         $domain = mb_strtolower((string) substr(strrchr((string) $value, '@') ?: '', 1));
         foreach (config('disposable-email.domains') as $blocked) {
-            if ($domain === $blocked || str_ends_with($domain, '.'.$blocked)) {
+            if ($domain === $blocked || str_ends_with($domain, '.' . $blocked)) {
                 $fail(__('Les adresses e-mail jetables ne sont pas acceptées.'));
 
                 return;

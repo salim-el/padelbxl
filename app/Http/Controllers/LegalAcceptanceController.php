@@ -12,7 +12,9 @@ use Inertia\Response;
 /** F7 : page qui présente la nouvelle version des documents et enregistre l'accord du joueur, avec la date. */
 class LegalAcceptanceController extends Controller
 {
-    public function __construct(private LegalConsents $consents) {}
+    public function __construct(private LegalConsents $consents)
+    {
+    }
 
     public function show(Request $request): Response|RedirectResponse
     {
