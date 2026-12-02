@@ -11,24 +11,20 @@ const LANGUES = [
 export default function LanguageSwitcher({ className = '' }: { className?: string }) {
     const { locale } = usePage<SharedData>().props;
 
+    // Liste déroulante du navigateur : le clavier et les lecteurs d'écran la connaissent déjà.
+    // Sa couleur suit le fond de l'en-tête, marine ou crème selon l'écran.
     return (
-        <div role="group" aria-label="Langue · Taal · Language" className={`flex items-center gap-1 text-xs font-semibold ${className}`}>
+        <select
+            aria-label="Langue · Taal · Language"
+            value={locale}
+            onChange={(e) => router.post(route('locale.update'), { locale: e.target.value }, { preserveScroll: true })}
+            className={`cursor-pointer rounded-md border border-current/30 bg-transparent py-1 pr-7 pl-2 text-xs font-semibold text-inherit focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:ring-offset-2 focus-visible:outline-none ${className}`}
+        >
             {LANGUES.map(([code, court, nom]) => (
-                <button
-                    key={code}
-                    type="button"
-                    lang={code}
-                    title={nom}
-                    aria-label={nom}
-                    aria-pressed={locale === code}
-                    onClick={() => router.post(route('locale.update'), { locale: code }, { preserveScroll: true })}
-                    className={`rounded px-2 py-1 transition focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F6F1] focus-visible:outline-none ${
-                        locale === code ? 'bg-[#17304A] text-[#F7F6F1]' : 'opacity-70 hover:opacity-100'
-                    }`}
-                >
-                    {court}
-                </button>
+                <option key={code} value={code} lang={code} className="bg-white text-[#0E1B2C]">
+                    {court} · {nom}
+                </option>
             ))}
-        </div>
+        </select>
     );
 }
