@@ -14,7 +14,8 @@ export default function LanguageSwitcher({ className = '' }: { className?: strin
 
     return (
         <div role="group" aria-label="Langue · Taal · Language" className={`flex items-center gap-1 text-xs font-semibold ${className}`}>
-            <Languages className="size-5" aria-hidden />
+            {/* Icône masquée sur téléphone : l'en-tête doit tenir sur une ligne. */}
+            <Languages className="hidden size-5 sm:block" aria-hidden />
             {LANGUES.map(([code, court, nom]) => (
                 <button
                     key={code}
