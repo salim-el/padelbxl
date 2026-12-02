@@ -57,18 +57,13 @@ export default function AuthBladeLayout({
 
     return (
         <div className="relative isolate flex min-h-svh flex-col overflow-x-clip bg-[#F7F6F1] text-[#0E1B2C] md:bg-[#0E1B2C]">
-            {/* Sur PC, le fond reprend la photo de la lame, floutée et voilée de marine : la carte flotte dessus. */}
-            <img
-                src={blade.src}
-                alt=""
-                aria-hidden
-                className="absolute inset-0 -z-10 hidden h-full w-full scale-110 object-cover opacity-60 blur-2xl md:block"
-            />
-            <div className="absolute inset-0 -z-10 hidden bg-[#0E1B2C]/60 md:block" aria-hidden />
+            {/* Sur PC, le fond reprend la photo de la lame, à peine floutée sous un voile marine : la carte blanche flotte dessus. */}
+            <img src={blade.src} alt="" aria-hidden className="absolute inset-0 -z-10 hidden h-full w-full scale-105 object-cover blur-sm md:block" />
+            <div className="absolute inset-0 -z-10 hidden bg-gradient-to-b from-[#0E1B2C]/80 via-[#0E1B2C]/65 to-[#0E1B2C]/90 md:block" aria-hidden />
             <main className="flex flex-1 items-center justify-center px-4 py-6 md:px-10 md:py-10">
                 <div
                     className={cn(
-                        'grid w-full max-w-[1100px] overflow-hidden rounded-2xl border border-[#DAD7CC] bg-white shadow-xl [view-transition-name:auth-card] md:min-h-[880px] md:border-white/20 md:bg-white/90 md:shadow-2xl md:shadow-black/40 md:backdrop-blur-xl',
+                        'grid w-full max-w-[1100px] overflow-hidden rounded-2xl border border-[#DAD7CC] bg-white shadow-xl [view-transition-name:auth-card] md:min-h-[880px] md:border-white/10 md:shadow-2xl md:shadow-black/50',
                         register ? 'md:grid-cols-[46%_minmax(0,1fr)]' : 'md:grid-cols-[minmax(0,1fr)_46%]',
                     )}
                 >
