@@ -11,10 +11,12 @@ type Mode = 'login' | 'register';
 let revealNext = false;
 
 // Chaque page a sa photo : le padel à la connexion, le foot à 5 à l'inscription.
-const BLADES: Record<Mode, { src: string; srcSet: string; title: string; text: string; cta: string; href: string }> = {
+const BLADES: Record<Mode, { src: string; srcSet: string; sizes: string; title: string; text: string; cta: string; href: string }> = {
     login: {
         src: '/images/connexion-1000.webp',
         srcSet: '/images/connexion-500.webp 500w, /images/connexion-1000.webp 1000w',
+        // Sur PC, la photo couvre une lame de 880 px de haut : en portrait, elle s'affiche sur environ 660 px de large.
+        sizes: '(min-width: 768px) 660px, 100vw',
         title: 'Pas encore de compte ?',
         text: 'Créez-le en une minute pour réserver un terrain et partager le prix.',
         cta: 'Créer un compte',
@@ -24,6 +26,8 @@ const BLADES: Record<Mode, { src: string; srcSet: string; title: string; text: s
         // shortcut: photo de padel en attendant une photo de foot à 5 (foot-500 et foot-1000.webp).
         src: '/images/joueurs-800.webp',
         srcSet: '/images/joueurs-800.webp 800w, /images/joueurs-1600.webp 1600w',
+        // En paysage, couvrir 880 px de haut demande environ 1560 px de large : la version 1600 px reste nette.
+        sizes: '(min-width: 768px) 1560px, 100vw',
         title: 'Déjà membre ?',
         text: 'Connectez-vous pour retrouver vos réservations et vos QR codes.',
         cta: 'Se connecter',
@@ -118,7 +122,7 @@ export default function AuthBladeLayout({
                         <img
                             src={blade.src}
                             srcSet={blade.srcSet}
-                            sizes="(min-width: 768px) 500px, 100vw"
+                            sizes={blade.sizes}
                             alt=""
                             className="absolute inset-0 h-full w-full object-cover"
                         />
