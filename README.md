@@ -56,7 +56,7 @@ Pour les logiciels partenaires :
 
 ## Le foot à 5, ajouté après la remise
 
-La branche `develop` ajoute le foot à 5 en salle. Le padel ne change pas.
+La version 1.1 ajoute le foot à 5 en salle. Le padel ne change pas.
 
 - Quatre terrains couverts, de « Foot 1 » à « Foot 4 », à côté des six terrains de padel.
 - Créneaux d'une heure, de 9 h à 23 h. Le planning demande d'abord le sport, puis passe de l'un à l'autre par des onglets.
@@ -70,15 +70,42 @@ La branche `develop` ajoute le foot à 5 en salle. Le padel ne change pas.
 - `GET /api/v1/availability?date=AAAA-MM-JJ&sport=foot5` donne tous les créneaux du jour d'un sport, libres ou non (champ `available`). Sans `sport`, c'est le padel. Un autre sport répond 422.
 - Les données ouvertes restent celles du padel.
 
-## Ce qui suit en version 1.1
+## Version 1.1
 
-Ces points viennent après la remise, avant la défense de mi-décembre 2026.
+L'étiquette `v1.1.0` marque cette version sur `main`, le 2 décembre 2026. Elle reprend le foot à 5 et ajoute ce qui suit.
+La suite compte 360 tests et 2480 vérifications. Ils passent tous.
+
+Ajouté :
+
+- E-mail de confirmation après le paiement, avec le lien vers la réservation et le QR code.
+- Rappel par e-mail 48 h avant le match à l'invité dont la part n'est pas payée, une seule fois.
+- Un remboursement refusé par la banque est réessayé chez Stripe, puis rendu en avoir.
+  Pendant une contestation bancaire, le gérant tranche.
+- Un compte jamais confirmé est supprimé après sept jours, s'il n'a ni réservation, ni invitation, ni paiement, ni avoir.
+- Une partie partagée se déplace aussi, jusqu'à 24 h avant.
+- La carte de garantie s'enregistre sur sa propre page Stripe. Si elle est refusée, l'organisateur est prévenu et règle la part.
+- Le gérant peut offrir un avoir, geste du club. Chaque version des documents légaux garde son texte complet.
+- Écrans à la charte graphique du T10, messages du serveur traduits.
+
+Corrigé depuis la remise :
+
+- Annulation tardive : la carte de garantie paie avant que le partenaire soit remboursé, et les invités qui n'avaient pas payé sont prévenus.
+- Plus de blocage automatique après des paiements abandonnés.
+- Un match partagé ne se déplace pas sur un créneau à moins de 24 h. La note de crédit d'un déplacement moins cher porte la TVA du terrain seul.
+- Un paiement tardif dont le remboursement échoue est repris à la notification suivante de Stripe.
+- En production, sans clé Stripe, un paiement par carte est refusé au lieu d'être simulé.
+- Connexion limitée à dix essais par minute, demande de nouveau mot de passe à cinq. Page expirée et excès d'essais expliqués à l'écran.
+- Boutons désactivés pendant l'envoi, messages d'erreur affichés sur chaque écran, traductions complétées.
+- Bouton « Valider » de la borne lisible, en-tête de l'accueil sur une ligne sur mobile.
+- cross-spawn 7.1.2, signalé par `npm audit`.
+
+## Ce qui suit
 
 - Codes de secours de la borne (F19), suivi des absences (F31), export comptable (F33).
-- E-mail de confirmation de réservation, rappels et préférences de notification. Rappel avant la fin d'un avoir.
+- Préférences de notification. Rappel avant la fin d'un avoir.
 - Textes des pages, traductions, documents légaux et clés d'API modifiables par l'administrateur.
 - Codes de secours de la double authentification. Tarif selon le jour. Adresse de facturation d'une entreprise.
-- Suppression d'un compte jamais confirmé après sept jours. Recours contre une décision sur une demande exceptionnelle.
+- Recours contre une décision sur une demande exceptionnelle.
 - Empreinte de la carte gardée sur le paiement, pour repérer une même carte sur plusieurs comptes.
 - Contrôle complet WCAG 2.1 AA, tests de bout en bout avec Playwright, balises hreflang et plan du site.
 
