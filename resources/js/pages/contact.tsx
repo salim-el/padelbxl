@@ -177,16 +177,19 @@ export default function Contact({ club, sent }: { club: Club; sent: boolean }) {
                             {t('Venir au club')}
                         </h2>
                         {address && <p className="px-6 pt-1 text-sm text-[#5F6B78]">{address}</p>}
-                        <div className="mt-4 aspect-[16/7] w-full bg-[#E6ECF2]">
+                        <div className="relative mt-4 aspect-[16/7] w-full bg-[#E6ECF2]">
                             {/* La carte vient d'OpenStreetMap : rien ne part chez eux avant le clic du visiteur. */}
                             {showMap ? (
-                                <iframe
-                                    title={t('Carte du club')}
-                                    src={`https://www.openstreetmap.org/export/embed.html?bbox=${MAP.bbox}&layer=mapnik&marker=${MAP.lat},${MAP.lon}`}
-                                    className="h-full w-full border-0"
-                                    loading="lazy"
-                                    referrerPolicy="no-referrer"
-                                />
+                                <>
+                                    <iframe
+                                        title={t('Carte du club')}
+                                        src={`https://www.openstreetmap.org/export/embed.html?bbox=${MAP.bbox}&layer=mapnik&marker=${MAP.lat},${MAP.lon}`}
+                                        className="h-full w-full border-0 grayscale sepia-[15%]"
+                                        loading="lazy"
+                                        referrerPolicy="no-referrer"
+                                    />
+                                    <span aria-hidden className="pointer-events-none absolute inset-0 bg-[#1D5C7A]/15 mix-blend-multiply" />
+                                </>
                             ) : (
                                 <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
                                     <MapPin className="size-8 text-[#1D5C7A]" aria-hidden />
