@@ -22,23 +22,28 @@ export default function LegalLayout({
     title,
     version,
     sections = [],
+    wide = false,
     children,
 }: {
     title: string;
     version?: string;
     sections?: Section[];
+    // La page de contact pose deux colonnes : elle a besoin de plus de place qu'un texte à lire.
+    wide?: boolean;
     children?: ReactNode;
 }) {
     const t = useT();
+    const width = wide ? 'max-w-5xl' : 'max-w-3xl';
 
     return (
         <>
             <Head title={title} />
-            <div className="min-h-screen bg-[#F7F6F1] text-[#0E1B2C]">
+            {/* Colonne flexible : sur une page courte, le pied de page reste collé en bas de l'écran. */}
+            <div className="flex min-h-screen flex-col bg-[#F7F6F1] text-[#0E1B2C]">
                 <header className="bg-[#0E1B2C] text-[#F7F6F1]">
                     <nav
                         aria-label={t('Navigation principale')}
-                        className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-2 md:px-10"
+                        className={`mx-auto flex w-full ${width} items-center justify-between gap-4 px-4 py-2 md:px-10`}
                     >
                         <Link href="/" aria-label={t('ArenaBxl, accueil')}>
                             <img src="/images/logo-fond-sombre.webp" alt="ArenaBxl" width={1200} height={428} className="h-12 w-auto" />
@@ -46,7 +51,7 @@ export default function LegalLayout({
                         <LanguageSwitcher />
                     </nav>
                 </header>
-                <main id="contenu" className="mx-auto max-w-3xl px-4 py-12 md:px-10">
+                <main id="contenu" className={`mx-auto w-full flex-1 ${width} px-4 py-12 md:px-10`}>
                     <h1 className="text-[34px] font-bold uppercase">{title}</h1>
                     {version && <p className="mt-2 text-sm text-[#5F6B78]">{t('Version du :date', { date: version })}</p>}
                     {sections.map((s) => (
@@ -62,7 +67,7 @@ export default function LegalLayout({
                     {children}
                 </main>
                 <footer className="bg-[#0E1B2C] py-8 text-sm text-[#F7F6F1]/70">
-                    <nav aria-label={t('Liens du pied de page')} className="mx-auto flex max-w-3xl flex-wrap gap-4 px-4 md:px-10">
+                    <nav aria-label={t('Liens du pied de page')} className={`mx-auto flex w-full ${width} flex-wrap gap-4 px-4 md:px-10`}>
                         <Link href="/" className="hover:underline">
                             {t('Accueil')}
                         </Link>
