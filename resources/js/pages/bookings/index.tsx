@@ -62,7 +62,7 @@ export default function Index({
                         <h2 id="invitations" className="text-[22px] font-bold">
                             {t('Parties où l’on vous invite')}
                         </h2>
-                        <ul className="grid gap-3 md:grid-cols-2">
+                        <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
                             {invitations.map((b) => (
                                 <li key={b.id}>
                                     <Link
@@ -103,7 +103,7 @@ export default function Index({
                         </Link>
                     </div>
                 ) : (
-                    <ul className="grid gap-3 md:grid-cols-2">
+                    <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
                         {bookings.map((b) => {
                             // « samedi 24 octobre 2026 » : on garde le jour et le mois pour la pastille.
                             const [, day, month] = b.date.split(' ');

@@ -31,7 +31,7 @@ export default function OpenMatches({ matches }: { matches: Match[] }) {
     return (
         <AppLayout breadcrumbs={[{ title: t('Parties ouvertes'), href: '/open-matches' }]}>
             <Head title={t('Parties ouvertes')} />
-            <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 p-4">
+            <div className="flex w-full flex-col gap-5 p-4">
                 <PageHeader eyebrow={t('Compléter une partie')} title={t('Parties ouvertes')} />
                 <p className="text-sm text-[#5F6B78]">
                     {t('Des membres cherchent des joueurs. Vous payez votre part et recevez votre propre QR code.')}
@@ -47,7 +47,7 @@ export default function OpenMatches({ matches }: { matches: Match[] }) {
                     <p className="bg-card rounded-xl border p-6 text-center text-sm">{t('Aucune partie ouverte pour le moment.')}</p>
                 )}
 
-                <ul className="flex flex-col gap-3">
+                <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
                     {matches.map((m) => (
                         <li key={m.id} className="bg-card rounded-2xl border p-5 shadow-sm">
                             <div className="flex items-start justify-between gap-3">

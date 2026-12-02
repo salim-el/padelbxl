@@ -36,7 +36,7 @@ export default function Disputes({ disputes }: { disputes: Dispute[] }) {
                 {disputes.length === 0 ? (
                     <p className="text-sm text-[#5F6B78]">{t('Aucune demande pour le moment. Elle s’introduit depuis une réservation payée.')}</p>
                 ) : (
-                    <ul className="grid gap-3">
+                    <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
                         {disputes.map((d) => (
                             <li key={d.id} className="bg-card rounded-2xl border p-4 text-sm">
                                 <p className="font-semibold">
