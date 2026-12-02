@@ -203,3 +203,24 @@
         display: none !important;
     }
 }
+
+/* Connexion et inscription : la lame et le formulaire glissent d'un côté de la carte à l'autre. */
+::view-transition-group(auth-blade),
+::view-transition-group(auth-form) {
+    animation-duration: 0.5s;
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+::view-transition-old(auth-blade),
+::view-transition-new(auth-blade),
+::view-transition-old(auth-form),
+::view-transition-new(auth-form) {
+    height: 100%;
+    object-fit: cover;
+}
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
+    }
+}

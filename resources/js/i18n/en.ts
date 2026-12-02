@@ -200,6 +200,11 @@ const en: Record<string, string> = {
     vous: 'you',
     'Parties où l’on vous invite': 'Games you are invited to',
     'Vos réservations': 'Your bookings',
+    'La carte est fournie par OpenStreetMap. Elle se charge dès que vous l’acceptez, puis à chaque visite.':
+        'The map is provided by OpenStreetMap. It loads once you accept it, then on every visit.',
+    'Créez-le en une minute pour réserver un terrain et partager le prix.': 'Create one in a minute to book a court and share the price.',
+    'Déjà membre ?': 'Already a member?',
+    'Connectez-vous pour retrouver vos réservations et vos QR codes.': 'Log in to find your bookings and QR codes.',
     'Ouvrir la carte en grand': 'Open the full map',
     'Suivez le club': 'Follow the club',
     'Venir au club': 'Getting to the club',

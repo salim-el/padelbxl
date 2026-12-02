@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
 import { Label } from '@/components/ui/label';
-import AuthLayout from '@/layouts/auth-layout';
+import AuthBladeLayout from '@/layouts/auth/auth-blade-layout';
 import { useT } from '@/lib/i18n';
 
 interface RegisterForm {
@@ -57,7 +57,7 @@ export default function Register() {
     };
 
     return (
-        <AuthLayout title="Créer un compte" description="Entrez vos informations pour créer votre compte">
+        <AuthBladeLayout mode="register" title="Créer un compte" description="Entrez vos informations pour créer votre compte">
             <Head title={t('Inscription')} />
             <form className="flex flex-col gap-6" onSubmit={submit}>
                 <div className="grid gap-6">
@@ -274,6 +274,6 @@ export default function Register() {
                     </TextLink>
                 </div>
             </form>
-        </AuthLayout>
+        </AuthBladeLayout>
     );
 }

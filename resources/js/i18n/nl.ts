@@ -200,6 +200,12 @@ const nl: Record<string, string> = {
     vous: 'jij',
     'Parties où l’on vous invite': 'Matchen waarvoor je uitgenodigd bent',
     'Vos réservations': 'Jouw reservaties',
+    'La carte est fournie par OpenStreetMap. Elle se charge dès que vous l’acceptez, puis à chaque visite.':
+        'De kaart komt van OpenStreetMap. Ze laadt zodra je ze aanvaardt, en daarna bij elk bezoek.',
+    'Créez-le en une minute pour réserver un terrain et partager le prix.':
+        'Maak er in een minuut een aan om een terrein te reserveren en de prijs te delen.',
+    'Déjà membre ?': 'Al lid?',
+    'Connectez-vous pour retrouver vos réservations et vos QR codes.': 'Log in om je reservaties en QR-codes terug te vinden.',
     'Ouvrir la carte en grand': 'Grote kaart openen',
     'Suivez le club': 'Volg de club',
     'Venir au club': 'Naar de club komen',

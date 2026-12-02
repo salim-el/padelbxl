@@ -10,7 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 
 import { Label } from '@/components/ui/label';
-import AuthLayout from '@/layouts/auth-layout';
+import AuthBladeLayout from '@/layouts/auth/auth-blade-layout';
 import { useT } from '@/lib/i18n';
 
 interface LoginForm {
@@ -42,7 +42,7 @@ export default function Login({ status, canResetPassword }: LoginProps) {
     };
 
     return (
-        <AuthLayout title="Connexion à votre compte" description="Entrez votre adresse e-mail et votre mot de passe">
+        <AuthBladeLayout mode="login" title="Connexion à votre compte" description="Entrez votre adresse e-mail et votre mot de passe">
             <Head title={t('Connexion')} />
 
             <form className="flex flex-col gap-6" onSubmit={submit}>
@@ -116,6 +116,6 @@ export default function Login({ status, canResetPassword }: LoginProps) {
             </form>
 
             {status && <div className="mb-4 text-center text-sm font-medium text-green-600">{status}</div>}
-        </AuthLayout>
+        </AuthBladeLayout>
     );
 }
