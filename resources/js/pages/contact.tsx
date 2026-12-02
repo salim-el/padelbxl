@@ -98,7 +98,7 @@ export default function Contact({ club, sent }: { club: Club; sent: boolean }) {
                             </div>
                         </aside>
 
-                        <div className="bg-card rounded-2xl border p-6 shadow-sm">
+                        <div className="bg-card flex flex-col rounded-2xl border p-6 shadow-sm">
                             {/* La zone reste dans la page : un lecteur d'écran annonce le message quand il apparaît. */}
                             <div role="status">
                                 {sent && (
@@ -108,7 +108,7 @@ export default function Contact({ club, sent }: { club: Club; sent: boolean }) {
                                     </p>
                                 )}
                             </div>
-                            <form onSubmit={submit} className="space-y-5" noValidate>
+                            <form onSubmit={submit} className="flex flex-1 flex-col gap-5" noValidate>
                                 <div className="grid gap-5 md:grid-cols-2">
                                     <div className="grid gap-2">
                                         <Label htmlFor="name">{t('Nom')}</Label>
@@ -140,7 +140,7 @@ export default function Contact({ club, sent }: { club: Club; sent: boolean }) {
                                         <InputError id="email-error" message={errors.email} />
                                     </div>
                                 </div>
-                                <div className="grid gap-2">
+                                <div className="flex flex-1 flex-col gap-2">
                                     <Label htmlFor="message">{t('Message')}</Label>
                                     <textarea
                                         id="message"
@@ -152,7 +152,7 @@ export default function Contact({ club, sent }: { club: Club; sent: boolean }) {
                                         onChange={(e) => setData('message', e.target.value)}
                                         aria-invalid={!!errors.message}
                                         aria-describedby={errors.message ? 'message-count message-error' : 'message-count'}
-                                        className="border-input bg-card focus-visible:ring-ring w-full rounded-md border px-3 py-2 text-base focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden md:text-sm"
+                                        className="border-input bg-card focus-visible:ring-ring min-h-40 w-full flex-1 resize-none rounded-md border px-3 py-2 text-base focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden md:text-sm"
                                     />
                                     <div className="flex items-start justify-between gap-4">
                                         <InputError id="message-error" message={errors.message} />
@@ -175,7 +175,7 @@ export default function Contact({ club, sent }: { club: Club; sent: boolean }) {
                             {t('Venir au club')}
                         </h2>
                         {address && <p className="px-6 pt-1 text-sm text-[#5F6B78]">{address}</p>}
-                        <div className="relative mt-4 aspect-[16/7] w-full bg-[#E6ECF2]">
+                        <div className="relative mt-4 h-72 w-full bg-[#E6ECF2] md:h-96">
                             {/* La carte vient d'OpenStreetMap : rien ne part chez eux avant le clic du visiteur. */}
                             {showMap ? (
                                 <>
@@ -184,12 +184,12 @@ export default function Contact({ club, sent }: { club: Club; sent: boolean }) {
                                     <iframe
                                         title={t('Carte du club')}
                                         src={`https://www.openstreetmap.org/export/embed.html?bbox=${MAP.bbox}&layer=mapnik`}
-                                        className="pointer-events-none h-full w-full border-0 grayscale hue-rotate-180 invert"
+                                        className="pointer-events-none h-full w-full border-0 brightness-[0.72] contrast-[0.85] grayscale hue-rotate-180 invert"
                                         tabIndex={-1}
                                         loading="lazy"
                                         referrerPolicy="no-referrer"
                                     />
-                                    <span aria-hidden className="pointer-events-none absolute inset-0 bg-[#0E1B2C]/55 mix-blend-multiply" />
+                                    <span aria-hidden className="pointer-events-none absolute inset-0 bg-[#1D5C7A] opacity-60 mix-blend-color" />
                                     <span aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-full">
                                         <MapPin className="fill-primary size-10 text-[#0E1B2C]" strokeWidth={1.5} />
                                     </span>

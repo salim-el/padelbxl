@@ -33,7 +33,7 @@ export default function LegalLayout({
     children?: ReactNode;
 }) {
     const t = useT();
-    const width = wide ? 'max-w-5xl' : 'max-w-3xl';
+    const width = wide ? 'max-w-7xl' : 'max-w-3xl';
 
     return (
         <>
