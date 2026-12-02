@@ -1,6 +1,7 @@
 import LanguageSwitcher from '@/components/language-switcher';
 import { useT } from '@/lib/i18n';
 import { Head, Link } from '@inertiajs/react';
+import { ArrowLeft } from 'lucide-react';
 import { type ReactNode } from 'react';
 
 /** Coordonnées du club, reprises du .env (CLUB_*). Une valeur absente vaut null. */
@@ -48,7 +49,12 @@ export default function LegalLayout({
                         <Link href="/" aria-label={t('ArenaBxl, accueil')}>
                             <img src="/images/logo-fond-sombre.webp" alt="ArenaBxl" width={1200} height={428} className="h-12 w-auto" />
                         </Link>
-                        <LanguageSwitcher />
+                        <div className="flex items-center gap-4">
+                            <Link href="/" className="flex items-center gap-1.5 text-sm font-semibold hover:underline">
+                                <ArrowLeft className="size-4" aria-hidden /> {t('Retour à l’accueil')}
+                            </Link>
+                            <LanguageSwitcher />
+                        </div>
                     </nav>
                 </header>
                 <main id="contenu" className={`mx-auto w-full flex-1 ${width} px-4 py-12 md:px-10`}>

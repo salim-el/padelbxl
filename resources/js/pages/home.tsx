@@ -129,6 +129,11 @@ export default function Home({ prices }: { prices: Price[] }) {
                                     {t('Planning')}
                                 </Link>
                             </li>
+                            <li>
+                                <Link href="/contact" className="hover:underline">
+                                    {t('Contact')}
+                                </Link>
+                            </li>
                         </ul>
                         {/* Charte : en-tête marine de 56 à 72 px, avec logo, langue et compte. Un seul bouton mène à la connexion,
                             qui propose aussi l'inscription. Sur mobile, « Réserver » est juste en dessous dans l'accueil. */}

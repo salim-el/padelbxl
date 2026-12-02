@@ -7,9 +7,10 @@ import { useT } from '@/lib/i18n';
 import { type SharedData } from '@/types';
 import { useForm, usePage } from '@inertiajs/react';
 import { CircleCheck, Facebook, Instagram, Mail, MapPin, Youtube } from 'lucide-react';
-import { FormEventHandler, useState } from 'react';
+import { FormEventHandler, useEffect, useState } from 'react';
 
 const MAX_MESSAGE = 2000;
+const MAP_CONSENT = 'carte-acceptee';
 
 // Centre d'Anderlecht : le club et sa rue sont fictifs, la carte montre la commune.
 const MAP = { lat: 50.8365, lon: 4.3083, bbox: '4.2960,50.8300,4.3210,50.8430' };
@@ -31,7 +32,24 @@ export default function Contact({ club, sent }: { club: Club; sent: boolean }) {
         message: '',
     });
     const address = clubAddress(club);
+    // Le visiteur accepte la carte une fois : son navigateur s'en souvient, rien ne part au serveur.
+    // Le stockage peut être bloqué (navigation privée) : on retombe alors sur le bouton.
     const [showMap, setShowMap] = useState(false);
+    useEffect(() => {
+        try {
+            if (localStorage.getItem(MAP_CONSENT) === '1') setShowMap(true);
+        } catch {
+            // stockage indisponible
+        }
+    }, []);
+    const acceptMap = () => {
+        setShowMap(true);
+        try {
+            localStorage.setItem(MAP_CONSENT, '1');
+        } catch {
+            // stockage indisponible : la carte s'affiche pour cette visite seulement
+        }
+    };
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
@@ -198,9 +216,9 @@ export default function Contact({ club, sent }: { club: Club; sent: boolean }) {
                                 <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
                                     <MapPin className="size-8 text-[#1D5C7A]" aria-hidden />
                                     <p className="max-w-md text-sm text-[#5F6B78]">
-                                        {t('La carte est fournie par OpenStreetMap. Elle ne se charge que si vous le demandez.')}
+                                        {t('La carte est fournie par OpenStreetMap. Elle se charge dès que vous l’acceptez, puis à chaque visite.')}
                                     </p>
-                                    <Button type="button" variant="secondary" onClick={() => setShowMap(true)}>
+                                    <Button type="button" variant="secondary" onClick={acceptMap}>
                                         {t('Afficher la carte')}
                                     </Button>
                                 </div>
