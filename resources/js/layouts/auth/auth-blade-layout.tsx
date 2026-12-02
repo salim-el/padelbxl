@@ -3,7 +3,7 @@ import LanguageSwitcher from '@/components/language-switcher';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Link, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 type Mode = 'login' | 'register';
 
@@ -58,6 +58,10 @@ export default function AuthBladeLayout({
         return r;
     });
     const [covering, setCovering] = useState(false);
+    // L'autre page est chargée d'avance : quand la lame a couvert la carte, elle s'affiche sans attendre le serveur.
+    useEffect(() => {
+        router.prefetch(blade.href, { method: 'get' }, { cacheFor: '30s' });
+    }, [blade.href]);
     const swap = (e: React.MouseEvent) => {
         const link = (e.target as HTMLElement).closest('a');
         if (!link || new URL(link.href).pathname !== blade.href) return;
@@ -107,8 +111,8 @@ export default function AuthBladeLayout({
                             register
                                 ? 'md:left-0 md:[clip-path:polygon(0_0,100%_0,86%_100%,0_100%)]'
                                 : 'md:right-0 md:[clip-path:polygon(14%_0,100%_0,100%_100%,0_100%)]',
-                            covering && 'auth-cover',
-                            reveal && 'auth-reveal',
+                            // Une seule animation à la fois : sinon la règle d'arrivée écrase celle du départ au clic suivant.
+                            covering ? 'auth-cover' : reveal && 'auth-reveal',
                         )}
                     >
                         <img
