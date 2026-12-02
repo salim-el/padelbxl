@@ -114,6 +114,7 @@ class AccountDeletionTest extends TestCase
     {
         [$player] = $this->playerWithBooking('2026-10-23');
         $fresh = User::factory()->unverified()->create();
+        $suspended = User::factory()->unverified()->create(['status' => 'suspended']);
         // Lucas change son e-mail sans confirmer la nouvelle adresse : son compte a réservé, il reste.
         $player->forceFill(['email_verified_at' => null])->save();
 
@@ -125,6 +126,7 @@ class AccountDeletionTest extends TestCase
         $this->artisan('accounts:prune-unverified')->assertSuccessful();
         $this->assertNull(User::withTrashed()->find($fresh->id));
         $this->assertNotNull(User::find($player->id));
+        $this->assertNotNull(User::find($suspended->id));
     }
 
     public function test_accounts_are_anonymized_thirty_days_after_deletion_only(): void
