@@ -146,7 +146,7 @@ export default function AuthBladeLayout({
                 </div>
             </main>
 
-            <nav aria-label={t('Liens du pied de page')} className="flex flex-wrap justify-center gap-4 pb-6 text-xs text-[#5F6B78]">
+            <nav aria-label={t('Liens du pied de page')} className="flex flex-wrap justify-center gap-4 pb-6 text-xs font-semibold text-[#3A4654]">
                 <Link href="/" className="hover:underline">
                     {t('Accueil')}
                 </Link>
