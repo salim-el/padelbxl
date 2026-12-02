@@ -10,6 +10,7 @@ use App\Models\FraudFlag;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Refund;
+use App\Models\StoreCredit;
 use App\Models\User;
 use App\Services\BookingService;
 use App\Services\Clock;
@@ -146,41 +147,55 @@ class StripeWebhookTest extends TestCase
         $this->assertSame('cancelled_refunded', $this->booking->fresh()->status);
     }
 
-    public function test_a_pending_refund_that_fails_no_longer_counts_as_refunded(): void
+    public function test_a_failed_refund_is_retried_once_then_given_back_as_credit(): void
     {
         $payment = $this->paid();
-        app(StripePayments::class)->shouldReceive('refund')->once()->andReturn(StripeRefund::constructFrom(['id' => 're_test_9', 'status' => 'pending']));
+        $stripe = app(StripePayments::class);
+        $stripe->shouldReceive('refund')->once()->andReturn(StripeRefund::constructFrom(['id' => 're_test_9', 'status' => 'pending']));
         app(BookingService::class)->cancel($this->booking->fresh(), $this->lucas);
         $this->assertSame(['pending', 'refunded'], [Refund::sole()->status, $payment->fresh()->status]);
 
-        // Stripe annonce l'échec : le remboursement ne compte plus, le paiement redevient remboursable en entier.
+        // La banque refuse : un second essai part chez Stripe, le paiement reste remboursé.
+        $stripe->shouldReceive('refund')->once()->with('pi_test_9', 4800, 'refund-retry-' . Refund::sole()->id)
+            ->andReturn(StripeRefund::constructFrom(['id' => 're_test_10', 'status' => 'pending']));
         $this->notify('refund.failed', ['id' => 're_test_9', 'object' => 'refund', 'status' => 'failed'])->assertOk();
-        $this->assertSame(['failed', 'succeeded'], [Refund::sole()->status, $payment->fresh()->status]);
-        $this->assertSame(4800, BookingService::refundable($payment->fresh()));
+        $this->assertSame(['failed', 'pending'], Refund::orderBy('id')->pluck('status')->all());
+        $this->assertSame('refunded', $payment->fresh()->status);
 
-        // Une notification pour un remboursement inconnu ne change rien.
+        // Le second essai échoue aussi : la somme revient en avoir, sur la même note de crédit.
+        $this->notify('refund.failed', ['id' => 're_test_10', 'object' => 'refund', 'status' => 'failed'])->assertOk();
+        $last = Refund::orderByDesc('id')->first();
+        $this->assertSame(['store_credit', 'succeeded', 4800], [$last->method, $last->status, $last->amount_cents]);
+        $this->assertSame(1, Refund::pluck('credit_note_id')->unique()->count());
+        $this->assertSame(4800, (int) StoreCredit::where('user_id', $this->lucas->id)->sum('remaining_cents'));
+        $this->assertSame(['refunded', 0], [$payment->fresh()->status, BookingService::refundable($payment->fresh())]);
+
+        // Une notification rejouée ou inconnue ne rend rien une seconde fois.
+        $this->notify('refund.failed', ['id' => 're_test_10', 'object' => 'refund', 'status' => 'failed'])->assertOk();
         $this->notify('refund.updated', ['id' => 're_inconnu', 'object' => 'refund', 'status' => 'succeeded'])->assertOk();
+        $this->assertSame(3, Refund::count());
     }
 
-    public function test_a_refund_after_a_failed_one_issues_a_correct_credit_note(): void
+    public function test_a_retry_refused_at_once_by_stripe_gives_the_credit_directly(): void
     {
         $payment = $this->paid();
-        app(StripePayments::class)->shouldReceive('refund')->once()->andReturn(StripeRefund::constructFrom(['id' => 're_test_9', 'status' => 'pending']));
+        $stripe = app(StripePayments::class);
+        $stripe->shouldReceive('refund')->once()->andReturn(StripeRefund::constructFrom(['id' => 're_test_9', 'status' => 'pending']));
         app(BookingService::class)->cancel($this->booking->fresh(), $this->lucas);
+
+        $stripe->shouldReceive('refund')->once()->andThrow(new BookingException('Le remboursement n’a pas abouti.'));
         $this->notify('refund.failed', ['id' => 're_test_9', 'object' => 'refund', 'status' => 'failed'])->assertOk();
 
-        // Le gérant rembourse à nouveau : la note échouée ne compte plus, la nouvelle reprend tout le hors TVA de la facture.
-        app(StripePayments::class)->shouldReceive('refund')->once()->andReturn(StripeRefund::constructFrom(['id' => 're_test_10', 'status' => 'succeeded']));
-        $note = app(BookingService::class)->refund($payment->fresh(), 4800, 'Remboursement refait.', 'dispute_accepted');
-        $invoice = Invoice::where('payment_id', $payment->id)->sole();
-
-        $this->assertSame([$invoice->net_cents, $invoice->vat_cents], [$note->net_cents, $note->vat_cents]);
+        $this->assertSame(['original_payment', 'store_credit'], Refund::orderBy('id')->pluck('method')->all());
+        $this->assertSame(4800, (int) StoreCredit::where('user_id', $this->lucas->id)->sum('remaining_cents'));
+        $this->assertSame('refunded', $payment->fresh()->status);
     }
 
     public function test_an_old_refund_notification_arriving_late_does_not_undo_the_last_one(): void
     {
         $payment = $this->paid();
-        app(StripePayments::class)->shouldReceive('refund')->once()->andReturn(StripeRefund::constructFrom(['id' => 're_test_9', 'status' => 'pending']));
+        $stripe = app(StripePayments::class);
+        $stripe->shouldReceive('refund')->once()->andReturn(StripeRefund::constructFrom(['id' => 're_test_9', 'status' => 'pending']));
         app(BookingService::class)->cancel($this->booking->fresh(), $this->lucas);
 
         // « Réussi » arrive avant l'ancien « en attente » : le remboursement reste réussi.
@@ -188,9 +203,11 @@ class StripeWebhookTest extends TestCase
         $this->notify('refund.updated', ['id' => 're_test_9', 'object' => 'refund', 'status' => 'pending'])->assertOk();
         $this->assertSame(['succeeded', 'refunded'], [Refund::sole()->status, $payment->fresh()->status]);
 
-        // Plus tard, la banque le refuse. Un « réussi » rejoué ensuite ne le fait pas revivre.
+        // Plus tard, la banque le refuse et le nouvel essai passe. Un « réussi » rejoué ensuite ne fait pas revivre l'ancien.
+        $stripe->shouldReceive('refund')->once()->andReturn(StripeRefund::constructFrom(['id' => 're_test_10', 'status' => 'succeeded']));
         $this->notify('refund.failed', ['id' => 're_test_9', 'object' => 'refund', 'status' => 'failed'])->assertOk();
         $this->notify('refund.updated', ['id' => 're_test_9', 'object' => 'refund', 'status' => 'succeeded'])->assertOk();
-        $this->assertSame(['failed', 'succeeded'], [Refund::sole()->status, $payment->fresh()->status]);
+        $this->assertSame(['failed', 'succeeded'], Refund::orderBy('id')->pluck('status')->all());
+        $this->assertSame('refunded', $payment->fresh()->status);
     }
 }

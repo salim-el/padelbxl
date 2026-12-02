@@ -759,9 +759,34 @@ class BookingService
             $refund->update(['status' => $status]);
             $payment = Payment::whereKey($refund->payment_id)->lockForUpdate()->firstOrFail();
             if (in_array($payment->status, ['succeeded', 'partially_refunded', 'refunded'], true)) {
+                if ($status === 'failed' && $refund->method === 'original_payment') {
+                    $this->replaceFailedRefund($refund, $payment);
+                }
                 self::settleStatus($payment);
             }
         });
+    }
+
+    /** Un remboursement refusé par la banque est réessayé une fois chez Stripe, puis rendu en avoir au payeur. */
+    private function replaceFailedRefund(Refund $failed, Payment $payment): void
+    {
+        $tries = Refund::where('credit_note_id', $failed->credit_note_id)->where('method', 'original_payment')->where('status', 'failed')->count();
+        $stripeRefund = null;
+        if ($tries < 2) {
+            try {
+                $stripeRefund = $this->stripe->refund($payment->provider_reference, $failed->amount_cents, 'refund-retry-' . $failed->id);
+            } catch (BookingException $e) {
+                report($e);
+            }
+        }
+        $method = $stripeRefund ? 'original_payment' : 'store_credit';
+        $refund = Refund::create([
+            'payment_id' => $payment->id, 'amount_cents' => $failed->amount_cents, 'reason' => $failed->reason, 'method' => $method,
+            'status' => self::refundStatus($stripeRefund?->status), 'credit_note_id' => $failed->credit_note_id, 'stripe_refund_id' => $stripeRefund?->id,
+        ]);
+        if ($method === 'store_credit') {
+            $this->credits->grant(User::findOrFail($payment->payer_id), $failed->amount_cents, 'refund', $refund);
+        }
     }
 
     /** F9 : état d'un remboursement selon Stripe. Sans Stripe (avoir, comptoir, paiement simulé), il est fait tout de suite. */
