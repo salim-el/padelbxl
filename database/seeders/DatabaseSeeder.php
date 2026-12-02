@@ -28,6 +28,9 @@ class DatabaseSeeder extends Seeder
     // Conditions 2026.3, sans blocage après des paiements abandonnés. La migration 2026_11_30_000002 les publie sur une base en service.
     public const TERMS_2026_3_PUBLISHED_AT = '2026-11-30 00:00:00';
 
+    // Vie privée 2026.2, au nom d'ArenaBxl. La migration 2026_12_02_000002 la publie sur une base en service.
+    public const PRIVACY_2026_2_PUBLISHED_AT = '2026-12-02 00:00:00';
+
     public function run(): void
     {
         foreach (range(1, 6) as $i) {
@@ -76,7 +79,7 @@ class DatabaseSeeder extends Seeder
         }
     }
 
-    /** Versions 2026.1 des conditions générales et de la politique de vie privée, puis 2026.2 des conditions. Le texte complet est la page publique. */
+    /** Versions 2026.1 des conditions générales et de la politique de vie privée, puis 2026.2 et 2026.3 des conditions et 2026.2 de la vie privée. Le texte complet est la page publique. */
     public static function legalDocuments(): void
     {
         // T09 : le texte complet de chaque version, dans chaque langue (resources/legal).
@@ -96,6 +99,10 @@ class DatabaseSeeder extends Seeder
             LegalDocument::firstOrCreate(
                 ['type' => 'terms', 'version' => '2026.3', 'locale' => $locale],
                 ['content' => LegalDocument::fullText('terms', '2026.3', $locale), 'published_at' => self::TERMS_2026_3_PUBLISHED_AT]
+            );
+            LegalDocument::firstOrCreate(
+                ['type' => 'privacy', 'version' => '2026.2', 'locale' => $locale],
+                ['content' => LegalDocument::fullText('privacy', '2026.2', $locale), 'published_at' => self::PRIVACY_2026_2_PUBLISHED_AT]
             );
         }
     }

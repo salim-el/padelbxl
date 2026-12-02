@@ -1,0 +1,59 @@
+Privacybeleid
+
+Wie verwerkt je gegevens
+:name is verwerkingsverantwoordelijke voor de gegevens van zijn spelers. ArenaBxl is zijn reserveringssoftware.
+Adres: :address.
+E-mail: :email.
+De hostingprovider en de e-maildienst verwerken de gegevens voor de club, onder contract.
+
+De bewaarde gegevens
+Je account: naam, e-mail, gekozen taal en wachtwoord, bewaard als hash, nooit leesbaar. Voor een onderneming ook haar naam en btw-nummer.
+Je reserveringen, betalingen, facturen en creditnota’s.
+Het e-mailadres van een partner die je uitnodigt.
+Voor een klant aan het onthaal: zijn naam en een e-mail of telefoonnummer.
+Je QR-code: alleen de hash ervan wordt bewaard.
+De doorgangen aan de toegangszuil: terrein, uur en resultaat.
+De gevoelige handelingen van het personeel, in een logboek.
+Een bericht via het contactformulier gaat per e-mail naar de club. Het wordt niet in de applicatie bewaard.
+
+Waarom
+Het account, de reserveringen en de QR-code dienen om het reserveringscontract uit te voeren.
+Facturen en creditnota’s zijn een wettelijke verplichting.
+Het logboek van de toegangszuil en dat van het personeel dienen de veiligheid en de behandeling van geschillen. Dat is het gerechtvaardigd belang van de club.
+
+Hoe lang
+Het account blijft bestaan zolang het actief is.
+Je kunt je account uitschakelen in je instellingen. Je komende reserveringen moet je eerst annuleren.
+Een uitgeschakeld account wordt verborgen. Dertig dagen later worden de naam, het e-mailadres en de ondernemingsgegevens vervangen. Het wachtwoord, de tweestapsverificatie en de toegangstokens worden gewist.
+Facturen en creditnota’s behouden de naam van de klant. Ze worden 7 jaar bewaard, zoals het Btw-wetboek vraagt.
+De doorgangen aan de toegangszuil worden na drie maanden gewist.
+Het logboek van de handelingen van het personeel wordt na een jaar gewist.
+
+Wie ziet je gegevens
+Het personeel van de club, om de reserveringen te beheren.
+De organisator ziet het e-mailadres dat hij voor een genodigde intikte, nooit de naam van diens account.
+Een lid dat een open plaats neemt, ziet alleen de voornaam van de organisator.
+De toegangszuil toont alleen de voornaam van de speler die binnenkomt.
+De open data van de club tonen alleen de vrije tijdsloten, nooit wie speelt.
+
+Beveiliging
+Een wachtwoord telt minstens 15 tekens. Een wachtwoord dat al in een bekend datalek opdook, wordt geweigerd.
+Het personeel van de club logt in met tweestapsverificatie.
+Het aantal pogingen op gevoelige formulieren is beperkt.
+
+Je rechten
+Je bekijkt en verbetert je naam en e-mailadres in je instellingen.
+Je downloadt een kopie van je gegevens, in een JSON-bestand, via je instellingen.
+Je kunt je account uitschakelen. Het wordt dertig dagen later geanonimiseerd, of meteen als je dat vraagt.
+Om je rechten uit te oefenen, mail je naar :email.
+Voor elke andere vraag over je gegevens kun je terecht aan het onthaal van de club.
+Je kunt een klacht indienen bij de Gegevensbeschermingsautoriteit.
+
+Cookies
+ArenaBxl gebruikt alleen noodzakelijke cookies. Er is geen bezoekersmeting en geen reclame, dus je hoeft niets toe te staan. Een banner meldt je dat bij je eerste bezoek.
+Het sessiecookie houdt je ingelogd. Het vervalt na twee uur zonder activiteit.
+Het cookie XSRF-TOKEN beschermt je formulieren tegen een verzoek dat zonder jouw medeweten wordt verstuurd.
+Het cookie „Ingelogd blijven” bestaat alleen als je dat vakje aanvinkt bij het inloggen.
+Het cookie sidebar:state onthoudt 7 dagen lang of het zijmenu open staat.
+De gekozen taal wordt bewaard in de sessie en in je account.
+Sluit je de banner, dan noteert je browser dat zes maanden lang in zijn lokale opslag. Die notitie verlaat je toestel niet.
