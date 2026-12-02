@@ -207,39 +207,46 @@ export default function Home({ prices }: { prices: Price[] }) {
                         </dl>
                     </section>
 
-                    <section id="comment" className="mx-auto max-w-[1180px] scroll-mt-16 px-4 py-20 md:px-10">
-                        <h2 className="text-[22px] font-bold uppercase">{t('Comment ça marche')}</h2>
-                        <p className="mt-2 max-w-2xl text-[#5F6B78]">
-                            {t('Quatre étapes, du planning au terrain. Le prix se partage entre tous les joueurs.')}
-                        </p>
-                        <ol className="mt-8 grid gap-4 md:grid-cols-2">
-                            <Step
-                                n={1}
-                                title="Choisissez un créneau"
-                                text="Le planning montre les terrains libres en temps réel, sans compte. Les tarifs donnent la durée d’un créneau pour chaque sport."
-                            />
-                            <Step
-                                n={2}
-                                title="Partagez le prix"
-                                text="Invitez vos partenaires par e-mail : jusqu’à 3 au padel, 9 au foot. Chacun paie sa part en ligne et reçoit sa propre facture."
-                            />
-                            <Step
-                                n={3}
-                                title="Payez votre part"
-                                text="Le créneau est bloqué 10 minutes pour vous. Annulation remboursée jusqu’à 24 h avant le match."
-                            />
-                            <Step
-                                n={4}
-                                title="Entrez avec votre QR code"
-                                text="Chaque joueur reçoit son propre QR code. Il ouvre le terrain 15 minutes avant le début : pas de clé, pas d’attente à l’accueil."
-                            />
-                        </ol>
+                    <section id="comment" className="relative isolate scroll-mt-16 py-20">
+                        {/* Même filigrane de raquettes, balles et buts que la connexion. */}
+                        <div
+                            aria-hidden
+                            className="absolute inset-0 -z-10 bg-[url(/images/motif-sport.svg)] bg-[length:640px_640px] bg-repeat opacity-[0.12]"
+                        />
+                        <div className="mx-auto max-w-[1180px] px-4 md:px-10">
+                            <h2 className="text-[22px] font-bold uppercase">{t('Comment ça marche')}</h2>
+                            <p className="mt-2 max-w-2xl text-[#5F6B78]">
+                                {t('Quatre étapes, du planning au terrain. Le prix se partage entre tous les joueurs.')}
+                            </p>
+                            <ol className="mt-8 grid gap-4 md:grid-cols-2">
+                                <Step
+                                    n={1}
+                                    title="Choisissez un créneau"
+                                    text="Le planning montre les terrains libres en temps réel, sans compte. Les tarifs donnent la durée d’un créneau pour chaque sport."
+                                />
+                                <Step
+                                    n={2}
+                                    title="Partagez le prix"
+                                    text="Invitez vos partenaires par e-mail : jusqu’à 3 au padel, 9 au foot. Chacun paie sa part en ligne et reçoit sa propre facture."
+                                />
+                                <Step
+                                    n={3}
+                                    title="Payez votre part"
+                                    text="Le créneau est bloqué 10 minutes pour vous. Annulation remboursée jusqu’à 24 h avant le match."
+                                />
+                                <Step
+                                    n={4}
+                                    title="Entrez avec votre QR code"
+                                    text="Chaque joueur reçoit son propre QR code. Il ouvre le terrain 15 minutes avant le début : pas de clé, pas d’attente à l’accueil."
+                                />
+                            </ol>
+                        </div>
                     </section>
 
-                    <section id="tarifs" className="scroll-mt-16 bg-white py-20">
+                    <section id="tarifs" className="scroll-mt-16 bg-[#c8e64a] py-20">
                         <div className="mx-auto max-w-[1180px] px-4 md:px-10">
                             <h2 className="text-[22px] font-bold uppercase">{t('Tarifs')}</h2>
-                            <p className="mt-2 max-w-2xl text-[#5F6B78]">
+                            <p className="mt-2 max-w-2xl text-[#2A3644]">
                                 {t(
                                     'Prix par terrain et par créneau, TVA de 6 % comprise. Le prix se partage entre les joueurs : chacun paie sa part.',
                                 )}
@@ -250,7 +257,7 @@ export default function Home({ prices }: { prices: Price[] }) {
                                     const { players, minutes } = groups[sport][0];
 
                                     return (
-                                        <article key={sport} className="overflow-hidden rounded-2xl border border-[#DAD7CC]">
+                                        <article key={sport} className="overflow-hidden rounded-2xl bg-white shadow-lg shadow-[#0E1B2C]/10">
                                             <header className="flex flex-wrap items-baseline justify-between gap-2 bg-[#0E1B2C] px-6 py-4 text-[#F7F6F1]">
                                                 <h3 className="text-[22px] font-bold uppercase">{t(SPORT_LABELS[sport])}</h3>
                                                 <p className="text-sm text-[#F7F6F1]/80">
@@ -279,7 +286,7 @@ export default function Home({ prices }: { prices: Price[] }) {
                                     );
                                 })}
                             </div>
-                            <p className="mt-6 flex items-start gap-3 rounded-xl bg-[#EEF4D6] p-4 text-[#0E1B2C]">
+                            <p className="mt-6 flex items-start gap-3 rounded-xl bg-white/70 p-4 text-[#0E1B2C]">
                                 <span>
                                     {t(
                                         'L’organisateur invite ses partenaires. Chacun paie sa part en ligne et reçoit sa facture et son QR code. À 24 h du match, l’organisateur règle les parts encore impayées.',
