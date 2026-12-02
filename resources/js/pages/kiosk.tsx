@@ -127,7 +127,12 @@ export default function Kiosk({ courts, result }: { courts: { id: number; name: 
                     onChange={(e) => setData('token', e.target.value)}
                     autoComplete="off"
                 />
-                <Button type="submit" variant="secondary" disabled={processing || !data.token}>
+                {/* Fond crème : le bouton marine par défaut disparaissait sur le fond marine de la borne. */}
+                <Button
+                    type="submit"
+                    disabled={processing || !data.token}
+                    className="bg-[#F7F6F1] text-[#0E1B2C] hover:bg-white focus-visible:ring-offset-[#0E1B2C]"
+                >
                     {t('Valider')}
                 </Button>
             </form>
