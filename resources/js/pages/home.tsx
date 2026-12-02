@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { CalendarDays, CreditCard, QrCode, Users } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 type Price = { name: string; start: string; end: string; price_cents: number; sport: string; players: number; minutes: number };
 
@@ -75,6 +76,14 @@ export default function Home({ prices }: { prices: Price[] }) {
         return acc;
     }, {});
     const sports = Object.keys(SPORT_LABELS).filter((s) => groups[s]);
+    // L'en-tête suit le défilement et rétrécit dès qu'on quitte le haut de la page.
+    const [scrolled, setScrolled] = useState(false);
+    useEffect(() => {
+        const onScroll = () => setScrolled(window.scrollY > 40);
+        onScroll();
+        window.addEventListener('scroll', onScroll, { passive: true });
+        return () => window.removeEventListener('scroll', onScroll);
+    }, []);
 
     return (
         <>
@@ -94,13 +103,22 @@ export default function Home({ prices }: { prices: Price[] }) {
                     {t('Aller au contenu')}
                 </a>
 
-                <header className={NAVY}>
+                <header className={cn(NAVY, 'sticky top-0 z-40 motion-safe:transition-shadow', scrolled && 'shadow-lg shadow-black/20')}>
                     <nav
                         aria-label={t('Navigation principale')}
-                        className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-3 px-4 py-2 md:gap-4 md:px-10"
+                        className={cn(
+                            'mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-3 px-4 motion-safe:transition-all md:gap-4 md:px-10',
+                            'py-2',
+                        )}
                     >
                         <Link href="/" aria-label={t('ArenaBxl, accueil')} className="shrink-0">
-                            <img src="/images/logo-fond-sombre.webp" alt="ArenaBxl" width={1200} height={428} className="h-9 w-auto md:h-12" />
+                            <img
+                                src="/images/logo-fond-sombre.webp"
+                                alt="ArenaBxl"
+                                width={1200}
+                                height={428}
+                                className={cn('w-auto motion-safe:transition-all', scrolled ? 'h-9' : 'h-9 md:h-12')}
+                            />
                         </Link>
                         <ul className="hidden items-center gap-6 text-sm font-semibold md:flex">
                             <li>
@@ -119,8 +137,8 @@ export default function Home({ prices }: { prices: Price[] }) {
                                 </Link>
                             </li>
                         </ul>
-                        {/* Charte : en-tête marine de 56 à 72 px, avec logo, langue et compte. Sur mobile, seule « Connexion » tient
-                            sur la ligne : « Inscription » reste sur la page de connexion, « Réserver » juste en dessous dans l'accueil. */}
+                        {/* Charte : en-tête marine de 56 à 72 px, avec logo, langue et compte. Un seul bouton mène à la connexion,
+                            qui propose aussi l'inscription. Sur mobile, « Réserver » est juste en dessous dans l'accueil. */}
                         <div className="flex flex-wrap items-center justify-end gap-2 md:gap-3">
                             <LanguageSwitcher />
                             {auth.user ? (
@@ -128,17 +146,12 @@ export default function Home({ prices }: { prices: Price[] }) {
                                     {t('Mon espace')}
                                 </Link>
                             ) : (
-                                <>
-                                    <Link href="/login" className="text-sm font-semibold hover:underline">
-                                        {t('Connexion')}
-                                    </Link>
-                                    <Link
-                                        href="/register"
-                                        className="hidden rounded-md border border-[#F7F6F1]/40 px-4 py-2 text-[15px] font-bold transition hover:bg-white/10 md:inline-block"
-                                    >
-                                        {t('Inscription')}
-                                    </Link>
-                                </>
+                                <Link
+                                    href="/login"
+                                    className="rounded-md border border-[#F7F6F1]/40 px-3 py-2 text-sm font-bold transition hover:bg-white/10 md:px-4 md:text-[15px]"
+                                >
+                                    {t('Connexion / Inscription')}
+                                </Link>
                             )}
                             {/* Un seul bouton principal par écran : « Réserver » reste secondaire ici. cn() retire px-6 py-3 de GHOST au profit de px-4 py-2. */}
                             <Link href="/planning" className={cn(GHOST, 'hidden px-4 py-2 md:inline-flex')}>
@@ -196,7 +209,7 @@ export default function Home({ prices }: { prices: Price[] }) {
                         </dl>
                     </section>
 
-                    <section id="comment" className="mx-auto max-w-[1180px] px-4 py-20 md:px-10">
+                    <section id="comment" className="mx-auto max-w-[1180px] scroll-mt-16 px-4 py-20 md:px-10">
                         <h2 className="text-[22px] font-bold uppercase">{t('Comment ça marche')}</h2>
                         <p className="mt-2 max-w-2xl text-[#5F6B78]">
                             {t('Quatre étapes, du planning au terrain. Le prix se partage entre tous les joueurs.')}
@@ -229,7 +242,7 @@ export default function Home({ prices }: { prices: Price[] }) {
                         </ol>
                     </section>
 
-                    <section id="tarifs" className="bg-white py-20">
+                    <section id="tarifs" className="scroll-mt-16 bg-white py-20">
                         <div className="mx-auto max-w-[1180px] px-4 md:px-10">
                             <h2 className="text-[22px] font-bold uppercase">{t('Tarifs')}</h2>
                             <p className="mt-2 max-w-2xl text-[#5F6B78]">
