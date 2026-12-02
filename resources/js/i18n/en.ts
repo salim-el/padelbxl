@@ -200,6 +200,7 @@ const en: Record<string, string> = {
     vous: 'you',
     'Parties où l’on vous invite': 'Games you are invited to',
     'Vos réservations': 'Your bookings',
+    'Ouvrir la carte en grand': 'Open the full map',
     'Suivez le club': 'Follow the club',
     'Venir au club': 'Getting to the club',
     'Carte du club': 'Map of the club',

@@ -200,6 +200,7 @@ const nl: Record<string, string> = {
     vous: 'jij',
     'Parties où l’on vous invite': 'Matchen waarvoor je uitgenodigd bent',
     'Vos réservations': 'Jouw reservaties',
+    'Ouvrir la carte en grand': 'Grote kaart openen',
     'Suivez le club': 'Volg de club',
     'Venir au club': 'Naar de club komen',
     'Carte du club': 'Kaart van de club',

@@ -6,7 +6,7 @@ import LegalLayout, { clubAddress, type Club } from '@/layouts/legal-layout';
 import { useT } from '@/lib/i18n';
 import { type SharedData } from '@/types';
 import { useForm, usePage } from '@inertiajs/react';
-import { CircleCheck, Facebook, Instagram, Mail, Map, MapPin, ShieldCheck, Youtube } from 'lucide-react';
+import { CircleCheck, Facebook, Instagram, Mail, MapPin, Youtube } from 'lucide-react';
 import { FormEventHandler, useState } from 'react';
 
 const MAX_MESSAGE = 2000;
@@ -75,7 +75,6 @@ export default function Contact({ club, sent }: { club: Club; sent: boolean }) {
                                         </a>
                                     </li>
                                     <li className="flex gap-3 text-[#F7F6F1]/80">
-                                        <ShieldCheck className="text-primary size-5 shrink-0" aria-hidden />
                                         <span>
                                             {t(
                                                 'Votre nom, votre e-mail et votre message partent par e-mail au club. L’application ne les garde pas.',
@@ -173,7 +172,6 @@ export default function Contact({ club, sent }: { club: Club; sent: boolean }) {
 
                     <section aria-labelledby="acces" className="bg-card mt-6 overflow-hidden rounded-2xl border shadow-sm">
                         <h2 id="acces" className="flex items-center gap-2 px-6 pt-5 text-[22px] font-bold">
-                            <Map className="size-5 text-[#1D5C7A]" aria-hidden />
                             {t('Venir au club')}
                         </h2>
                         {address && <p className="px-6 pt-1 text-sm text-[#5F6B78]">{address}</p>}
@@ -181,14 +179,20 @@ export default function Contact({ club, sent }: { club: Club; sent: boolean }) {
                             {/* La carte vient d'OpenStreetMap : rien ne part chez eux avant le clic du visiteur. */}
                             {showMap ? (
                                 <>
+                                    {/* Charte : carte passée en marine, repère vert balle. Elle reste fixe pour que le repère
+                                        tombe toujours sur l'adresse ; le lien en dessous l'ouvre en grand. */}
                                     <iframe
                                         title={t('Carte du club')}
-                                        src={`https://www.openstreetmap.org/export/embed.html?bbox=${MAP.bbox}&layer=mapnik&marker=${MAP.lat},${MAP.lon}`}
-                                        className="h-full w-full border-0 grayscale sepia-[15%]"
+                                        src={`https://www.openstreetmap.org/export/embed.html?bbox=${MAP.bbox}&layer=mapnik`}
+                                        className="pointer-events-none h-full w-full border-0 grayscale hue-rotate-180 invert"
+                                        tabIndex={-1}
                                         loading="lazy"
                                         referrerPolicy="no-referrer"
                                     />
-                                    <span aria-hidden className="pointer-events-none absolute inset-0 bg-[#1D5C7A]/15 mix-blend-multiply" />
+                                    <span aria-hidden className="pointer-events-none absolute inset-0 bg-[#0E1B2C]/55 mix-blend-multiply" />
+                                    <span aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-full">
+                                        <MapPin className="fill-primary size-10 text-[#0E1B2C]" strokeWidth={1.5} />
+                                    </span>
                                 </>
                             ) : (
                                 <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
@@ -202,10 +206,20 @@ export default function Contact({ club, sent }: { club: Club; sent: boolean }) {
                                 </div>
                             )}
                         </div>
-                        <p className="px-6 py-3 text-xs text-[#5F6B78]">
-                            ©{' '}
-                            <a href="https://www.openstreetmap.org/copyright" className="underline">
-                                {t('les contributeurs d’OpenStreetMap')}
+                        <p className="flex flex-wrap items-center justify-between gap-2 px-6 py-3 text-xs text-[#5F6B78]">
+                            <span>
+                                ©{' '}
+                                <a href="https://www.openstreetmap.org/copyright" className="underline">
+                                    {t('les contributeurs d’OpenStreetMap')}
+                                </a>
+                            </span>
+                            <a
+                                href={`https://www.openstreetmap.org/?mlat=${MAP.lat}&mlon=${MAP.lon}#map=16/${MAP.lat}/${MAP.lon}`}
+                                className="font-semibold text-[#1D5C7A] underline underline-offset-4"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                {t('Ouvrir la carte en grand')}
                             </a>
                         </p>
                     </section>
