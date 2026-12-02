@@ -1,6 +1,7 @@
 import LanguageSwitcher from '@/components/language-switcher';
 import { useT } from '@/lib/i18n';
 import { Head, Link } from '@inertiajs/react';
+import { ArrowLeft } from 'lucide-react';
 import { type ReactNode } from 'react';
 
 /** Coordonnées du club, reprises du .env (CLUB_*). Une valeur absente vaut null. */
@@ -22,31 +23,46 @@ export default function LegalLayout({
     title,
     version,
     sections = [],
+    wide = false,
     children,
 }: {
     title: string;
     version?: string;
     sections?: Section[];
+    // La page de contact pose deux colonnes : elle a besoin de plus de place qu'un texte à lire.
+    wide?: boolean;
     children?: ReactNode;
 }) {
     const t = useT();
+    const width = wide ? 'max-w-7xl' : 'max-w-3xl';
 
     return (
         <>
             <Head title={title} />
-            <div className="min-h-screen bg-[#F7F6F1] text-[#0E1B2C]">
+            {/* Colonne flexible : sur une page courte, le pied de page reste collé en bas de l'écran. */}
+            <div className="flex min-h-screen flex-col bg-[#F7F6F1] text-[#0E1B2C]">
                 <header className="bg-[#0E1B2C] text-[#F7F6F1]">
                     <nav
                         aria-label={t('Navigation principale')}
-                        className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-2 md:px-10"
+                        className={`mx-auto flex w-full ${width} items-center justify-between gap-4 px-4 py-2 md:px-10`}
                     >
-                        <Link href="/" aria-label={t('ArenaBxl, accueil')}>
+                        {/* -ml-1.5 : l'image du logo a 6 px de vide à gauche ; le dessin s'aligne ainsi sur le titre de la page. */}
+                        <Link href="/" aria-label={t('ArenaBxl, accueil')} className="-ml-1.5">
                             <img src="/images/logo-fond-sombre.webp" alt="ArenaBxl" width={1200} height={428} className="h-12 w-auto" />
                         </Link>
-                        <LanguageSwitcher />
+                        <div className="flex items-center gap-4">
+                            <Link
+                                href="/"
+                                className="group inline-flex items-center gap-2 rounded-full border border-[#F7F6F1]/40 px-4 py-1.5 text-sm font-semibold transition hover:border-[#c8e64a] hover:bg-[#c8e64a] hover:text-[#0E1B2C] focus-visible:ring-2 focus-visible:ring-[#c8e64a] focus-visible:outline-none"
+                            >
+                                <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-0.5" aria-hidden />{' '}
+                                {t('Retour à l’accueil')}
+                            </Link>
+                            <LanguageSwitcher />
+                        </div>
                     </nav>
                 </header>
-                <main id="contenu" className="mx-auto max-w-3xl px-4 py-12 md:px-10">
+                <main id="contenu" className={`mx-auto w-full flex-1 ${width} px-4 py-12 md:px-10`}>
                     <h1 className="text-[34px] font-bold uppercase">{title}</h1>
                     {version && <p className="mt-2 text-sm text-[#5F6B78]">{t('Version du :date', { date: version })}</p>}
                     {sections.map((s) => (
@@ -62,7 +78,7 @@ export default function LegalLayout({
                     {children}
                 </main>
                 <footer className="bg-[#0E1B2C] py-8 text-sm text-[#F7F6F1]/70">
-                    <nav aria-label={t('Liens du pied de page')} className="mx-auto flex max-w-3xl flex-wrap gap-4 px-4 md:px-10">
+                    <nav aria-label={t('Liens du pied de page')} className={`mx-auto flex w-full ${width} flex-wrap gap-4 px-4 md:px-10`}>
                         <Link href="/" className="hover:underline">
                             {t('Accueil')}
                         </Link>

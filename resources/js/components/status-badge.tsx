@@ -17,7 +17,7 @@ export function StatusBadge({ status }: { status: string }) {
     const t = useT();
     return (
         <span
-            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${STYLES[status] ?? 'bg-muted text-muted-foreground'}`}
+            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${STYLES[status] ?? 'bg-muted text-muted-foreground'}`}
         >
             {t(STATUS_LABELS[status] ?? status)}
         </span>

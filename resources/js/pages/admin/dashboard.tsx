@@ -5,7 +5,7 @@ import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
 import { SPORT_LABELS, euros } from '@/lib/money';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { CalendarCheck, Gauge, ShieldAlert, TrendingUp, Wallet } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 
 type Stats = { bookings_today: number; occupancy: number; revenue_today_cents: number; revenue_month_cents: number };
@@ -42,16 +42,11 @@ const pill = 'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-s
 // Couleur de la discipline d'un terrain, comme sur la maquette : vert pour le padel, bleu pour le foot à 5.
 const SPORT_PILL: Record<string, string> = { padel: 'bg-[#EEF4D6] text-[#4E6600]', foot5: 'bg-[#E3F0F7] text-[#1D5C7A]' };
 
-function Stat({ label, value, icon: Icon }: { label: string; value: string; icon: typeof Gauge }) {
+function Stat({ label, value }: { label: string; value: string }) {
     return (
-        <div className="bg-card flex items-center gap-4 rounded-2xl border p-5 shadow-sm">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#0E1B2C] text-[#F7F6F1]">
-                <Icon className="size-6" aria-hidden />
-            </span>
-            <div>
-                <p className="text-muted-foreground text-sm">{label}</p>
-                <p className="text-2xl font-extrabold">{value}</p>
-            </div>
+        <div className="bg-card rounded-2xl border border-l-4 border-l-[#0E1B2C] p-5 shadow-sm">
+            <p className="text-muted-foreground text-sm">{label}</p>
+            <p className="mt-1 text-3xl font-extrabold">{value}</p>
         </div>
     );
 }
@@ -350,10 +345,10 @@ export default function Dashboard({
                 <PageHeader eyebrow={t('Espace gérant')} title={t('Tableau de bord')} />
 
                 <section aria-label={t('Chiffres du jour')} className="grid gap-3 md:grid-cols-2">
-                    <Stat icon={CalendarCheck} label={t('Réservations aujourd’hui')} value={String(stats.bookings_today)} />
-                    <Stat icon={Gauge} label={t('Occupation des terrains')} value={`${stats.occupancy} %`} />
-                    <Stat icon={Wallet} label={t('Encaissé aujourd’hui (TTC)')} value={euros(stats.revenue_today_cents)} />
-                    <Stat icon={TrendingUp} label={t('Encaissé ce mois (TTC)')} value={euros(stats.revenue_month_cents)} />
+                    <Stat label={t('Réservations aujourd’hui')} value={String(stats.bookings_today)} />
+                    <Stat label={t('Occupation des terrains')} value={`${stats.occupancy} %`} />
+                    <Stat label={t('Encaissé aujourd’hui (TTC)')} value={euros(stats.revenue_today_cents)} />
+                    <Stat label={t('Encaissé ce mois (TTC)')} value={euros(stats.revenue_month_cents)} />
                 </section>
 
                 {flags.length > 0 && (

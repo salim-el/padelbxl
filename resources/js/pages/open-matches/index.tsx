@@ -5,7 +5,6 @@ import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
 import { euros, ucfirst } from '@/lib/money';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Bell, CalendarDays, Clock, Gauge, Users } from 'lucide-react';
 import { useState } from 'react';
 
 type Match = {
@@ -31,7 +30,7 @@ export default function OpenMatches({ matches }: { matches: Match[] }) {
     return (
         <AppLayout breadcrumbs={[{ title: t('Parties ouvertes'), href: '/open-matches' }]}>
             <Head title={t('Parties ouvertes')} />
-            <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 p-4">
+            <div className="flex w-full flex-col gap-5 p-4">
                 <PageHeader eyebrow={t('Compléter une partie')} title={t('Parties ouvertes')} />
                 <p className="text-sm text-[#5F6B78]">
                     {t('Des membres cherchent des joueurs. Vous payez votre part et recevez votre propre QR code.')}
@@ -47,26 +46,17 @@ export default function OpenMatches({ matches }: { matches: Match[] }) {
                     <p className="bg-card rounded-xl border p-6 text-center text-sm">{t('Aucune partie ouverte pour le moment.')}</p>
                 )}
 
-                <ul className="flex flex-col gap-3">
+                <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
                     {matches.map((m) => (
                         <li key={m.id} className="bg-card rounded-2xl border p-5 shadow-sm">
                             <div className="flex items-start justify-between gap-3">
                                 <div>
                                     <h2 className="text-[22px] font-bold">{m.court}</h2>
                                     <ul className="mt-2 space-y-1 text-sm">
+                                        <li className="flex items-center gap-2">{ucfirst(m.date)}</li>
+                                        <li className="flex items-center gap-2">{m.time}</li>
+                                        {m.level && <li className="flex items-center gap-2">{t('Niveau :level', { level: m.level })}</li>}
                                         <li className="flex items-center gap-2">
-                                            <CalendarDays className="size-5 text-[#1D5C7A]" aria-hidden /> {ucfirst(m.date)}
-                                        </li>
-                                        <li className="flex items-center gap-2">
-                                            <Clock className="size-5 text-[#1D5C7A]" aria-hidden /> {m.time}
-                                        </li>
-                                        {m.level && (
-                                            <li className="flex items-center gap-2">
-                                                <Gauge className="size-5 text-[#1D5C7A]" aria-hidden /> {t('Niveau :level', { level: m.level })}
-                                            </li>
-                                        )}
-                                        <li className="flex items-center gap-2">
-                                            <Users className="size-5 text-[#1D5C7A]" aria-hidden />
                                             {m.free === 0 ? t('Complet') : m.free === 1 ? t('1 place libre') : t(':n places libres', { n: m.free })}
                                         </li>
                                     </ul>
@@ -104,11 +94,11 @@ export default function OpenMatches({ matches }: { matches: Match[] }) {
                                     </div>
                                 ) : m.waiting ? (
                                     <Button variant="outline" disabled={busy} onClick={() => send('delete', `/open-matches/${m.id}/waitlist`)}>
-                                        <Bell aria-hidden /> {t('Quitter la liste d’attente')}
+                                        {t('Quitter la liste d’attente')}
                                     </Button>
                                 ) : (
                                     <Button variant="outline" disabled={busy} onClick={() => send('post', `/open-matches/${m.id}/waitlist`)}>
-                                        <Bell aria-hidden /> {t('M’inscrire sur la liste d’attente')}
+                                        {t('M’inscrire sur la liste d’attente')}
                                     </Button>
                                 )}
                             </div>

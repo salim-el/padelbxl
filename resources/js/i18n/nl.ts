@@ -199,6 +199,26 @@ const nl: Record<string, string> = {
     'Prix partagé': 'Gedeelde prijs',
     vous: 'jij',
     'Parties où l’on vous invite': 'Matchen waarvoor je uitgenodigd bent',
+    'Vos réservations': 'Jouw reservaties',
+    'La carte est fournie par OpenStreetMap. Elle se charge dès que vous l’acceptez, puis à chaque visite.':
+        'De kaart komt van OpenStreetMap. Ze laadt zodra je ze aanvaardt, en daarna bij elk bezoek.',
+    'Créez-le en une minute pour réserver un terrain et partager le prix.':
+        'Maak er in een minuut een aan om een terrein te reserveren en de prijs te delen.',
+    'Déjà membre ?': 'Al lid?',
+    'Connectez-vous pour retrouver vos réservations et vos QR codes.': 'Log in om je reservaties en QR-codes terug te vinden.',
+    'Ouvrir la carte en grand': 'Grote kaart openen',
+    'Suivez le club': 'Volg de club',
+    'Venir au club': 'Naar de club komen',
+    'Carte du club': 'Kaart van de club',
+    'La carte est fournie par OpenStreetMap. Elle ne se charge que si vous le demandez.':
+        'De kaart komt van OpenStreetMap. Ze laadt pas als je erom vraagt.',
+    'Afficher la carte': 'Kaart tonen',
+    'les contributeurs d’OpenStreetMap': 'OpenStreetMap-bijdragers',
+    'Les terrains couverts du club': 'De overdekte terreinen van de club',
+    'Connexion / Inscription': 'Inloggen / Registreren',
+    'Voir la partie': 'Match bekijken',
+    'Voir la réservation': 'Reservatie bekijken',
+    'Finir le paiement': 'Betaling afronden',
     'Parties ouvertes': 'Open matchen',
     'Compléter une partie': 'Een match aanvullen',
     'Des membres cherchent des joueurs. Vous payez votre part et recevez votre propre QR code.':

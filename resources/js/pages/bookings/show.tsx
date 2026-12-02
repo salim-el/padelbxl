@@ -6,7 +6,7 @@ import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
 import { euros, SHARE_LABELS, ucfirst } from '@/lib/money';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { CalendarDays, Clock, Receipt, RotateCcw, Users } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 
 type Booking = {
@@ -79,12 +79,8 @@ export default function Show({ booking, qr, qr_window, movable, date_local, item
                             </div>
                             <h1 className="mt-1 text-[34px] font-bold uppercase">{booking.court}</h1>
                             <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                                <span className="flex items-center gap-1.5">
-                                    <CalendarDays className="size-5" aria-hidden /> {ucfirst(booking.date)}
-                                </span>
-                                <span className="flex items-center gap-1.5">
-                                    <Clock className="size-5" aria-hidden /> {booking.time}
-                                </span>
+                                <span className="flex items-center gap-1.5">{ucfirst(booking.date)}</span>
+                                <span className="flex items-center gap-1.5">{booking.time}</span>
                             </p>
                         </div>
                     </header>
@@ -120,7 +116,7 @@ export default function Show({ booking, qr, qr_window, movable, date_local, item
                             invoices.map((i) => (
                                 <p key={i.number} className="flex items-center justify-between gap-3">
                                     <span className="flex flex-wrap items-center gap-2">
-                                        <Receipt className="size-5 text-[#1D5C7A]" aria-hidden /> {t('Facture :number', { number: i.number })}
+                                        {t('Facture :number', { number: i.number })}
                                         <InvoiceLinks booking={booking.id} invoice={i.number} creditNotes={i.credit_notes} />
                                         {i.ubl && (
                                             <a
@@ -150,7 +146,7 @@ export default function Show({ booking, qr, qr_window, movable, date_local, item
                 {players.length > 0 && (
                     <section className="bg-card rounded-2xl border p-5" aria-labelledby="partage">
                         <h2 id="partage" className="mb-3 flex items-center gap-2 text-[22px] font-bold">
-                            <Users className="size-5 text-[#1D5C7A]" aria-hidden /> {t('Prix partagé')}
+                            {t('Prix partagé')}
                         </h2>
                         <ul className="space-y-2 text-sm">
                             {players.map((p, i) => (
@@ -215,7 +211,7 @@ export default function Show({ booking, qr, qr_window, movable, date_local, item
                                 href={`/planning?move=${booking.id}&date=${date_local}`}
                                 className="flex items-center justify-center gap-2 rounded-md border border-[#1D5C7A] px-4 py-2.5 text-[15px] font-bold text-[#1D5C7A] transition hover:bg-[#E3F0F7] focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none"
                             >
-                                <CalendarDays className="size-5" aria-hidden /> {t('Déplacer vers un autre créneau')}
+                                {t('Déplacer vers un autre créneau')}
                             </Link>
                         )}
                         <Button variant="destructive" disabled={busy} onClick={cancel}>
