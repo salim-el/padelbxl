@@ -1,6 +1,5 @@
 import { type SharedData } from '@/types';
 import { router, usePage } from '@inertiajs/react';
-import { Languages } from 'lucide-react';
 
 const LANGUES = [
     ['fr', 'FR', 'Français'],
@@ -14,8 +13,6 @@ export default function LanguageSwitcher({ className = '' }: { className?: strin
 
     return (
         <div role="group" aria-label="Langue · Taal · Language" className={`flex items-center gap-1 text-xs font-semibold ${className}`}>
-            {/* Icône masquée sur téléphone : l'en-tête doit tenir sur une ligne. */}
-            <Languages className="hidden size-5 sm:block" aria-hidden />
             {LANGUES.map(([code, court, nom]) => (
                 <button
                     key={code}
