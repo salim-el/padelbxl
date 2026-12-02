@@ -7,6 +7,7 @@ use App\Models\AccessPass;
 use App\Models\Booking;
 use App\Models\BookingItem;
 use App\Models\BookingPlayer;
+use App\Models\Chargeback;
 use App\Models\Court;
 use App\Models\CourtClosure;
 use App\Models\CreditNote;
@@ -759,7 +760,9 @@ class BookingService
             $refund->update(['status' => $status]);
             $payment = Payment::whereKey($refund->payment_id)->lockForUpdate()->firstOrFail();
             if (in_array($payment->status, ['succeeded', 'partially_refunded', 'refunded'], true)) {
-                if ($status === 'failed' && $refund->method === 'original_payment') {
+                // Seul un refus de la banque est réessayé. Pendant une contestation bancaire, le gérant tranche.
+                if ($stripeStatus === 'failed' && $refund->method === 'original_payment'
+                    && ! Chargeback::where('payment_id', $payment->id)->where('status', 'open')->exists()) {
                     $this->replaceFailedRefund($refund, $payment);
                 }
                 self::settleStatus($payment);
@@ -771,14 +774,11 @@ class BookingService
     private function replaceFailedRefund(Refund $failed, Payment $payment): void
     {
         $tries = Refund::where('credit_note_id', $failed->credit_note_id)->where('method', 'original_payment')->where('status', 'failed')->count();
-        $stripeRefund = null;
-        if ($tries < 2) {
-            try {
-                $stripeRefund = $this->stripe->refund($payment->provider_reference, $failed->amount_cents, 'refund-retry-' . $failed->id);
-            } catch (BookingException $e) {
-                report($e);
-            }
-        }
+        // Stripe injoignable : l'exception annule tout, la notification répond 503 et Stripe la renvoie.
+        // La clé d'idempotence empêche alors un second remboursement.
+        $stripeRefund = $tries < 2
+            ? $this->stripe->refund($payment->provider_reference, $failed->amount_cents, 'refund-retry-' . $failed->id)
+            : null;
         $method = $stripeRefund ? 'original_payment' : 'store_credit';
         $refund = Refund::create([
             'payment_id' => $payment->id, 'amount_cents' => $failed->amount_cents, 'reason' => $failed->reason, 'method' => $method,

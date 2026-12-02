@@ -176,19 +176,35 @@ class StripeWebhookTest extends TestCase
         $this->assertSame(3, Refund::count());
     }
 
-    public function test_a_retry_refused_at_once_by_stripe_gives_the_credit_directly(): void
+    public function test_stripe_unreachable_for_the_retry_asks_for_the_notification_again(): void
     {
         $payment = $this->paid();
         $stripe = app(StripePayments::class);
         $stripe->shouldReceive('refund')->once()->andReturn(StripeRefund::constructFrom(['id' => 're_test_9', 'status' => 'pending']));
         app(BookingService::class)->cancel($this->booking->fresh(), $this->lucas);
 
+        // Stripe ne répond pas : rien ne change et la notification répond 503 pour être renvoyée.
         $stripe->shouldReceive('refund')->once()->andThrow(new BookingException('Le remboursement n’a pas abouti.'));
+        $this->notify('refund.failed', ['id' => 're_test_9', 'object' => 'refund', 'status' => 'failed'])->assertStatus(503);
+        $this->assertSame(['pending', 0], [Refund::sole()->status, StoreCredit::count()]);
+
+        // Stripe renvoie la notification, le nouvel essai passe.
+        $stripe->shouldReceive('refund')->once()->andReturn(StripeRefund::constructFrom(['id' => 're_test_10', 'status' => 'succeeded']));
+        $this->notify('refund.failed', ['id' => 're_test_9', 'object' => 'refund', 'status' => 'failed'])->assertOk();
+        $this->assertSame(['failed', 'succeeded'], Refund::orderBy('id')->pluck('status')->all());
+        $this->assertSame([0, 'refunded'], [StoreCredit::count(), $payment->fresh()->status]);
+    }
+
+    public function test_a_failed_refund_under_a_bank_dispute_is_left_to_the_manager(): void
+    {
+        $payment = $this->paid();
+        app(StripePayments::class)->shouldReceive('refund')->once()->andReturn(StripeRefund::constructFrom(['id' => 're_test_9', 'status' => 'pending']));
+        app(BookingService::class)->cancel($this->booking->fresh(), $this->lucas);
+        Chargeback::create(['stripe_dispute_id' => 'dp_test_5', 'payment_id' => $payment->id, 'status' => 'open', 'opened_at' => now()]);
+
         $this->notify('refund.failed', ['id' => 're_test_9', 'object' => 'refund', 'status' => 'failed'])->assertOk();
 
-        $this->assertSame(['original_payment', 'store_credit'], Refund::orderBy('id')->pluck('method')->all());
-        $this->assertSame(4800, (int) StoreCredit::where('user_id', $this->lucas->id)->sum('remaining_cents'));
-        $this->assertSame('refunded', $payment->fresh()->status);
+        $this->assertSame(['failed', 0], [Refund::sole()->status, StoreCredit::count()]);
     }
 
     public function test_an_old_refund_notification_arriving_late_does_not_undo_the_last_one(): void
