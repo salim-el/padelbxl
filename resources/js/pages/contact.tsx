@@ -6,10 +6,19 @@ import LegalLayout, { clubAddress, type Club } from '@/layouts/legal-layout';
 import { useT } from '@/lib/i18n';
 import { type SharedData } from '@/types';
 import { useForm, usePage } from '@inertiajs/react';
-import { CircleCheck, Mail, MapPin, ShieldCheck } from 'lucide-react';
-import { FormEventHandler } from 'react';
+import { CircleCheck, Facebook, Instagram, Mail, Map, MapPin, ShieldCheck, Youtube } from 'lucide-react';
+import { FormEventHandler, useState } from 'react';
 
 const MAX_MESSAGE = 2000;
+
+// Centre d'Anderlecht : le club et sa rue sont fictifs, la carte montre la commune.
+const MAP = { lat: 50.8365, lon: 4.3083, bbox: '4.2960,50.8300,4.3210,50.8430' };
+
+const SOCIALS = [
+    { Icon: Instagram, name: 'Instagram', handle: '@arenabxl' },
+    { Icon: Facebook, name: 'Facebook', handle: 'Arena Padel Club' },
+    { Icon: Youtube, name: 'YouTube', handle: '@arenabxl' },
+];
 
 // Écrire au club (T03, F5). Le message part par e-mail au club ; l'application ne le garde pas.
 export default function Contact({ club, sent }: { club: Club; sent: boolean }) {
@@ -22,6 +31,7 @@ export default function Contact({ club, sent }: { club: Club; sent: boolean }) {
         message: '',
     });
     const address = clubAddress(club);
+    const [showMap, setShowMap] = useState(false);
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
@@ -33,105 +43,170 @@ export default function Contact({ club, sent }: { club: Club; sent: boolean }) {
             {!club.email ? (
                 <p className="mt-6">{t('Le formulaire n’est pas disponible pour le moment. Adressez-vous à l’accueil du club.')}</p>
             ) : (
-                <div className="mt-8 grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-                    <aside className="flex flex-col gap-5 rounded-2xl bg-[#0E1B2C] p-6 text-[#F7F6F1]">
-                        <h2 className="text-xl font-bold">{club.name ?? 'Arena Padel Club'}</h2>
-                        <p className="text-sm text-[#F7F6F1]/80">
-                            {t('Une question sur une réservation, une facture ou vos données ? Le club vous répond par e-mail.')}
-                        </p>
-                        <ul className="flex flex-col gap-4 text-sm">
-                            {address && (
-                                <li className="flex gap-3">
-                                    <MapPin className="text-primary size-5 shrink-0" aria-hidden />
-                                    <span>{address}</span>
-                                </li>
-                            )}
-                            <li className="flex gap-3">
-                                <Mail className="text-primary size-5 shrink-0" aria-hidden />
-                                <a href={`mailto:${club.email}`} className="break-all underline underline-offset-4 hover:text-white">
-                                    {club.email}
-                                </a>
-                            </li>
-                            <li className="flex gap-3 text-[#F7F6F1]/80">
-                                <ShieldCheck className="text-primary size-5 shrink-0" aria-hidden />
-                                <span>
-                                    {t('Votre nom, votre e-mail et votre message partent par e-mail au club. L’application ne les garde pas.')}
-                                </span>
-                            </li>
-                        </ul>
-                    </aside>
-
-                    <div className="bg-card rounded-2xl border p-6 shadow-sm">
-                        {/* La zone reste dans la page : un lecteur d'écran annonce le message quand il apparaît. */}
-                        <div role="status">
-                            {sent && (
-                                <p className="mb-5 flex items-center gap-2 rounded-xl bg-[#EEF4D6] px-4 py-3 font-medium text-[#2F6B3A]">
-                                    <CircleCheck className="size-5 shrink-0" aria-hidden />
-                                    {t('Message envoyé. Le club vous répondra par e-mail.')}
+                <>
+                    <div className="mt-8 grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+                        <aside className="flex flex-col gap-5 overflow-hidden rounded-2xl bg-[#0E1B2C] text-[#F7F6F1]">
+                            <img
+                                src="/images/arena-800.webp"
+                                srcSet="/images/arena-800.webp 800w, /images/arena-1600.webp 1600w"
+                                sizes="(min-width: 768px) 340px, 100vw"
+                                alt={t('Les terrains couverts du club')}
+                                width={800}
+                                height={450}
+                                loading="lazy"
+                                className="aspect-video w-full object-cover"
+                            />
+                            <div className="flex flex-col gap-5 px-6 pb-6">
+                                <h2 className="text-xl font-bold">{club.name ?? 'Arena Padel Club'}</h2>
+                                <p className="text-sm text-[#F7F6F1]/80">
+                                    {t('Une question sur une réservation, une facture ou vos données ? Le club vous répond par e-mail.')}
                                 </p>
+                                <ul className="flex flex-col gap-4 text-sm">
+                                    {address && (
+                                        <li className="flex gap-3">
+                                            <MapPin className="text-primary size-5 shrink-0" aria-hidden />
+                                            <span>{address}</span>
+                                        </li>
+                                    )}
+                                    <li className="flex gap-3">
+                                        <Mail className="text-primary size-5 shrink-0" aria-hidden />
+                                        <a href={`mailto:${club.email}`} className="break-all underline underline-offset-4 hover:text-white">
+                                            {club.email}
+                                        </a>
+                                    </li>
+                                    <li className="flex gap-3 text-[#F7F6F1]/80">
+                                        <ShieldCheck className="text-primary size-5 shrink-0" aria-hidden />
+                                        <span>
+                                            {t(
+                                                'Votre nom, votre e-mail et votre message partent par e-mail au club. L’application ne les garde pas.',
+                                            )}
+                                        </span>
+                                    </li>
+                                </ul>
+                                {/* Comptes fictifs, comme le club : affichés sans lien pour ne renvoyer vers le compte de personne. */}
+                                <div>
+                                    <p className="mb-2 text-xs font-semibold tracking-wide text-[#F7F6F1]/60 uppercase">{t('Suivez le club')}</p>
+                                    <ul className="flex flex-wrap gap-2 text-sm">
+                                        {SOCIALS.map(({ Icon, name, handle }) => (
+                                            <li key={name} className="flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5">
+                                                <Icon className="text-primary size-4" aria-hidden />
+                                                <span className="sr-only">{name} : </span>
+                                                {handle}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            </div>
+                        </aside>
+
+                        <div className="bg-card rounded-2xl border p-6 shadow-sm">
+                            {/* La zone reste dans la page : un lecteur d'écran annonce le message quand il apparaît. */}
+                            <div role="status">
+                                {sent && (
+                                    <p className="mb-5 flex items-center gap-2 rounded-xl bg-[#EEF4D6] px-4 py-3 font-medium text-[#2F6B3A]">
+                                        <CircleCheck className="size-5 shrink-0" aria-hidden />
+                                        {t('Message envoyé. Le club vous répondra par e-mail.')}
+                                    </p>
+                                )}
+                            </div>
+                            <form onSubmit={submit} className="space-y-5" noValidate>
+                                <div className="grid gap-5 md:grid-cols-2">
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="name">{t('Nom')}</Label>
+                                        <Input
+                                            id="name"
+                                            required
+                                            maxLength={100}
+                                            autoComplete="name"
+                                            value={data.name}
+                                            onChange={(e) => setData('name', e.target.value)}
+                                            aria-invalid={!!errors.name}
+                                            aria-describedby={errors.name ? 'name-error' : undefined}
+                                        />
+                                        <InputError id="name-error" message={errors.name} />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="email">{t('Adresse e-mail')}</Label>
+                                        <Input
+                                            id="email"
+                                            type="email"
+                                            required
+                                            maxLength={255}
+                                            autoComplete="email"
+                                            value={data.email}
+                                            onChange={(e) => setData('email', e.target.value)}
+                                            aria-invalid={!!errors.email}
+                                            aria-describedby={errors.email ? 'email-error' : undefined}
+                                        />
+                                        <InputError id="email-error" message={errors.email} />
+                                    </div>
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="message">{t('Message')}</Label>
+                                    <textarea
+                                        id="message"
+                                        required
+                                        minLength={10}
+                                        maxLength={MAX_MESSAGE}
+                                        rows={8}
+                                        value={data.message}
+                                        onChange={(e) => setData('message', e.target.value)}
+                                        aria-invalid={!!errors.message}
+                                        aria-describedby={errors.message ? 'message-count message-error' : 'message-count'}
+                                        className="border-input bg-card focus-visible:ring-ring w-full rounded-md border px-3 py-2 text-base focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden md:text-sm"
+                                    />
+                                    <div className="flex items-start justify-between gap-4">
+                                        <InputError id="message-error" message={errors.message} />
+                                        <span id="message-count" className="ml-auto text-xs text-[#5F6B78] tabular-nums">
+                                            {data.message.length} / {MAX_MESSAGE}
+                                        </span>
+                                    </div>
+                                </div>
+                                <div className="flex justify-end">
+                                    <Button type="submit" disabled={processing} className="w-full md:w-auto">
+                                        {t('Envoyer')}
+                                    </Button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <section aria-labelledby="acces" className="bg-card mt-6 overflow-hidden rounded-2xl border shadow-sm">
+                        <h2 id="acces" className="flex items-center gap-2 px-6 pt-5 text-[22px] font-bold">
+                            <Map className="size-5 text-[#1D5C7A]" aria-hidden />
+                            {t('Venir au club')}
+                        </h2>
+                        {address && <p className="px-6 pt-1 text-sm text-[#5F6B78]">{address}</p>}
+                        <div className="mt-4 aspect-[16/7] w-full bg-[#E6ECF2]">
+                            {/* La carte vient d'OpenStreetMap : rien ne part chez eux avant le clic du visiteur. */}
+                            {showMap ? (
+                                <iframe
+                                    title={t('Carte du club')}
+                                    src={`https://www.openstreetmap.org/export/embed.html?bbox=${MAP.bbox}&layer=mapnik&marker=${MAP.lat},${MAP.lon}`}
+                                    className="h-full w-full border-0"
+                                    loading="lazy"
+                                    referrerPolicy="no-referrer"
+                                />
+                            ) : (
+                                <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+                                    <MapPin className="size-8 text-[#1D5C7A]" aria-hidden />
+                                    <p className="max-w-md text-sm text-[#5F6B78]">
+                                        {t('La carte est fournie par OpenStreetMap. Elle ne se charge que si vous le demandez.')}
+                                    </p>
+                                    <Button type="button" variant="secondary" onClick={() => setShowMap(true)}>
+                                        {t('Afficher la carte')}
+                                    </Button>
+                                </div>
                             )}
                         </div>
-                        <form onSubmit={submit} className="space-y-5" noValidate>
-                            <div className="grid gap-5 md:grid-cols-2">
-                                <div className="grid gap-2">
-                                    <Label htmlFor="name">{t('Nom')}</Label>
-                                    <Input
-                                        id="name"
-                                        required
-                                        maxLength={100}
-                                        autoComplete="name"
-                                        value={data.name}
-                                        onChange={(e) => setData('name', e.target.value)}
-                                        aria-invalid={!!errors.name}
-                                        aria-describedby={errors.name ? 'name-error' : undefined}
-                                    />
-                                    <InputError id="name-error" message={errors.name} />
-                                </div>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="email">{t('Adresse e-mail')}</Label>
-                                    <Input
-                                        id="email"
-                                        type="email"
-                                        required
-                                        maxLength={255}
-                                        autoComplete="email"
-                                        value={data.email}
-                                        onChange={(e) => setData('email', e.target.value)}
-                                        aria-invalid={!!errors.email}
-                                        aria-describedby={errors.email ? 'email-error' : undefined}
-                                    />
-                                    <InputError id="email-error" message={errors.email} />
-                                </div>
-                            </div>
-                            <div className="grid gap-2">
-                                <Label htmlFor="message">{t('Message')}</Label>
-                                <textarea
-                                    id="message"
-                                    required
-                                    minLength={10}
-                                    maxLength={MAX_MESSAGE}
-                                    rows={8}
-                                    value={data.message}
-                                    onChange={(e) => setData('message', e.target.value)}
-                                    aria-invalid={!!errors.message}
-                                    aria-describedby={errors.message ? 'message-count message-error' : 'message-count'}
-                                    className="border-input bg-card focus-visible:ring-ring w-full rounded-md border px-3 py-2 text-base focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden md:text-sm"
-                                />
-                                <div className="flex items-start justify-between gap-4">
-                                    <InputError id="message-error" message={errors.message} />
-                                    <span id="message-count" className="ml-auto text-xs text-[#5F6B78] tabular-nums">
-                                        {data.message.length} / {MAX_MESSAGE}
-                                    </span>
-                                </div>
-                            </div>
-                            <div className="flex justify-end">
-                                <Button type="submit" disabled={processing} className="w-full md:w-auto">
-                                    {t('Envoyer')}
-                                </Button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
+                        <p className="px-6 py-3 text-xs text-[#5F6B78]">
+                            ©{' '}
+                            <a href="https://www.openstreetmap.org/copyright" className="underline">
+                                {t('les contributeurs d’OpenStreetMap')}
+                            </a>
+                        </p>
+                    </section>
+                </>
             )}
         </LegalLayout>
     );
