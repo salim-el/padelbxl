@@ -74,7 +74,7 @@ class DatabaseSeeder extends Seeder
      */
     public static function acceptLegalDocuments(User $user): void
     {
-        foreach (LegalDocument::where('locale', $user->locale ?? 'fr')->get() as $doc) {
+        foreach (LegalDocument::where('locale', $user->locale ?? 'fr')->orderBy('id')->get() as $doc) {
             Consent::firstOrCreate(['user_id' => $user->id, 'legal_document_id' => $doc->id], ['accepted_at' => $doc->published_at->max(now())]);
         }
     }
