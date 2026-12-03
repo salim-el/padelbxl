@@ -60,7 +60,7 @@ class DataExportController extends Controller
                 'deactivated_at' => $user->deactivated_at?->toIso8601String(),
             ],
             // Preuve de chaque acceptation des conditions : version, date et adresse IP enregistrée.
-            'consents' => Consent::with('document')->where('user_id', $user->id)->orderBy('accepted_at')->get()->map(fn (Consent $c) => [
+            'consents' => Consent::with('document')->where('user_id', $user->id)->orderBy('accepted_at')->orderBy('id')->get()->map(fn (Consent $c) => [
                 'document' => $c->document?->type,
                 'version' => $c->document?->version,
                 'locale' => $c->document?->locale,
