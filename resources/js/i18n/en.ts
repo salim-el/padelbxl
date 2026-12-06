@@ -785,6 +785,28 @@ const en: Record<string, string> = {
     'Actions du personnel': 'Staff actions',
     'Jetons API': 'API tokens',
     'À examiner': 'To review',
+    Textes: 'Texts',
+    'Textes et traductions': 'Texts and translations',
+    'Pages publiques': 'Public pages',
+    'Une page s’ouvre à l’adresse /pages/ suivie de son identifiant. Une ligne vide sépare deux paragraphes.':
+        'A page opens at /pages/ followed by its ID. A blank line separates two paragraphs.',
+    Identifiant: 'ID',
+    Titre: 'Title',
+    Texte: 'Text',
+    'Enregistrer la page': 'Save page',
+    Page: 'Page',
+    'Aucune page pour l’instant.': 'No pages yet.',
+    Modifier: 'Edit',
+    Supprimer: 'Delete',
+    'Supprimer cette page ?': 'Delete this page?',
+    'Traductions corrigées': 'Corrected translations',
+    'Recopiez le texte français tel qu’il apparaît, puis sa traduction. Elle remplace celle du logiciel. La supprimer rétablit l’originale.':
+        'Copy the French text exactly as it appears, then its translation. It replaces the software’s translation. Deleting it restores the original.',
+    'Texte français': 'French text',
+    Traduction: 'Translation',
+    'Enregistrer la traduction': 'Save translation',
+    'Aucune traduction corrigée. Le logiciel utilise les siennes.': 'No corrected translations. The software uses its own.',
+    'Supprimer cette traduction ?': 'Delete this translation?',
 };
 
 export default en;

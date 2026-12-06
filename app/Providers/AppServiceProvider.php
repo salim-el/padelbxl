@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\ClubSetting;
 use App\Models\User;
+use App\Support\TranslationLoader;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -14,7 +15,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // F24 : réglages du club lus une fois par requête.
         $this->app->scoped(ClubSetting::class, fn () => ClubSetting::query()->firstOrFail());
-        //
+        // F35 : les traductions corrigées par l'administrateur s'ajoutent à celles des fichiers lang/*.json.
+        $this->app->extend('translation.loader', fn ($files) => new TranslationLoader($files));
     }
 
     public function boot(): void

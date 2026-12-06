@@ -9,6 +9,7 @@ import {
     FileText,
     Gavel,
     Inbox,
+    Languages,
     LayoutDashboard,
     LifeBuoy,
     Mail,
@@ -39,7 +40,10 @@ const staffNavItems: NavItem[] = [
 ];
 
 // F35 : réservé à l'administrateur.
-const adminNavItems: NavItem[] = [{ title: 'Personnel', url: '/admin/staff', icon: UserCog }];
+const adminNavItems: NavItem[] = [
+    { title: 'Personnel', url: '/admin/staff', icon: UserCog },
+    { title: 'Textes', url: '/admin/texts', icon: Languages },
+];
 
 // Ouvertes dans un nouvel onglet (NavFooter) : on garde l'écran en cours.
 const footerNavItems: NavItem[] = [

@@ -4,6 +4,7 @@ use App\Http\Controllers\AdminAppealController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AdminDisputeController;
 use App\Http\Controllers\AdminStaffController;
+use App\Http\Controllers\AdminTextController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\CounterController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\PlanningController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\SuspensionAppealController;
 use App\Models\Court;
+use App\Models\Page;
 use App\Models\PricingRule;
 use App\Services\Clock;
 use Illuminate\Support\Facades\Route;
@@ -46,6 +48,12 @@ Route::get('planning', PlanningController::class)->name('planning');
 // Pages publiques : le joueur lit les conditions avant de les accepter, sans devoir créer un compte.
 Route::get('conditions-generales', fn () => Inertia::render('legal/terms', ['club' => config('invoicing.seller')]))->name('legal.terms');
 Route::get('confidentialite', fn () => Inertia::render('legal/privacy', ['club' => config('invoicing.seller')]))->name('legal.privacy');
+// F35 : page publique dont l'administrateur écrit le texte, dans la langue du visiteur ou en français.
+Route::get('pages/{slug}', function (string $slug) {
+    $page = Page::forLocale($slug, app()->getLocale()) ?? abort(404);
+
+    return Inertia::render('page', ['page' => $page->only(['slug', 'title', 'body', 'updated_at'])]);
+})->where('slug', '[a-z0-9-]+')->name('pages.show');
 Route::get('contact', [ContactController::class, 'create'])->name('contact');
 Route::post('contact', [ContactController::class, 'store'])->middleware('throttle:3,1')->name('contact.store');
 Route::post('locale', LocaleController::class)->middleware('throttle:20,1')->name('locale.update');
@@ -95,6 +103,11 @@ Route::middleware(['auth', 'verified', 'consented'])->group(function () {
     Route::post('admin/staff', [AdminStaffController::class, 'store'])->middleware('throttle:10,1')->name('admin.staff.store');
     Route::patch('admin/staff/{user}', [AdminStaffController::class, 'update'])->name('admin.staff.update');
     Route::post('admin/staff/{user}/resend', [AdminStaffController::class, 'resend'])->middleware('throttle:6,1')->name('admin.staff.resend');
+    Route::get('admin/texts', [AdminTextController::class, 'index'])->name('admin.texts.index');
+    Route::put('admin/texts/pages', [AdminTextController::class, 'savePage'])->name('admin.texts.pages.save');
+    Route::delete('admin/texts/pages/{page}', [AdminTextController::class, 'destroyPage'])->name('admin.texts.pages.destroy');
+    Route::put('admin/texts/translations', [AdminTextController::class, 'saveTranslation'])->name('admin.texts.translations.save');
+    Route::delete('admin/texts/translations/{translation}', [AdminTextController::class, 'destroyTranslation'])->name('admin.texts.translations.destroy');
     Route::get('admin/counter', [CounterController::class, 'create'])->name('admin.counter');
     Route::post('admin/counter', [CounterController::class, 'store'])->middleware('throttle:30,1')->name('admin.counter.store');
     Route::get('admin/counter/{booking}', [CounterController::class, 'show'])->name('admin.counter.show');

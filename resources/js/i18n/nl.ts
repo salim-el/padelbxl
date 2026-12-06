@@ -792,6 +792,28 @@ const nl: Record<string, string> = {
     'Actions du personnel': 'Acties van het personeel',
     'Jetons API': 'API-tokens',
     'À examiner': 'Te bekijken',
+    Textes: 'Teksten',
+    'Textes et traductions': 'Teksten en vertalingen',
+    'Pages publiques': 'Openbare pagina’s',
+    'Une page s’ouvre à l’adresse /pages/ suivie de son identifiant. Une ligne vide sépare deux paragraphes.':
+        'Een pagina opent op het adres /pages/ gevolgd door haar ID. Een lege regel scheidt twee alinea’s.',
+    Identifiant: 'ID',
+    Titre: 'Titel',
+    Texte: 'Tekst',
+    'Enregistrer la page': 'Pagina bewaren',
+    Page: 'Pagina',
+    'Aucune page pour l’instant.': 'Nog geen pagina’s.',
+    Modifier: 'Wijzigen',
+    Supprimer: 'Verwijderen',
+    'Supprimer cette page ?': 'Deze pagina verwijderen?',
+    'Traductions corrigées': 'Aangepaste vertalingen',
+    'Recopiez le texte français tel qu’il apparaît, puis sa traduction. Elle remplace celle du logiciel. La supprimer rétablit l’originale.':
+        'Neem de Franse tekst over zoals hij verschijnt, en daarna de vertaling. Die vervangt de vertaling van de software. Verwijderen zet de oorspronkelijke terug.',
+    'Texte français': 'Franse tekst',
+    Traduction: 'Vertaling',
+    'Enregistrer la traduction': 'Vertaling bewaren',
+    'Aucune traduction corrigée. Le logiciel utilise les siennes.': 'Geen aangepaste vertalingen. De software gebruikt de eigen vertalingen.',
+    'Supprimer cette traduction ?': 'Deze vertaling verwijderen?',
 };
 
 export default nl;
