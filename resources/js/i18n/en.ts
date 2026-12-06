@@ -807,6 +807,33 @@ const en: Record<string, string> = {
     'Enregistrer la traduction': 'Save translation',
     'Aucune traduction corrigée. Le logiciel utilise les siennes.': 'No corrected translations. The software uses its own.',
     'Supprimer cette traduction ?': 'Delete this translation?',
+    'Clés d’API': 'API keys',
+    'Clés d’API des appareils': 'Device API keys',
+    'Une clé donne à un appareil du club, comme la borne ou l’écran d’un terrain, l’accès à l’API pendant un an.':
+        'A key gives a club device, such as the kiosk or a court screen, access to the API for one year.',
+    'Copiez cette clé maintenant. Elle ne sera plus affichée.': 'Copy this key now. It will not be shown again.',
+    'Nom de l’appareil': 'Device name',
+    'écran terrain 1': 'court screen 1',
+    'Créer une clé': 'Create a key',
+    Appareil: 'Device',
+    'Créée par': 'Created by',
+    'Créée le': 'Created on',
+    'Dernier usage': 'Last used',
+    'Expire le': 'Expires on',
+    'Aucune clé pour l’instant.': 'No keys yet.',
+    'Révoquer la clé de :name ? L’appareil perdra l’accès tout de suite.': 'Revoke the key of :name? The device loses access right away.',
+    'Documents légaux': 'Legal documents',
+    Document: 'Document',
+    Version: 'Version',
+    'En vigueur depuis le': 'In force since',
+    'Joueurs qui l’ont acceptée': 'Players who accepted it',
+    'Publier une nouvelle version': 'Publish a new version',
+    'Le texte s’écrit dans les trois langues. À la date choisie, chaque joueur devra l’accepter avant sa prochaine réservation.':
+        'The text is written in all three languages. From the chosen date, every player must accept it before their next booking.',
+    'Publier cette version ? Elle ne pourra plus être modifiée.': 'Publish this version? It can no longer be changed.',
+    'En vigueur le': 'In force on',
+    'Texte en :lang': 'Text in :lang',
+    Publier: 'Publish',
 };
 
 export default en;

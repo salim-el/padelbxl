@@ -814,6 +814,33 @@ const nl: Record<string, string> = {
     'Enregistrer la traduction': 'Vertaling bewaren',
     'Aucune traduction corrigée. Le logiciel utilise les siennes.': 'Geen aangepaste vertalingen. De software gebruikt de eigen vertalingen.',
     'Supprimer cette traduction ?': 'Deze vertaling verwijderen?',
+    'Clés d’API': 'API-sleutels',
+    'Clés d’API des appareils': 'API-sleutels van de toestellen',
+    'Une clé donne à un appareil du club, comme la borne ou l’écran d’un terrain, l’accès à l’API pendant un an.':
+        'Een sleutel geeft een toestel van de club, zoals de toegangszuil of het scherm van een terrein, een jaar lang toegang tot de API.',
+    'Copiez cette clé maintenant. Elle ne sera plus affichée.': 'Kopieer deze sleutel nu. Hij wordt niet meer getoond.',
+    'Nom de l’appareil': 'Naam van het toestel',
+    'écran terrain 1': 'scherm terrein 1',
+    'Créer une clé': 'Sleutel aanmaken',
+    Appareil: 'Toestel',
+    'Créée par': 'Aangemaakt door',
+    'Créée le': 'Aangemaakt op',
+    'Dernier usage': 'Laatst gebruikt',
+    'Expire le': 'Vervalt op',
+    'Aucune clé pour l’instant.': 'Nog geen sleutels.',
+    'Révoquer la clé de :name ? L’appareil perdra l’accès tout de suite.': 'De sleutel van :name intrekken? Het toestel verliest meteen de toegang.',
+    'Documents légaux': 'Juridische documenten',
+    Document: 'Document',
+    Version: 'Versie',
+    'En vigueur depuis le': 'Van kracht sinds',
+    'Joueurs qui l’ont acceptée': 'Spelers die ze aanvaardden',
+    'Publier une nouvelle version': 'Een nieuwe versie publiceren',
+    'Le texte s’écrit dans les trois langues. À la date choisie, chaque joueur devra l’accepter avant sa prochaine réservation.':
+        'De tekst wordt in de drie talen geschreven. Vanaf de gekozen datum moet elke speler hem aanvaarden voor zijn volgende reservering.',
+    'Publier cette version ? Elle ne pourra plus être modifiée.': 'Deze versie publiceren? Ze kan daarna niet meer gewijzigd worden.',
+    'En vigueur le': 'Van kracht op',
+    'Texte en :lang': 'Tekst in het :lang',
+    Publier: 'Publiceren',
 };
 
 export default nl;

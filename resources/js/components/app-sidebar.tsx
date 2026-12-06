@@ -9,6 +9,7 @@ import {
     FileText,
     Gavel,
     Inbox,
+    KeyRound,
     Languages,
     LayoutDashboard,
     LifeBuoy,
@@ -43,6 +44,8 @@ const staffNavItems: NavItem[] = [
 const adminNavItems: NavItem[] = [
     { title: 'Personnel', url: '/admin/staff', icon: UserCog },
     { title: 'Textes', url: '/admin/texts', icon: Languages },
+    { title: 'Clés d’API', url: '/admin/api-keys', icon: KeyRound },
+    { title: 'Documents légaux', url: '/admin/legal', icon: FileText },
 ];
 
 // Ouvertes dans un nouvel onglet (NavFooter) : on garde l'écran en cours.

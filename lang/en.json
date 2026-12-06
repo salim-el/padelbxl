@@ -265,5 +265,9 @@
     "Page enregistrée.": "Page saved.",
     "Page supprimée.": "Page deleted.",
     "Traduction enregistrée.": "Translation saved.",
-    "Traduction supprimée. Le texte d’origine revient.": "Translation deleted. The original text is back."
+    "Traduction supprimée. Le texte d’origine revient.": "Translation deleted. The original text is back.",
+    "Clé révoquée. L’appareil n’a plus accès.": "Key revoked. The device no longer has access.",
+    "Version publiée. Chaque joueur l’acceptera avant sa prochaine réservation.": "Version published. Every player will accept it before their next booking.",
+    "Conditions générales": "Terms and conditions",
+    "Politique de confidentialité": "Privacy policy"
 }

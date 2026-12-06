@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\AdminApiKeyController;
 use App\Http\Controllers\AdminAppealController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AdminDisputeController;
+use App\Http\Controllers\AdminLegalController;
 use App\Http\Controllers\AdminStaffController;
 use App\Http\Controllers\AdminTextController;
 use App\Http\Controllers\BookingController;
@@ -18,6 +20,7 @@ use App\Http\Controllers\PlanningController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\SuspensionAppealController;
 use App\Models\Court;
+use App\Models\LegalDocument;
 use App\Models\Page;
 use App\Models\PricingRule;
 use App\Services\Clock;
@@ -46,8 +49,16 @@ Route::get('/', fn () => Inertia::render('home', [
 
 Route::get('planning', PlanningController::class)->name('planning');
 // Pages publiques : le joueur lit les conditions avant de les accepter, sans devoir créer un compte.
-Route::get('conditions-generales', fn () => Inertia::render('legal/terms', ['club' => config('invoicing.seller')]))->name('legal.terms');
-Route::get('confidentialite', fn () => Inertia::render('legal/privacy', ['club' => config('invoicing.seller')]))->name('legal.privacy');
+// F35 : une version publiée par l'administrateur s'affiche telle qu'il l'a écrite.
+$legalPage = fn (string $type, string $title, string $component) => function () use ($type, $title, $component) {
+    $doc = LegalDocument::publishedByAdmin($type, app()->getLocale());
+
+    return $doc === null
+        ? Inertia::render($component, ['club' => config('invoicing.seller')])
+        : Inertia::render('page', ['page' => ['slug' => $type, 'title' => __($title), 'body' => $doc->content, 'version' => $doc->published_at->format('d/m/Y')]]);
+};
+Route::get('conditions-generales', $legalPage('terms', 'Conditions générales', 'legal/terms'))->name('legal.terms');
+Route::get('confidentialite', $legalPage('privacy', 'Politique de confidentialité', 'legal/privacy'))->name('legal.privacy');
 // F35 : page publique dont l'administrateur écrit le texte, dans la langue du visiteur ou en français.
 Route::get('pages/{slug}', function (string $slug) {
     $page = Page::forLocale($slug, app()->getLocale()) ?? abort(404);
@@ -103,6 +114,11 @@ Route::middleware(['auth', 'verified', 'consented'])->group(function () {
     Route::post('admin/staff', [AdminStaffController::class, 'store'])->middleware('throttle:10,1')->name('admin.staff.store');
     Route::patch('admin/staff/{user}', [AdminStaffController::class, 'update'])->name('admin.staff.update');
     Route::post('admin/staff/{user}/resend', [AdminStaffController::class, 'resend'])->middleware('throttle:6,1')->name('admin.staff.resend');
+    Route::get('admin/api-keys', [AdminApiKeyController::class, 'index'])->name('admin.api-keys.index');
+    Route::post('admin/api-keys', [AdminApiKeyController::class, 'store'])->middleware('throttle:10,1')->name('admin.api-keys.store');
+    Route::delete('admin/api-keys/{token}', [AdminApiKeyController::class, 'destroy'])->name('admin.api-keys.destroy');
+    Route::get('admin/legal', [AdminLegalController::class, 'index'])->name('admin.legal.index');
+    Route::post('admin/legal', [AdminLegalController::class, 'store'])->middleware('throttle:10,1')->name('admin.legal.store');
     Route::get('admin/texts', [AdminTextController::class, 'index'])->name('admin.texts.index');
     Route::put('admin/texts/pages', [AdminTextController::class, 'savePage'])->name('admin.texts.pages.save');
     Route::delete('admin/texts/pages/{page}', [AdminTextController::class, 'destroyPage'])->name('admin.texts.pages.destroy');

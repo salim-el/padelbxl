@@ -1,11 +1,11 @@
 import LegalLayout from '@/layouts/legal-layout';
 
-type Page = { slug: string; title: string; body: string; updated_at: string };
+type Page = { slug: string; title: string; body: string; version?: string };
 
-// F35 : page dont l'administrateur écrit le texte. Une ligne vide sépare deux paragraphes ; le texte n'est jamais lu comme du HTML.
+// F35 : page ou document légal dont l'administrateur écrit le texte. Une ligne vide sépare deux paragraphes ; le texte n'est jamais lu comme du HTML.
 export default function PublicPage({ page }: { page: Page }) {
     return (
-        <LegalLayout title={page.title}>
+        <LegalLayout title={page.title} version={page.version}>
             <div className="mt-8 space-y-4">
                 {page.body
                     .split(/\n\s*\n/)
