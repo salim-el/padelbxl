@@ -541,7 +541,6 @@ const nl: Record<string, string> = {
     Concerne: 'Betreft',
     Confirmé: 'Bevestigd',
     'Contact : :contact': 'Contact: :contact',
-    'Contenu du QR code (simulation du lecteur)': 'Inhoud van de QR-code (simulatie van de lezer)',
     Contestations: 'Bezwaren',
     'Contestations de suspension': 'Bezwaren tegen een schorsing',
     De: 'Van',
@@ -621,7 +620,6 @@ const nl: Record<string, string> = {
     'QR code déjà utilisé': 'QR-code al gebruikt',
     'QR code d’accès de :name': 'Toegangs-QR-code van :name',
     'QR code expiré': 'QR-code verlopen',
-    'QR code inconnu': 'Onbekende QR-code',
     'Qui a fait quoi, et quand. Les entrées sont gardées un an, puis effacées automatiquement. Le journal ne peut pas être modifié depuis l’application.':
         'Wie deed wat, en wanneer. De regels worden een jaar bewaard en daarna automatisch gewist. Het logboek kan niet worden gewijzigd vanuit de applicatie.',
     Rechercher: 'Zoeken',
@@ -848,6 +846,11 @@ const nl: Record<string, string> = {
     'Codes encore valables : :count.': 'Nog geldige codes: :count.',
     'Créer de nouveaux codes': 'Nieuwe codes aanmaken',
     'Téléphone perdu ? Entrez un de vos codes de secours.': 'Telefoon kwijt? Geef een van je noodcodes in.',
+    'Code inconnu': 'Onbekende code',
+    'Contenu du QR code ou code de secours du gérant': 'Inhoud van de QR-code of noodcode van de beheerder',
+    'Borne en panne : donner un code de secours pour :player (:court, :time) ?':
+        'Toegangszuil defect: een noodcode geven voor :player (:court, :time)?',
+    'Code de secours': 'Noodcode',
 };
 
 export default nl;

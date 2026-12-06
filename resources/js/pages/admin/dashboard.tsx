@@ -9,7 +9,7 @@ import { ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 
 type Stats = { bookings_today: number; occupancy: number; revenue_today_cents: number; revenue_month_cents: number };
-type Row = { id: string; court: string; time: string; player: string; status: string; cancellable: boolean };
+type Row = { id: string; court: string; time: string; player: string; status: string; cancellable: boolean; emergency: boolean };
 type Account = { id: number; name: string; email: string; verified: boolean; role: string; status: string; created_at: string | null };
 type Flag = {
     id: number;
@@ -477,7 +477,27 @@ export default function Dashboard({
                                             <td className="p-2">
                                                 <StatusBadge status={b.status} />
                                             </td>
-                                            <td className="p-2 text-right">
+                                            <td className="space-x-2 p-2 text-right whitespace-nowrap">
+                                                {b.emergency && (
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={() => {
+                                                            if (
+                                                                confirm(
+                                                                    t('Borne en panne : donner un code de secours pour :player (:court, :time) ?', {
+                                                                        player: b.player,
+                                                                        court: b.court,
+                                                                        time: b.time,
+                                                                    }),
+                                                                )
+                                                            )
+                                                                router.post(`/admin/bookings/${b.id}/emergency-code`, {}, { preserveScroll: true });
+                                                        }}
+                                                    >
+                                                        {t('Code de secours')}
+                                                    </Button>
+                                                )}
                                                 {b.cancellable && (
                                                     <Button variant="destructive" size="sm" onClick={() => cancelBooking(b)}>
                                                         {t('Annuler et rembourser')}

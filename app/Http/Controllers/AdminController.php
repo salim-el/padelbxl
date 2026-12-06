@@ -12,6 +12,7 @@ use App\Models\FraudFlag;
 use App\Models\PricingRule;
 use App\Models\SuspensionAppeal;
 use App\Models\User;
+use App\Services\AccessService;
 use App\Services\AccountStatusService;
 use App\Services\BookingService;
 use App\Services\Clock;
@@ -65,6 +66,8 @@ class AdminController extends Controller
                 'status' => $b->status,
                 // Le club annule aussi un ticket du comptoir : remboursé en entier, comme une réservation en ligne.
                 'cancellable' => $b->status === 'confirmed' && $b->starts_at->isFuture() && ($b->walk_in_name !== null || $b->organizer_id !== $request->user()->id),
+                // F19 : borne en panne, le gérant donne un code de secours jusqu'à la fin du créneau.
+                'emergency' => in_array($b->status, ['confirmed', 'used'], true) && $b->ends_at->isFuture(),
             ])->all(),
             'search' => $search,
             // F30 et F18 : signalements à examiner. Le système signale, une personne décide (RGPD, art. 22).
@@ -185,6 +188,26 @@ class AdminController extends Controller
         return back()->with('success', $booking->walk_in_name !== null
             ? __('Annulée. Rendez le montant au client : une note de crédit a été émise.')
             : __('Réservation annulée et remboursée. Les joueurs sont prévenus par e-mail.'));
+    }
+
+    /** F19 : la borne ne répond plus. Le gérant vérifie la réservation au téléphone et dicte un code à usage unique. */
+    public function emergencyCode(Request $request, Booking $booking, AccessService $access): RedirectResponse
+    {
+        $this->ensureStaff($request);
+        if (! in_array($booking->status, ['confirmed', 'used'], true) || $booking->ends_at->isPast()) {
+            return back()->withErrors(['booking' => __('Cette réservation ne donne plus accès au terrain.')]);
+        }
+        // Séparation des tâches, comme pour l'annulation : on ne s'ouvre pas soi-même la porte.
+        if ($booking->walk_in_name === null && $booking->players()->where('user_id', $request->user()->id)->exists()) {
+            return back()->withErrors(['booking' => __('Un autre membre du personnel doit donner le code d’une partie où vous jouez.')]);
+        }
+        $code = $access->issueEmergencyCode($booking, $request->user());
+        activity('staff')->performedOn($booking)->causedBy($request->user())->event('emergency-code-issued')
+            ->log('Code de secours donné');
+
+        return back()->with('success', __('Code de secours : :code. Une seule entrée, jusqu’à :end. Il ne sera plus affiché.', [
+            'code' => $code, 'end' => Clock::local($booking->ends_at)->format('H:i'),
+        ]));
     }
 
     /** F28 : suspension motivée, pour une durée fixe ou jusqu'à nouvelle décision. Le joueur reçoit le motif. */

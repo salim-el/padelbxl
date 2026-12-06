@@ -131,6 +131,7 @@ Route::middleware(['auth', 'verified', 'consented'])->group(function () {
     Route::post('admin/bookings/{booking}/cancel', [AdminController::class, 'cancelBooking'])->middleware('throttle:20,1')->name('admin.bookings.cancel');
     Route::post('admin/users/{user}/suspend', [AdminController::class, 'suspend'])->name('admin.users.suspend');
     Route::post('admin/users/{user}/reactivate', [AdminController::class, 'reactivate'])->name('admin.users.reactivate');
+    Route::post('admin/bookings/{booking}/emergency-code', [AdminController::class, 'emergencyCode'])->middleware('throttle:10,1')->name('admin.bookings.emergency-code');
     Route::post('admin/users/{user}/revoke', [AdminController::class, 'revoke'])->name('admin.users.revoke');
     Route::post('admin/users/{user}/credits', [AdminController::class, 'grantCredit'])->name('admin.users.credits');
     Route::post('admin/flags/{flag}/review', [AdminController::class, 'reviewFlag'])->name('admin.flags.review');

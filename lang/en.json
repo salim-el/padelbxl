@@ -270,5 +270,8 @@
     "Version publiée. Chaque joueur l’acceptera avant sa prochaine réservation.": "Version published. Every player will accept it before their next booking.",
     "Conditions générales": "Terms and conditions",
     "Politique de confidentialité": "Privacy policy",
-    "Nouveaux codes de secours créés. Les anciens ne fonctionnent plus.": "New recovery codes created. The old ones no longer work."
+    "Nouveaux codes de secours créés. Les anciens ne fonctionnent plus.": "New recovery codes created. The old ones no longer work.",
+    "Cette réservation ne donne plus accès au terrain.": "This booking no longer gives access to the court.",
+    "Un autre membre du personnel doit donner le code d’une partie où vous jouez.": "Another staff member must give the code for a match you are playing in.",
+    "Code de secours : :code. Une seule entrée, jusqu’à :end. Il ne sera plus affiché.": "Emergency code: :code. One entry, until :end. It will not be shown again."
 }
