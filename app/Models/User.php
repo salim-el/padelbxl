@@ -63,6 +63,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'remember_token',
         'email_canonical',
         'two_factor_secret',
+        'two_factor_recovery_codes',
         'stripe_customer_id',
     ];
 
@@ -73,6 +74,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
             'two_factor_confirmed_at' => 'datetime',
             'birth_date' => 'date',
             'suspended_until' => 'datetime',
@@ -135,6 +137,42 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         return $won;
     }
 
+    public const RECOVERY_CODES = 8;
+
+    /**
+     * Crée de nouveaux codes de secours et remplace les anciens. Ils sont rendus en clair une seule fois,
+     * pour être notés ; la base les garde chiffrés.
+     *
+     * @return list<string>
+     */
+    public function generateRecoveryCodes(): array
+    {
+        $codes = collect(range(1, self::RECOVERY_CODES))->map(fn () => Str::lower(Str::random(5) . '-' . Str::random(5)))->all();
+        $this->forceFill(['two_factor_recovery_codes' => $codes])->save();
+
+        return $codes;
+    }
+
+    /** Accepte un code de secours une seule fois : il est retiré sous verrou, deux requêtes simultanées ne passent pas toutes les deux. */
+    public function useRecoveryCode(string $code): bool
+    {
+        $code = Str::lower(trim($code));
+
+        return DB::transaction(function () use ($code) {
+            $user = static::whereKey($this->id)->lockForUpdate()->first();
+            $codes = $user?->two_factor_recovery_codes ?? [];
+            $match = collect($codes)->search(fn (string $c) => hash_equals($c, $code));
+            if (! $user?->hasTwoFactor() || $match === false) {
+                return false;
+            }
+            unset($codes[$match]);
+            $user->forceFill(['two_factor_recovery_codes' => array_values($codes)])->save();
+            $this->two_factor_recovery_codes = array_values($codes);
+
+            return true;
+        });
+    }
+
     /**
      * Remplace les données personnelles du compte (RGPD, art. 17). Les factures gardent leur copie du nom :
      * le Code de la TVA impose de les conserver sept ans.
@@ -164,6 +202,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'two_factor_secret' => null,
             'two_factor_confirmed_at' => null,
             'two_factor_last_counter' => null,
+            'two_factor_recovery_codes' => null,
             'stripe_customer_id' => null,
             'status' => 'anonymized',
             'anonymized_at' => now(),

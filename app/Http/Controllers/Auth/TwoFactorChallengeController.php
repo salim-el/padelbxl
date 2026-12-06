@@ -29,7 +29,8 @@ class TwoFactorChallengeController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $code = $request->validate(['code' => ['required', 'digits:6']])['code'];
+        // Six chiffres de l'application, ou un code de secours noté à l'activation (téléphone perdu).
+        $code = $request->validate(['code' => ['required', 'string', 'max:20']])['code'];
         $user = $this->pendingUser($request);
         if ($user === null) {
             return to_route('login')->withErrors(['email' => __('La vérification a expiré. Reconnectez-vous.')]);
@@ -42,8 +43,13 @@ class TwoFactorChallengeController extends Controller
 
             return to_route('login')->withErrors(['email' => __('Trop de codes incorrects. Réessayez dans 15 minutes.')]);
         }
-        if (! $user->verifyTwoFactorCode($code)) {
+        $recovery = preg_match('/^\d{6}$/', $code) !== 1;
+        if (! ($recovery ? $user->useRecoveryCode($code) : $user->verifyTwoFactorCode($code))) {
             return back()->withErrors(['code' => __('Code incorrect.')]);
+        }
+        if ($recovery) {
+            activity('staff')->causedBy($user)->performedOn($user)->event('two-factor-recovery-used')
+                ->withProperties(['remaining' => count($user->two_factor_recovery_codes ?? [])])->log('Code de secours utilisé');
         }
         RateLimiter::clear($key);
         Auth::login($user, (bool) $request->session()->pull('login.remember'));

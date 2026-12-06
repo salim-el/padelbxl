@@ -834,6 +834,14 @@ const en: Record<string, string> = {
     'En vigueur le': 'In force on',
     'Texte en :lang': 'Text in :lang',
     Publier: 'Publish',
+    'Codes de secours': 'Recovery codes',
+    'Sans votre téléphone, entrez un de ces codes à la place du code à six chiffres. Chacun ne sert qu’une fois.':
+        'Without your phone, enter one of these codes instead of the six-digit code. Each one works only once.',
+    'Notez ces codes et gardez-les à l’abri. Ils ne seront plus affichés.':
+        'Write these codes down and keep them safe. They will not be shown again.',
+    'Codes encore valables : :count.': 'Codes still valid: :count.',
+    'Créer de nouveaux codes': 'Create new codes',
+    'Téléphone perdu ? Entrez un de vos codes de secours.': 'Lost your phone? Enter one of your recovery codes.',
 };
 
 export default en;
