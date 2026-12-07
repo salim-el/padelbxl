@@ -852,6 +852,15 @@ const nl: Record<string, string> = {
         'Toegangszuil defect: een noodcode geven voor :player (:court, :time)?',
     'Code de secours': 'Noodcode',
     'Adresse de facturation': 'Factuuradres',
+    Jours: 'Dagen',
+    'Tous les jours': 'Alle dagen',
+    Lundi: 'Maandag',
+    Mardi: 'Dinsdag',
+    Mercredi: 'Woensdag',
+    Jeudi: 'Donderdag',
+    Vendredi: 'Vrijdag',
+    Samedi: 'Zaterdag',
+    Dimanche: 'Zondag',
 };
 
 export default nl;

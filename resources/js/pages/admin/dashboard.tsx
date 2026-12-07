@@ -54,6 +54,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 type Rule = {
     id: number;
     name: string;
+    day: number | null;
     sport: string;
     start: string;
     end: string;
@@ -114,14 +115,26 @@ function Settings({ settings }: { settings: { opens_at: string; closes_at: strin
     );
 }
 
+// Jours de la semaine, 1 = lundi comme en base (ISO 8601).
+const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+
 // F24 : nouveau tarif, tout de suite ou à une date future.
 function NewRule() {
     const t = useT();
     const today = new Date().toISOString().slice(0, 10);
-    const form = useForm({ name: '', sport: 'padel', start_time: '09:00', end_time: '17:00', price: '', vat_rate: '6', valid_from: today });
+    const form = useForm({
+        name: '',
+        day_of_week: '',
+        sport: 'padel',
+        start_time: '09:00',
+        end_time: '17:00',
+        price: '',
+        vat_rate: '6',
+        valid_from: today,
+    });
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        form.transform((d) => ({ ...d, price_cents: Math.round(parseFloat(d.price.replace(',', '.')) * 100) }));
+        form.transform((d) => ({ ...d, day_of_week: d.day_of_week || null, price_cents: Math.round(parseFloat(d.price.replace(',', '.')) * 100) }));
         form.post('/admin/pricing-rules', { preserveScroll: true, onSuccess: () => form.reset('name', 'price') });
     };
     const field = 'bg-card mt-1 block w-full rounded-md border px-2 py-1.5';
@@ -144,6 +157,17 @@ function NewRule() {
                     {Object.entries(SPORT_LABELS).map(([value, label]) => (
                         <option key={value} value={value}>
                             {t(label)}
+                        </option>
+                    ))}
+                </select>
+            </label>
+            <label>
+                {t('Jours')}
+                <select value={form.data.day_of_week} onChange={(e) => form.setData('day_of_week', e.target.value)} className={field}>
+                    <option value="">{t('Tous les jours')}</option>
+                    {DAYS.map((day, i) => (
+                        <option key={day} value={i + 1}>
+                            {t(day)}
                         </option>
                     ))}
                 </select>
@@ -219,7 +243,8 @@ function PriceRow({ rule }: { rule: Rule }) {
     return (
         <form onSubmit={save} className="flex flex-wrap items-center justify-between gap-2 border-b py-2 last:border-0">
             <label htmlFor={`rule-${rule.id}`} className="text-sm">
-                <span className="font-semibold">{rule.name}</span> · {rule.start} – {rule.end} · {t('TVA :rate %', { rate: rule.vat_rate })}
+                <span className="font-semibold">{rule.name}</span> · {rule.day ? `${t(DAYS[rule.day - 1])} · ` : ''}
+                {rule.start} – {rule.end} · {t('TVA :rate %', { rate: rule.vat_rate })}
                 <span className="text-muted-foreground block text-xs">
                     {rule.upcoming ? t('À partir du :date', { date: rule.valid_from }) : t('Depuis le :date', { date: rule.valid_from })}
                     {rule.valid_until ? ` · ${t('jusqu’au :date', { date: rule.valid_until })}` : ''}

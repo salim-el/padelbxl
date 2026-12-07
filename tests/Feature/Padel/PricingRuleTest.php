@@ -66,6 +66,20 @@ class PricingRuleTest extends TestCase
         $this->assertSame(5, PricingRule::count());
     }
 
+    public function test_a_rule_for_one_day_of_the_week_wins_over_the_every_day_rule(): void
+    {
+        $this->rule()->assertSessionHasNoErrors();
+        // Mêmes heures, même date de départ : permis, car il ne vaut que le samedi (6).
+        $this->rule(['name' => 'Samedi journée', 'day_of_week' => 6, 'price_cents' => 4000])->assertSessionHasNoErrors();
+        $this->rule(['name' => 'Samedi bis', 'day_of_week' => 6])->assertSessionHasErrors('pricing');
+        $this->rule(['name' => 'Jour 8', 'day_of_week' => 8])->assertSessionHasErrors('day_of_week');
+
+        $slots = app(SlotService::class);
+        $this->assertSame(4000, $slots->priceFor(Clock::slotStart('2026-12-05', '10:30'))->price_cents);
+        $this->assertSame(3000, $slots->priceFor(Clock::slotStart('2026-12-04', '10:30'))->price_cents);
+        $this->assertSame(3000, $slots->priceFor(Clock::slotStart('2026-12-06', '10:30'))->price_cents);
+    }
+
     public function test_a_closed_rule_no_longer_prices_slots_after_its_last_day(): void
     {
         // Le foot a aussi ses « Heures creuses » : sans le sport, la base rendait l'une ou l'autre.

@@ -846,6 +846,15 @@ const en: Record<string, string> = {
         'Kiosk out of order: give an emergency code for :player (:court, :time)?',
     'Code de secours': 'Emergency code',
     'Adresse de facturation': 'Billing address',
+    Jours: 'Days',
+    'Tous les jours': 'Every day',
+    Lundi: 'Monday',
+    Mardi: 'Tuesday',
+    Mercredi: 'Wednesday',
+    Jeudi: 'Thursday',
+    Vendredi: 'Friday',
+    Samedi: 'Saturday',
+    Dimanche: 'Sunday',
 };
 
 export default en;

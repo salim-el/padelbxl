@@ -34,10 +34,13 @@ class SlotService
 
         return PricingRule::query()
             ->where('sport', $sport)
+            ->where(fn ($q) => $q->whereNull('day_of_week')->orWhere('day_of_week', $local->dayOfWeekIso))
             ->where('start_time', '<=', $local->format('H:i:s'))
             ->where('end_time', '>', $local->format('H:i:s'))
             ->whereDate('valid_from', '<=', $local->toDateString())
             ->where(fn ($q) => $q->whereNull('valid_until')->orWhereDate('valid_until', '>=', $local->toDateString()))
+            // Un tarif du jour (le week-end, par exemple) passe avant le tarif de tous les jours.
+            ->orderByRaw('day_of_week IS NULL')
             ->orderByDesc('valid_from')
             ->first();
     }

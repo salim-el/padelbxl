@@ -93,7 +93,7 @@ class AdminController extends Controller
             // Tarifs en cours et à venir ; ceux qui sont clos restent en base pour l'historique des prix.
             'rules' => PricingRule::where(fn ($q) => $q->whereNull('valid_until')->orWhereDate('valid_until', '>=', today()))
                 ->orderBy('valid_from')->orderBy('start_time')->get()->map(fn (PricingRule $r) => [
-                    'id' => $r->id, 'name' => $r->name, 'sport' => $r->sport, 'start' => substr($r->start_time, 0, 5), 'end' => substr($r->end_time, 0, 5),
+                    'id' => $r->id, 'name' => $r->name, 'day' => $r->day_of_week, 'sport' => $r->sport, 'start' => substr($r->start_time, 0, 5), 'end' => substr($r->end_time, 0, 5),
                     'price_cents' => $r->price_cents, 'vat_rate' => (float) $r->vat_rate,
                     'valid_from' => $r->valid_from->format('d/m/Y'), 'valid_until' => $r->valid_until?->format('d/m/Y'),
                     'upcoming' => $r->valid_from->isFuture(),
@@ -295,6 +295,7 @@ class AdminController extends Controller
         $this->ensureStaff($request);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:60'],
+            'day_of_week' => ['nullable', 'integer', 'between:1,7'],
             'sport' => ['nullable', Rule::in(Court::SPORTS)],
             'start_time' => ['required', 'date_format:H:i', 'after_or_equal:' . substr(app(ClubSetting::class)->opens_at, 0, 5)],
             'end_time' => ['required', 'date_format:H:i', 'after:start_time', 'before_or_equal:' . substr(app(ClubSetting::class)->closes_at, 0, 5)],
@@ -306,13 +307,14 @@ class AdminController extends Controller
         // Sans sport, le tarif reste du padel, comme avant le foot à 5. Seuls les tarifs du même sport peuvent se chevaucher.
         $data['sport'] ??= 'padel';
         $overlap = PricingRule::where('sport', $data['sport'])->whereDate('valid_from', $data['valid_from'])
+            ->where('day_of_week', $data['day_of_week'] ?? null)
             ->where('start_time', '<', $data['end_time'] . ':00')->where('end_time', '>', $data['start_time'] . ':00')->exists();
         if ($overlap) {
             return back()->withErrors(['pricing' => __('Un autre tarif commence le même jour sur ces heures.')]);
         }
         $rule = PricingRule::create($data);
         activity('staff')->performedOn($rule)->event('price-rule-created')
-            ->withProperties(['price_cents' => $rule->price_cents, 'vat_rate' => $data['vat_rate'], 'valid_from' => $data['valid_from']])->log('Tarif créé');
+            ->withProperties(['price_cents' => $rule->price_cents, 'vat_rate' => $data['vat_rate'], 'valid_from' => $data['valid_from'], 'day_of_week' => $rule->day_of_week])->log('Tarif créé');
 
         return back()->with('success', __('Tarif « :name » enregistré.', ['name' => $rule->name]));
     }
