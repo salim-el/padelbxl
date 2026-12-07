@@ -657,6 +657,7 @@ class BookingService
             'customer_name' => $booking->walk_in_name ?? $payer->name,
             'customer_company' => $booking->walk_in_name ? null : $payer->company_name,
             'customer_vat' => $booking->walk_in_name ? null : $payer->vat_number,
+            'customer_address' => $booking->walk_in_name ? null : $payer->billing_address,
             'net_cents' => $net,
             'vat_rate' => $booking->vat_rate,
             'vat_cents' => $amount - $net,

@@ -47,6 +47,7 @@ class DataExportController extends Controller
                 'account_type' => $user->account_type,
                 'company_name' => $user->company_name,
                 'vat_number' => $user->vat_number,
+                'billing_address' => $user->billing_address,
                 'role' => $user->role,
                 'status' => $user->status,
                 'two_factor_enabled' => $user->hasTwoFactor(),

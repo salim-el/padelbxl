@@ -60,7 +60,8 @@ class RegisteredUserController extends Controller
                     $fail(__('Ce numéro de TVA belge n’est pas valide (format BE0123456789).'));
                 }
             }],
-        ]);
+            'billing_address' => ['exclude_unless:account_type,company', 'required', 'string', 'max:255', 'regex:' . User::BILLING_ADDRESS],
+        ], ['billing_address.regex' => __('Écrivez l’adresse ainsi : Rue de la Loi 16, 1000 Bruxelles.')]);
         $company = $request->account_type === 'company';
 
         $user = User::create([
@@ -70,6 +71,7 @@ class RegisteredUserController extends Controller
             'account_type' => $request->account_type,
             'company_name' => $company ? $request->company_name : null,
             'vat_number' => $company ? $request->vat_number : null,
+            'billing_address' => $company ? trim($request->billing_address) : null,
             'birth_date' => $request->birth_date,
             'level' => $request->level,
             'guardian_email' => self::isUnder13($request->birth_date) ? $request->guardian_email : null,

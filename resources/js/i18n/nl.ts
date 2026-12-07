@@ -851,6 +851,7 @@ const nl: Record<string, string> = {
     'Borne en panne : donner un code de secours pour :player (:court, :time) ?':
         'Toegangszuil defect: een noodcode geven voor :player (:court, :time)?',
     'Code de secours': 'Noodcode',
+    'Adresse de facturation': 'Factuuradres',
 };
 
 export default nl;

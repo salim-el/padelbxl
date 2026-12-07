@@ -52,6 +52,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'account_type',
         'company_name',
         'vat_number',
+        'billing_address',
         'birth_date',
         'guardian_email',
         'level',
@@ -139,6 +140,17 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
 
     public const RECOVERY_CODES = 8;
 
+    // Adresse belge sur une ligne : « Rue de la Loi 16, 1000 Bruxelles ». La virgule sépare la rue du code postal.
+    public const BILLING_ADDRESS = '/^(?<street>[^,]+),\s*(?<postcode>\d{4})\s+(?<city>.+)$/u';
+
+    /** Découpe l'adresse d'une facture pour la facture structurée (UBL). */
+    public static function splitAddress(?string $address): ?array
+    {
+        return $address !== null && preg_match(self::BILLING_ADDRESS, $address, $m)
+            ? ['street' => trim($m['street']), 'postcode' => $m['postcode'], 'city' => trim($m['city'])]
+            : null;
+    }
+
     /**
      * Crée de nouveaux codes de secours et remplace les anciens. Ils sont rendus en clair une seule fois,
      * pour être notés ; la base les garde chiffrés.
@@ -197,6 +209,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'account_type' => 'individual',
             'company_name' => null,
             'vat_number' => null,
+            'billing_address' => null,
             'password' => Str::random(64),
             'remember_token' => null,
             'two_factor_secret' => null,

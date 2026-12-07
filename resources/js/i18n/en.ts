@@ -845,6 +845,7 @@ const en: Record<string, string> = {
     'Borne en panne : donner un code de secours pour :player (:court, :time) ?':
         'Kiosk out of order: give an emergency code for :player (:court, :time)?',
     'Code de secours': 'Emergency code',
+    'Adresse de facturation': 'Billing address',
 };
 
 export default en;
