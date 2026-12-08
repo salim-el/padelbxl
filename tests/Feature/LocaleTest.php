@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Court;
+use App\Models\Page;
 use App\Models\User;
 use App\Notifications\AccountSuspended;
 use App\Services\BookingService;
@@ -25,11 +26,44 @@ class LocaleTest extends TestCase
 
     public function test_a_visitor_can_switch_to_dutch_and_english(): void
     {
-        $this->from('/')->post('/locale', ['locale' => 'nl'])->assertRedirect('/')->assertSessionHas('locale', 'nl');
-        $this->get('/')->assertSee('<html lang="nl">', false)->assertInertia(fn (Assert $page) => $page->where('locale', 'nl'));
+        // Sur une page publique, le visiteur reste sur la même page, dans sa nouvelle langue.
+        $this->from('/fr/contact')->post('/locale', ['locale' => 'nl'])->assertRedirect('/nl/contact')->assertSessionHas('locale', 'nl');
+        $this->get('/')->assertRedirect('/nl');
+        $this->get('/nl')->assertSee('<html lang="nl">', false)->assertInertia(fn (Assert $page) => $page->where('locale', 'nl'));
 
-        $this->post('/locale', ['locale' => 'en']);
-        $this->get('/login')->assertInertia(fn (Assert $page) => $page->where('locale', 'en'));
+        // Depuis React, la page est rechargée en entier pour que tous ses liens passent en anglais.
+        $this->withHeader('X-Inertia', 'true')->from('/login')->post('/locale', ['locale' => 'en'])
+            ->assertStatus(409)->assertHeader('X-Inertia-Location', url('/login'));
+        $this->flushHeaders()->get('/login')->assertInertia(fn (Assert $page) => $page->where('locale', 'en'));
+    }
+
+    public function test_each_public_page_has_its_own_address_in_each_language(): void
+    {
+        // Sans langue connue, la racine propose le choix : c'est la page x-default.
+        $this->get('/')->assertOk()->assertInertia(fn (Assert $page) => $page->component('language'));
+
+        $contact = $this->get('/nl/contact')->assertOk()->assertSee('<html lang="nl">', false);
+        // Chaque version cite les trois langues, elle-même comprise, et se déclare canonique.
+        foreach (['fr-BE' => '/fr/contact', 'nl-BE' => '/nl/contact', 'en' => '/en/contact', 'x-default' => '/'] as $hreflang => $path) {
+            $contact->assertSee('<link rel="alternate" hreflang="' . $hreflang . '" href="' . url($path) . '">', false);
+        }
+        $contact->assertSee('<link rel="canonical" href="' . url('/nl/contact') . '">', false);
+
+        // Les anciennes adresses mènent à la langue du visiteur, pour de bon.
+        $this->get('/conditions-generales')->assertStatus(301)->assertRedirect('/nl/conditions-generales');
+        $this->get('/de/contact')->assertNotFound();
+        // Les écrans qui ne sont pas des pages publiques n'ont qu'une adresse.
+        $this->get('/planning')->assertDontSee('hreflang', false);
+    }
+
+    public function test_the_sitemap_lists_the_three_versions_of_each_public_page(): void
+    {
+        Page::create(['slug' => 'a-propos', 'locale' => 'fr', 'title' => 'À propos', 'body' => 'Texte.']);
+
+        $sitemap = $this->get('/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml');
+        foreach (['/fr', '/nl', '/en', '/nl/contact', '/en/confidentialite', '/fr/conditions-generales', '/en/pages/a-propos'] as $path) {
+            $sitemap->assertSee('<loc>' . url($path) . '</loc>', false);
+        }
     }
 
     public function test_an_unknown_language_is_refused(): void

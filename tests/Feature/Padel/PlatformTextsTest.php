@@ -42,13 +42,13 @@ class PlatformTextsTest extends TestCase
         $this->assertSame($this->admin->id, Page::where('slug', 'a-propos')->value('updated_by'));
         auth()->logout();
 
-        $this->get('/pages/a-propos')->assertOk()->assertInertia(fn ($page) => $page->component('page')->where('page.title', 'À propos'));
+        $this->get('/fr/pages/a-propos')->assertOk()->assertInertia(fn ($page) => $page->component('page')->where('page.title', 'À propos'));
         // Pas encore de version néerlandaise : le visiteur lit le français.
-        $this->withSession(['locale' => 'nl'])->get('/pages/a-propos')->assertInertia(fn ($page) => $page->where('page.title', 'À propos'));
+        $this->get('/nl/pages/a-propos')->assertInertia(fn ($page) => $page->where('page.title', 'À propos'));
 
         Page::create(['slug' => 'a-propos', 'locale' => 'nl', 'title' => 'Over ons', 'body' => 'Tekst.']);
-        $this->withSession(['locale' => 'nl'])->get('/pages/a-propos')->assertInertia(fn ($page) => $page->where('page.title', 'Over ons'));
-        $this->get('/pages/inconnue')->assertNotFound();
+        $this->get('/nl/pages/a-propos')->assertInertia(fn ($page) => $page->where('page.title', 'Over ons'));
+        $this->get('/fr/pages/inconnue')->assertNotFound();
     }
 
     public function test_saving_twice_updates_the_same_page(): void
@@ -74,9 +74,9 @@ class PlatformTextsTest extends TestCase
             ->put('/admin/texts/pages', ['slug' => 'a-propos', 'locale' => 'fr', 'title' => 'X', 'body' => 'X'])
             ->assertSessionHas('success', 'Pagina bewaard.');
         // Côté interface : la correction est partagée avec useT.
-        $this->withSession(['locale' => 'nl'])->get('/pages/a-propos')
+        $this->get('/nl/pages/a-propos')
             ->assertInertia(fn ($page) => $page->where('translations', ['Page enregistrée.' => 'Pagina bewaard.']));
-        $this->withSession(['locale' => 'fr'])->get('/pages/a-propos')->assertInertia(fn ($page) => $page->where('translations', []));
+        $this->get('/fr/pages/a-propos')->assertInertia(fn ($page) => $page->where('translations', []));
     }
 
     public function test_deleting_a_translation_brings_back_the_original(): void

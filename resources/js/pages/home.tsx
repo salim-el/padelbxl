@@ -104,7 +104,7 @@ export default function Home({ prices }: { prices: Price[] }) {
                             'py-2',
                         )}
                     >
-                        <Link href="/" aria-label={t('ArenaBxl, accueil')} className="shrink-0">
+                        <Link href={route('home')} aria-label={t('ArenaBxl, accueil')} className="shrink-0">
                             <img
                                 src="/images/logo-fond-sombre.webp"
                                 alt="ArenaBxl"
@@ -130,7 +130,7 @@ export default function Home({ prices }: { prices: Price[] }) {
                                 </Link>
                             </li>
                             <li>
-                                <Link href="/contact" className="hover:underline">
+                                <Link href={route('contact')} className="hover:underline">
                                     {t('Contact')}
                                 </Link>
                             </li>
@@ -319,13 +319,13 @@ export default function Home({ prices }: { prices: Price[] }) {
                             <Link href={auth.user ? '/bookings' : '/login'} className="hover:underline">
                                 {auth.user ? t('Mes réservations') : t('Connexion')}
                             </Link>
-                            <Link href="/conditions-generales" className="hover:underline">
+                            <Link href={route('legal.terms')} className="hover:underline">
                                 {t('Conditions générales')}
                             </Link>
-                            <Link href="/confidentialite" className="hover:underline">
+                            <Link href={route('legal.privacy')} className="hover:underline">
                                 {t('Confidentialité')}
                             </Link>
-                            <Link href="/contact" className="hover:underline">
+                            <Link href={route('contact')} className="hover:underline">
                                 {t('Contact')}
                             </Link>
                         </nav>

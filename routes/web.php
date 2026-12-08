@@ -19,35 +19,23 @@ use App\Http\Controllers\PassController;
 use App\Http\Controllers\PlanningController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\SuspensionAppealController;
+use App\Http\Middleware\SetLocale;
 use App\Models\Court;
 use App\Models\LegalDocument;
 use App\Models\Page;
 use App\Models\PricingRule;
 use App\Services\Clock;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::get('/', fn () => Inertia::render('home', [
-    'prices' => PricingRule::query()
-        ->whereDate('valid_from', '<=', today())
-        ->where(fn ($q) => $q->whereNull('valid_until')->orWhereDate('valid_until', '>=', today()))
-        ->orderBy('start_time')
-        ->get()
-        ->map(fn (PricingRule $r) => [
-            'name' => $r->name,
-            'start' => substr($r->start_time, 0, 5),
-            'end' => substr($r->end_time, 0, 5),
-            'price_cents' => $r->price_cents,
-            'sport' => $r->sport,
-            // Prix par joueur et durée de chaque tarif : 4 joueurs au padel, 10 au foot à 5, une heure de foot.
-            'players' => Court::PLAYERS[$r->sport],
-            'minutes' => Clock::slotMinutes($r->sport),
-        ]),
-]))->name('home');
+// x-default de Google : sans langue connue, le visiteur choisit la sienne ; sinon il va droit à sa version.
+Route::get('/', function (Request $request) {
+    $known = $request->session()->get('locale', $request->user()?->locale);
 
-// Le tableau de bord du kit mène au planning, cœur du produit.
+    return in_array($known, SetLocale::LOCALES, true) ? to_route('home') : Inertia::render('language');
+})->name('language');
 
-Route::get('planning', PlanningController::class)->name('planning');
 // Pages publiques : le joueur lit les conditions avant de les accepter, sans devoir créer un compte.
 // F35 : une version publiée par l'administrateur s'affiche telle qu'il l'a écrite.
 $legalPage = fn (string $type, string $title, string $component) => function () use ($type, $title, $component) {
@@ -57,15 +45,53 @@ $legalPage = fn (string $type, string $title, string $component) => function () 
         ? Inertia::render($component, ['club' => config('invoicing.seller')])
         : Inertia::render('page', ['page' => ['slug' => $type, 'title' => __($title), 'body' => $doc->content, 'version' => $doc->published_at->format('d/m/Y')]]);
 };
-Route::get('conditions-generales', $legalPage('terms', 'Conditions générales', 'legal/terms'))->name('legal.terms');
-Route::get('confidentialite', $legalPage('privacy', 'Politique de confidentialité', 'legal/privacy'))->name('legal.privacy');
-// F35 : page publique dont l'administrateur écrit le texte, dans la langue du visiteur ou en français.
-Route::get('pages/{slug}', function (string $slug) {
-    $page = Page::forLocale($slug, app()->getLocale()) ?? abort(404);
+// Une adresse par langue (/fr/, /nl/, /en/) : Google indexe chaque version. SetLocale lit la langue dans l'adresse.
+Route::prefix('{locale}')->where(['locale' => 'fr|nl|en'])->group(function () use ($legalPage) {
+    Route::get('/', fn () => Inertia::render('home', [
+        'prices' => PricingRule::query()
+            ->whereDate('valid_from', '<=', today())
+            ->where(fn ($q) => $q->whereNull('valid_until')->orWhereDate('valid_until', '>=', today()))
+            ->orderBy('start_time')
+            ->get()
+            ->map(fn (PricingRule $r) => [
+                'name' => $r->name,
+                'start' => substr($r->start_time, 0, 5),
+                'end' => substr($r->end_time, 0, 5),
+                'price_cents' => $r->price_cents,
+                'sport' => $r->sport,
+                // Prix par joueur et durée de chaque tarif : 4 joueurs au padel, 10 au foot à 5, une heure de foot.
+                'players' => Court::PLAYERS[$r->sport],
+                'minutes' => Clock::slotMinutes($r->sport),
+            ]),
+    ]))->name('home');
+    Route::get('conditions-generales', $legalPage('terms', 'Conditions générales', 'legal/terms'))->name('legal.terms');
+    Route::get('confidentialite', $legalPage('privacy', 'Politique de confidentialité', 'legal/privacy'))->name('legal.privacy');
+    // F35 : page publique dont l'administrateur écrit le texte, dans la langue du visiteur ou en français.
+    Route::get('pages/{slug}', function (string $slug) {
+        $page = Page::forLocale($slug, app()->getLocale()) ?? abort(404);
 
-    return Inertia::render('page', ['page' => $page->only(['slug', 'title', 'body', 'updated_at'])]);
-})->where('slug', '[a-z0-9-]+')->name('pages.show');
-Route::get('contact', [ContactController::class, 'create'])->name('contact');
+        return Inertia::render('page', ['page' => $page->only(['slug', 'title', 'body', 'updated_at'])]);
+    })->where('slug', '[a-z0-9-]+')->name('pages.show');
+    Route::get('contact', [ContactController::class, 'create'])->name('contact');
+});
+// Anciennes adresses sans langue, déjà envoyées ou indexées : redirection définitive vers la langue du visiteur.
+foreach (['conditions-generales' => 'legal.terms', 'confidentialite' => 'legal.privacy', 'contact' => 'contact'] as $old => $name) {
+    Route::get($old, fn () => to_route($name, status: 301));
+}
+Route::get('pages/{slug}', fn (string $slug) => to_route('pages.show', ['slug' => $slug], 301))->where('slug', '[a-z0-9-]+');
+// Plan du site : chaque page publique dans ses trois langues, sans priority ni changefreq que Google ignore.
+Route::get('sitemap.xml', function () {
+    $paths = collect(['', '/conditions-generales', '/confidentialite', '/contact'])
+        ->merge(Page::query()->distinct()->orderBy('slug')->pluck('slug')->map(fn (string $slug) => "/pages/{$slug}"));
+    $urls = $paths->crossJoin(SetLocale::LOCALES)->map(fn (array $p) => '<url><loc>' . e(url($p[1] . $p[0])) . '</loc></url>');
+
+    return response('<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . $urls->implode('') . '</urlset>')
+        ->header('Content-Type', 'application/xml');
+})->name('sitemap');
+
+// Le tableau de bord du kit mène au planning, cœur du produit.
+
+Route::get('planning', PlanningController::class)->name('planning');
 Route::post('contact', [ContactController::class, 'store'])->middleware('throttle:3,1')->name('contact.store');
 Route::post('locale', LocaleController::class)->middleware('throttle:20,1')->name('locale.update');
 // F9 et F30 : notifications signées de Stripe. Seule route exclue du CSRF (bootstrap/app.php) : la signature la remplace.

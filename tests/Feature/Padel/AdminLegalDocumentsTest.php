@@ -51,16 +51,16 @@ class AdminLegalDocumentsTest extends TestCase
 
         $this->actingAs($lucas)->get('/bookings')->assertRedirect('/legal/accept');
         auth()->logout();
-        $this->withSession(['locale' => 'nl'])->get('/conditions-generales')
+        $this->get('/nl/conditions-generales')
             ->assertInertia(fn ($page) => $page->component('page')->where('page.body', 'Nieuwe voorwaarden.'));
         // La politique de confidentialité n'a pas changé : sa page reste celle du code.
-        $this->get('/confidentialite')->assertInertia(fn ($page) => $page->component('legal/privacy'));
+        $this->get('/fr/confidentialite')->assertInertia(fn ($page) => $page->component('legal/privacy'));
     }
 
     public function test_a_future_version_waits_for_its_date(): void
     {
         $this->publish(['published_at' => today()->addWeek()->toDateString()])->assertSessionHasNoErrors();
-        $this->get('/conditions-generales')->assertInertia(fn ($page) => $page->component('legal/terms'));
+        $this->get('/fr/conditions-generales')->assertInertia(fn ($page) => $page->component('legal/terms'));
     }
 
     public function test_a_version_is_published_once_in_the_three_languages(): void
