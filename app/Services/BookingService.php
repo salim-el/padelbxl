@@ -51,6 +51,9 @@ class BookingService
     /** Compteur d'annulations : au-delà de trois en trente jours, le gérant est prévenu. Rien n'est bloqué (RGPD, art. 22). */
     public const CANCELLATIONS_BEFORE_FLAG = 3;
 
+    /** F31 : au-delà de trois absences en trois mois, le gérant est prévenu. Rien n'est bloqué non plus. */
+    public const NO_SHOWS_BEFORE_FLAG = 3;
+
     public const FREE_CANCELLATION_HOURS = 24;
 
     /** Invitations par organisateur, par jour et par sport : quatre parties partagées (12 au padel, 36 au foot), pas un relais d'e-mails. */
@@ -165,6 +168,54 @@ class BookingService
         }
 
         return $expired;
+    }
+
+    /**
+     * F31 : une réservation confirmée dont le créneau est fini sans aucun passage à la borne devient manquée.
+     * Le client du comptoir n'a pas de QR code : sa réservation n'est jamais manquée.
+     */
+    public function markMissed(): int
+    {
+        $ids = Booking::where('status', 'confirmed')->whereNull('walk_in_name')->where('ends_at', '<=', now())->pluck('id');
+        $missed = 0;
+        foreach ($ids as $id) {
+            // Un passage tardif à la borne a pu arriver entre la recherche et ici : on relit la ligne sous verrou.
+            $missed += DB::transaction(function () use ($id) {
+                $booking = Booking::whereKey($id)->lockForUpdate()->first();
+                if ($booking === null || $booking->status !== 'confirmed') {
+                    return 0;
+                }
+                $this->transition($booking, 'missed', 'Aucun passage à la borne pendant le créneau.');
+
+                return 1;
+            });
+        }
+        $this->flagNoShows();
+
+        return $missed;
+    }
+
+    /**
+     * F31 : au-delà de trois absences en trois mois, le joueur est signalé au gérant. Le système signale seulement (RGPD, art. 22).
+     * Une absence, c'est le QR code d'un joueur jamais scanné pendant une partie finie : un joueur passé ne couvre pas les autres.
+     */
+    private function flagNoShows(): void
+    {
+        $since = now()->subMonths(3);
+        $absent = DB::table('booking_players')
+            ->join('bookings', 'bookings.id', '=', 'booking_players.booking_id')
+            ->join('access_passes', 'access_passes.booking_player_id', '=', 'booking_players.id')
+            ->whereNotNull('booking_players.user_id')
+            ->whereIn('bookings.status', ['used', 'missed'])->where('bookings.ends_at', '>', $since)
+            ->whereNull('access_passes.used_at')->whereNull('access_passes.revoked_at')
+            ->groupBy('booking_players.user_id')->havingRaw('count(*) > ?', [self::NO_SHOWS_BEFORE_FLAG])
+            ->selectRaw('booking_players.user_id, count(*) as absences')->get();
+        foreach ($absent as $row) {
+            // Un seul signalement par période : classé, il ne revient pas à chaque nouvelle absence.
+            if (! FraudFlag::where('user_id', $row->user_id)->where('type', 'no_show')->where('created_at', '>', $since)->exists()) {
+                FraudFlag::create(['user_id' => $row->user_id, 'type' => 'no_show', 'details' => sprintf('%d absences en trois mois, sans passage à la borne.', $row->absences)]);
+            }
+        }
     }
 
     /** @param array{walk_in_name: string, walk_in_contact: string}|null $walkIn client du comptoir, sans compte */
