@@ -290,5 +290,9 @@
     "Cette réservation ne donne plus accès au terrain.": "Deze reservering geeft geen toegang meer tot het terrein.",
     "Un autre membre du personnel doit donner le code d’une partie où vous jouez.": "Een ander personeelslid moet de code geven voor een wedstrijd waarin je zelf speelt.",
     "Code de secours : :code. Une seule entrée, jusqu’à :end. Il ne sera plus affiché.": "Noodcode: :code. Eén keer binnen, tot :end. Hij wordt niet meer getoond.",
-    "Écrivez l’adresse ainsi : Rue de la Loi 16, 1000 Bruxelles.": "Schrijf het adres zo: Wetstraat 16, 1000 Brussel."
+    "Écrivez l’adresse ainsi : Rue de la Loi 16, 1000 Bruxelles.": "Schrijf het adres zo: Wetstraat 16, 1000 Brussel.",
+    "Cette décision ne peut pas être contestée.": "Tegen deze beslissing kan geen bezwaar worden gemaakt.",
+    "Vous avez déjà contesté cette décision.": "U hebt al bezwaar gemaakt tegen deze beslissing.",
+    "Seul un administrateur tranche une contestation.": "Alleen een beheerder beslist over een bezwaar.",
+    "Votre contestation est reçue. L’administrateur du club la réexamine.": "Uw bezwaar is ontvangen. De beheerder van de club bekijkt het opnieuw."
 }

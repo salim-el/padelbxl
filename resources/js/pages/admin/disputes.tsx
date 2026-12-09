@@ -4,7 +4,7 @@ import { useT } from '@/lib/i18n';
 import { DISPUTE_LABELS } from '@/pages/disputes/index';
 import { Head, Link } from '@inertiajs/react';
 
-type Dispute = { id: number; player: string; court: string; starts_at: string; status: string; created_at: string };
+type Dispute = { id: number; is_appeal: boolean; player: string; court: string; starts_at: string; status: string; created_at: string };
 
 // F27 : demandes exceptionnelles, les ouvertes d'abord.
 export default function AdminDisputes({ disputes }: { disputes: Dispute[] }) {
@@ -49,7 +49,10 @@ export default function AdminDisputes({ disputes }: { disputes: Dispute[] }) {
                                     <td className="p-2">
                                         {d.court} · {d.starts_at}
                                     </td>
-                                    <td className="p-2">{t(DISPUTE_LABELS[d.status] ?? d.status)}</td>
+                                    <td className="p-2">
+                                        {t(DISPUTE_LABELS[d.status] ?? d.status)}
+                                        {d.is_appeal && ` · ${t('Contestation')}`}
+                                    </td>
                                     <td className="p-2">
                                         <Link href={`/admin/disputes/${d.id}`} className="font-semibold text-[#1D5C7A] underline">
                                             {t('Ouvrir')}

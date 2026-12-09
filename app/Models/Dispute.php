@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /** F17 : demande exceptionnelle d'un joueur sur une réservation ; F27 : décision motivée du gérant. */
 class Dispute extends Model
@@ -14,7 +15,7 @@ class Dispute extends Model
 
     public const DECISIONS = ['accepted_full', 'accepted_partial', 'accepted_credit', 'rejected'];
 
-    protected $fillable = ['booking_id', 'user_id', 'reason', 'attachment_path', 'status', 'decision_note', 'refunded_cents', 'decided_by', 'decided_at'];
+    protected $fillable = ['booking_id', 'user_id', 'appeal_of_id', 'reason', 'attachment_path', 'status', 'decision_note', 'refunded_cents', 'decided_by', 'decided_at'];
 
     protected function casts(): array
     {
@@ -34,6 +35,17 @@ class Dispute extends Model
     public function decider(): BelongsTo
     {
         return $this->belongsTo(User::class, 'decided_by');
+    }
+
+    /** La demande dont cette contestation attaque la décision. */
+    public function appealOf(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'appeal_of_id');
+    }
+
+    public function appeal(): HasOne
+    {
+        return $this->hasOne(self::class, 'appeal_of_id');
     }
 
     public function isOpen(): bool
