@@ -286,5 +286,9 @@
     "Version publiée. Chaque joueur l’acceptera avant sa prochaine réservation.": "Versie gepubliceerd. Elke speler aanvaardt ze voor zijn volgende reservering.",
     "Conditions générales": "Algemene voorwaarden",
     "Politique de confidentialité": "Privacybeleid",
-    "Nouveaux codes de secours créés. Les anciens ne fonctionnent plus.": "Nieuwe noodcodes aangemaakt. De oude werken niet meer."
+    "Nouveaux codes de secours créés. Les anciens ne fonctionnent plus.": "Nieuwe noodcodes aangemaakt. De oude werken niet meer.",
+    "Cette réservation ne donne plus accès au terrain.": "Deze reservering geeft geen toegang meer tot het terrein.",
+    "Un autre membre du personnel doit donner le code d’une partie où vous jouez.": "Een ander personeelslid moet de code geven voor een wedstrijd waarin je zelf speelt.",
+    "Code de secours : :code. Une seule entrée, jusqu’à :end. Il ne sera plus affiché.": "Noodcode: :code. Eén keer binnen, tot :end. Hij wordt niet meer getoond.",
+    "Écrivez l’adresse ainsi : Rue de la Loi 16, 1000 Bruxelles.": "Schrijf het adres zo: Wetstraat 16, 1000 Brussel."
 }

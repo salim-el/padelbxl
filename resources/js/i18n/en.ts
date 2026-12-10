@@ -536,7 +536,6 @@ const en: Record<string, string> = {
     Concerne: 'Concerns',
     Confirmé: 'Confirmed',
     'Contact : :contact': 'Contact: :contact',
-    'Contenu du QR code (simulation du lecteur)': 'QR code content (reader simulation)',
     Contestations: 'Appeals',
     'Contestations de suspension': 'Suspension appeals',
     De: 'From',
@@ -615,7 +614,6 @@ const en: Record<string, string> = {
     'QR code déjà utilisé': 'QR code already used',
     'QR code d’accès de :name': 'Access QR code of :name',
     'QR code expiré': 'QR code expired',
-    'QR code inconnu': 'Unknown QR code',
     'Qui a fait quoi, et quand. Les entrées sont gardées un an, puis effacées automatiquement. Le journal ne peut pas être modifié depuis l’application.':
         'Who did what, and when. Entries are kept for one year, then deleted automatically. The log cannot be changed from the application.',
     Rechercher: 'Search',
@@ -842,6 +840,21 @@ const en: Record<string, string> = {
     'Codes encore valables : :count.': 'Codes still valid: :count.',
     'Créer de nouveaux codes': 'Create new codes',
     'Téléphone perdu ? Entrez un de vos codes de secours.': 'Lost your phone? Enter one of your recovery codes.',
+    'Code inconnu': 'Unknown code',
+    'Contenu du QR code ou code de secours du gérant': 'QR code content or manager emergency code',
+    'Borne en panne : donner un code de secours pour :player (:court, :time) ?':
+        'Kiosk out of order: give an emergency code for :player (:court, :time)?',
+    'Code de secours': 'Emergency code',
+    'Adresse de facturation': 'Billing address',
+    Jours: 'Days',
+    'Tous les jours': 'Every day',
+    Lundi: 'Monday',
+    Mardi: 'Tuesday',
+    Mercredi: 'Wednesday',
+    Jeudi: 'Thursday',
+    Vendredi: 'Friday',
+    Samedi: 'Saturday',
+    Dimanche: 'Sunday',
 };
 
 export default en;

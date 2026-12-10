@@ -57,6 +57,9 @@
                     <strong>{{ $invoice->customer_company }}</strong><br>
                     {{ $invoice->customer_name }}<br>
                     {{ __('TVA :vat', ['vat' => $invoice->customer_vat]) }}
+                    @if ($invoice->customer_address)
+                        <br>{{ $invoice->customer_address }}
+                    @endif
                 @else
                     <strong>{{ $invoice->customer_name }}</strong>
                 @endif

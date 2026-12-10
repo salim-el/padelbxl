@@ -4,9 +4,10 @@ import { useT } from '@/lib/i18n';
 import { Head, router, useForm } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 
-type Result = { result: 'granted' | 'refused'; reason: string | null; first_name: string | null } | null;
+// « emergency » : entrée avec un code de secours du gérant (F19), autorisée comme un QR code.
+type Result = { result: 'granted' | 'emergency' | 'refused'; reason: string | null; first_name: string | null } | null;
 const REASONS: Record<string, string> = {
-    unknown: 'QR code inconnu',
+    unknown: 'Code inconnu',
     revoked: 'Réservation annulée',
     wrong_court: 'Mauvais terrain',
     too_early: 'Trop tôt : accès 15 minutes avant le créneau',
@@ -70,9 +71,9 @@ export default function Kiosk({ courts, result }: { courts: { id: number; name: 
             {result && (
                 <div
                     role="status"
-                    className={`rounded-xl p-6 text-center text-2xl font-bold ${result.result === 'granted' ? 'bg-[#C8E64A] text-[#0E1B2C]' : 'bg-[#CC3342] text-[#F7F6F1]'}`}
+                    className={`rounded-xl p-6 text-center text-2xl font-bold ${result.result !== 'refused' ? 'bg-[#C8E64A] text-[#0E1B2C]' : 'bg-[#CC3342] text-[#F7F6F1]'}`}
                 >
-                    {result.result === 'granted'
+                    {result.result !== 'refused'
                         ? t('Accès autorisé. Bon match, :name', { name: result.first_name ?? '' })
                         : t('Accès refusé : :reason', { reason: t(REASONS[result.reason ?? ''] ?? result.reason ?? '') })}
                 </div>
@@ -118,7 +119,7 @@ export default function Kiosk({ courts, result }: { courts: { id: number; name: 
                     ))}
                 </select>
                 <label htmlFor="token" className="text-sm font-semibold text-[#F7F6F1]/90">
-                    {t('Contenu du QR code (simulation du lecteur)')}
+                    {t('Contenu du QR code ou code de secours du gérant')}
                 </label>
                 <input
                     id="token"
