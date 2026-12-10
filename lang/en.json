@@ -274,5 +274,9 @@
     "Cette réservation ne donne plus accès au terrain.": "This booking no longer gives access to the court.",
     "Un autre membre du personnel doit donner le code d’une partie où vous jouez.": "Another staff member must give the code for a match you are playing in.",
     "Code de secours : :code. Une seule entrée, jusqu’à :end. Il ne sera plus affiché.": "Emergency code: :code. One entry, until :end. It will not be shown again.",
-    "Écrivez l’adresse ainsi : Rue de la Loi 16, 1000 Bruxelles.": "Write the address like this: Rue de la Loi 16, 1000 Brussels."
+    "Écrivez l’adresse ainsi : Rue de la Loi 16, 1000 Bruxelles.": "Write the address like this: Rue de la Loi 16, 1000 Brussels.",
+    "Cette décision ne peut pas être contestée.": "This decision cannot be appealed.",
+    "Vous avez déjà contesté cette décision.": "You have already appealed this decision.",
+    "Seul un administrateur tranche une contestation.": "Only an administrator decides an appeal.",
+    "Votre contestation est reçue. L’administrateur du club la réexamine.": "Your appeal has been received. The club administrator will review it."
 }

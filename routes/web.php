@@ -172,6 +172,7 @@ Route::middleware(['auth', 'verified', 'consented'])->group(function () {
     Route::get('disputes', [DisputeController::class, 'index'])->name('disputes.index');
     Route::get('bookings/{booking}/dispute', [DisputeController::class, 'create'])->name('disputes.create');
     Route::post('bookings/{booking}/dispute', [DisputeController::class, 'store'])->middleware('throttle:5,1')->name('disputes.store');
+    Route::post('disputes/{dispute}/appeal', [DisputeController::class, 'appeal'])->middleware('throttle:5,1')->name('disputes.appeal');
     Route::get('admin/disputes', [AdminDisputeController::class, 'index'])->name('admin.disputes.index');
     Route::get('admin/disputes/{dispute}', [AdminDisputeController::class, 'show'])->name('admin.disputes.show');
     Route::post('admin/disputes/{dispute}/decision', [AdminDisputeController::class, 'decide'])->name('admin.disputes.decide');

@@ -37,11 +37,14 @@ class AdminDisputeController extends Controller
         abort_unless($request->user()->can('manage-club'), 403);
         // Ouvrir la demande la met « en examen » : le joueur voit qu'elle est lue.
         $this->disputes->review($dispute);
-        $dispute->refresh()->load(['booking.court', 'user', 'decider']);
+        $dispute->refresh()->load(['booking.court', 'user', 'decider', 'appealOf']);
         $payments = $this->disputes->payments($dispute->booking, $dispute->user);
 
         return Inertia::render('admin/dispute', [
             'dispute' => $this->present($dispute) + [
+                // Contestation : la décision attaquée, et seul l'administrateur peut trancher (DisputeService::decide le refuse aux autres).
+                'first_decision' => $dispute->appealOf ? ['status' => $dispute->appealOf->status, 'note' => $dispute->appealOf->decision_note] : null,
+                'can_decide' => $dispute->appeal_of_id === null || $request->user()->can('administer-platform'),
                 'reason' => $dispute->reason,
                 'has_attachment' => $dispute->attachment_path !== null,
                 'decided_by' => $dispute->decider?->name,
@@ -86,6 +89,7 @@ class AdminDisputeController extends Controller
     {
         return [
             'id' => $d->id,
+            'is_appeal' => $d->appeal_of_id !== null,
             'player' => $d->user->name,
             'court' => $d->booking->court->name,
             'starts_at' => Clock::local($d->booking->starts_at)->format('d/m/Y H:i'),
