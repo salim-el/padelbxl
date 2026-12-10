@@ -841,6 +841,13 @@ const nl: Record<string, string> = {
     'En vigueur le': 'Van kracht op',
     'Texte en :lang': 'Tekst in het :lang',
     Publier: 'Publiceren',
+    'Codes de secours': 'Noodcodes',
+    'Sans votre téléphone, entrez un de ces codes à la place du code à six chiffres. Chacun ne sert qu’une fois.':
+        'Zonder je telefoon geef je een van deze codes in plaats van de zescijferige code. Elke code werkt maar één keer.',
+    'Notez ces codes et gardez-les à l’abri. Ils ne seront plus affichés.': 'Noteer deze codes en bewaar ze veilig. Ze worden niet meer getoond.',
+    'Codes encore valables : :count.': 'Nog geldige codes: :count.',
+    'Créer de nouveaux codes': 'Nieuwe codes aanmaken',
+    'Téléphone perdu ? Entrez un de vos codes de secours.': 'Telefoon kwijt? Geef een van je noodcodes in.',
 };
 
 export default nl;
