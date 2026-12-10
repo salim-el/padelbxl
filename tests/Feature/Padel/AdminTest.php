@@ -53,6 +53,29 @@ class AdminTest extends TestCase
             ->has('users.data', 6));
     }
 
+    public function test_the_dashboard_shows_the_occupancy_of_each_court_and_hour_this_month(): void
+    {
+        $service = app(BookingService::class);
+        $ines = User::where('email', 'ines.laurent@example.test')->first();
+        [$court1, $court2] = [Court::where('name', 'Terrain 1')->first(), Court::where('name', 'Terrain 2')->first()];
+        $book = fn (User $u, Court $c, string $date, string $time) => $service->confirmPayment($service->hold($u, $c, Clock::slotStart($date, $time)), $u);
+
+        $this->travelTo(CarbonImmutable::parse('2026-10-01 07:00', Clock::ZONE));
+        $book($this->lucas, $court1, '2026-10-01', '18:00');
+        $this->travelTo(CarbonImmutable::parse('2026-10-02 07:00', Clock::ZONE));
+        $book($this->lucas, $court1, '2026-10-02', '18:00');
+        $book($ines, $court2, '2026-10-02', '18:00');
+        $service->cancelByClub($book($ines, $court1, '2026-10-02', '19:30'), $this->marc, 'Terrain inondé après l’orage.');
+
+        // Deux jours écoulés : pris les deux jours fait 100 %, pris un seul jour 50 %, annulé ne compte pas.
+        $rate = fn (array $grid, string $court, string $time) => collect(collect($grid)->firstWhere('court', $court)['slots'])->firstWhere('time', $time)['rate'];
+        $this->actingAs($this->marc)->get('/admin')->assertInertia(fn (Assert $page) => $page
+            ->where('stats.cancellations_month', 1)
+            ->where('occupancy_grid', fn ($grid) => $rate($grid->all(), 'Terrain 1', '18:00') === 100
+                && $rate($grid->all(), 'Terrain 2', '18:00') === 50
+                && $rate($grid->all(), 'Terrain 1', '19:30') === 0));
+    }
+
     public function test_a_suspended_player_can_no_longer_book(): void
     {
         $this->actingAs($this->marc)->post("/admin/users/{$this->lucas->id}/suspend", ['reason' => 'Trois absences sans prévenir ce mois-ci.', 'days' => 7])->assertRedirect();

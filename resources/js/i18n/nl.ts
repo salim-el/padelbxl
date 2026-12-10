@@ -564,6 +564,10 @@ const nl: Record<string, string> = {
     'Encaisser et confirmer': 'Betaling innen en bevestigen',
     'Encaissé aujourd’hui (TTC)': 'Vandaag ontvangen (incl. btw)',
     'Encaissé ce mois (TTC)': 'Deze maand ontvangen (incl. btw)',
+    'Annulations ce mois': 'Annuleringen deze maand',
+    'Occupation par terrain et par heure': 'Bezetting per terrein en per uur',
+    'Part des jours du mois où le créneau est pris, aujourd’hui compris.':
+        'Deel van de dagen deze maand waarop het tijdslot bezet is, vandaag inbegrepen.',
     'Encore remboursable sur ses paiements : :amount.': 'Nog terug te betalen op zijn betalingen: :amount.',
     'Enregistrer la décision': 'Beslissing opslaan',
     'Espace gérant': 'Ruimte van de clubbeheerder',

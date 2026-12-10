@@ -48,7 +48,13 @@ class AdminController extends Controller
         $list = $listed->equalTo($day) ? $today : $bookingsOf($listed);
         $played = $today->whereIn('status', ['confirmed', 'used', 'missed'])->count();
         // Chaque terrain compte ses propres créneaux : 9 de 90 minutes au padel, 14 d'une heure au foot à 5.
-        $slots = Court::where('is_active', true)->get(['sport'])->sum(fn (Court $c) => count(Clock::slots($c->sport)));
+        $courts = Court::where('is_active', true)->orderBy('id')->get();
+        $slots = $courts->sum(fn (Court $c) => count(Clock::slots($c->sport)));
+        // F34 : pour chaque terrain et chaque heure, la part des jours du mois, aujourd'hui compris, où le créneau est pris.
+        $taken = Booking::whereIn('status', ['confirmed', 'used', 'missed'])
+            ->where('starts_at', '>=', $month->utc())->where('starts_at', '<', $day->addDay()->utc())
+            ->get(['court_id', 'starts_at'])
+            ->countBy(fn (Booking $b) => $b->court_id . ' ' . Clock::local($b->starts_at)->format('H:i'));
 
         return Inertia::render('admin/dashboard', [
             'stats' => [
@@ -56,7 +62,14 @@ class AdminController extends Controller
                 'occupancy' => $slots > 0 ? (int) round(100 * $played / $slots) : 0,
                 'revenue_today_cents' => $this->revenue($day, $day->addDay()),
                 'revenue_month_cents' => $this->revenue($month, $month->addMonth()),
+                // Toutes les annulations passent par BookingService::close(), qui date cancelled_at.
+                'cancellations_month' => Booking::where('cancelled_at', '>=', $month->utc())->where('cancelled_at', '<', $month->addMonth()->utc())->count(),
             ],
+            // shortcut: un jour de fermeture du terrain compte comme un créneau libre ; à retirer du calcul si le gérant le demande.
+            'occupancy_grid' => $courts->map(fn (Court $c) => [
+                'court' => $c->name,
+                'slots' => array_map(fn (string $time) => ['time' => $time, 'rate' => (int) round(100 * ($taken["{$c->id} {$time}"] ?? 0) / $day->day)], Clock::slots($c->sport)),
+            ])->all(),
             'day' => $listed->format('Y-m-d'),
             'today' => $list->map(fn (Booking $b) => [
                 'id' => $b->public_id,

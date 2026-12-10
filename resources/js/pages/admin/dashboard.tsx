@@ -8,7 +8,10 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 
-type Stats = { bookings_today: number; occupancy: number; revenue_today_cents: number; revenue_month_cents: number };
+type Stats = { bookings_today: number; occupancy: number; revenue_today_cents: number; revenue_month_cents: number; cancellations_month: number };
+type Occupancy = { court: string; slots: { time: string; rate: number }[] };
+// Quatre paliers de vert, lisibles d'un coup d'œil. Le pourcentage reste écrit pour qui ne voit pas la couleur.
+const shade = (rate: number) => (rate >= 75 ? 'bg-[#c8e64a]' : rate >= 50 ? 'bg-[#c8e64a]/70' : rate >= 25 ? 'bg-[#c8e64a]/40' : 'bg-card');
 type Row = { id: string; court: string; time: string; player: string; status: string; cancellable: boolean; emergency: boolean };
 type Account = { id: number; name: string; email: string; verified: boolean; role: string; status: string; created_at: string | null };
 type Flag = {
@@ -295,8 +298,10 @@ export default function Dashboard({
     flags,
     disputes,
     appeals,
+    occupancy_grid,
 }: {
     stats: Stats;
+    occupancy_grid: Occupancy[];
     day: string;
     today: Row[];
     users: Page<Account>;
@@ -374,6 +379,27 @@ export default function Dashboard({
                     <Stat label={t('Occupation des terrains')} value={`${stats.occupancy} %`} />
                     <Stat label={t('Encaissé aujourd’hui (TTC)')} value={euros(stats.revenue_today_cents)} />
                     <Stat label={t('Encaissé ce mois (TTC)')} value={euros(stats.revenue_month_cents)} />
+                    <Stat label={t('Annulations ce mois')} value={String(stats.cancellations_month)} />
+                </section>
+
+                <section aria-labelledby="occupation" className="flex flex-col gap-3 rounded-2xl border p-4">
+                    <h2 id="occupation" className="text-[22px] font-bold">
+                        {t('Occupation par terrain et par heure')}
+                    </h2>
+                    <p className="text-sm text-[#5F6B78]">{t('Part des jours du mois où le créneau est pris, aujourd’hui compris.')}</p>
+                    {occupancy_grid.map((c) => (
+                        <div key={c.court} className="flex flex-col gap-1">
+                            <h3 className="font-semibold">{c.court}</h3>
+                            <ul className="flex flex-wrap gap-1">
+                                {c.slots.map((s) => (
+                                    <li key={s.time} className={`${shade(s.rate)} w-16 rounded-lg border px-2 py-1 text-center text-xs`}>
+                                        <span className="block text-[#5F6B78]">{s.time}</span>
+                                        <span className="font-semibold">{s.rate} %</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    ))}
                 </section>
 
                 {flags.length > 0 && (
