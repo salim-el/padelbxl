@@ -57,13 +57,13 @@ export default function AuthSimpleLayout({ children, title, description }: AuthL
                         <ArrowLeft className="size-4" aria-hidden /> {t('Retour à l’accueil')}
                     </Link>
                     <nav aria-label={t('Liens du pied de page')} className="mt-4 flex flex-wrap justify-center gap-4 text-xs text-[#5F6B78]">
-                        <Link href="/conditions-generales" className="hover:underline">
+                        <Link href={route('legal.terms')} className="hover:underline">
                             {t('Conditions générales')}
                         </Link>
-                        <Link href="/confidentialite" className="hover:underline">
+                        <Link href={route('legal.privacy')} className="hover:underline">
                             {t('Confidentialité')}
                         </Link>
-                        <Link href="/contact" className="hover:underline">
+                        <Link href={route('contact')} className="hover:underline">
                             {t('Contact')}
                         </Link>
                     </nav>

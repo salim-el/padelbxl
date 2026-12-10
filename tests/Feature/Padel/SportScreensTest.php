@@ -92,7 +92,7 @@ class SportScreensTest extends TestCase
 
     public function test_home_and_dashboard_give_the_players_and_the_slot_length_of_each_sport(): void
     {
-        $this->get('/')->assertInertia(fn (Assert $page) => $page
+        $this->get('/fr')->assertInertia(fn (Assert $page) => $page
             ->where('prices', fn ($prices) => $prices->every(fn (array $p) => [$p['players'], $p['minutes']] === ($p['sport'] === 'padel' ? [4, 90] : [10, 60]))));
 
         $this->actingAs($this->marc)->get('/admin')->assertInertia(fn (Assert $page) => $page

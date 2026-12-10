@@ -48,7 +48,7 @@ export default function CookieNotice() {
                     {t(
                         'ArenaBxl n’utilise que des cookies nécessaires : connexion, sécurité des formulaires et menu. Ni mesure d’audience ni publicité, il n’y a donc rien à accepter.',
                     )}{' '}
-                    <Link href="/confidentialite" className="font-semibold text-[#1D5C7A] underline">
+                    <Link href={route('legal.privacy')} className="font-semibold text-[#1D5C7A] underline">
                         {t('En savoir plus')}
                     </Link>
                 </p>

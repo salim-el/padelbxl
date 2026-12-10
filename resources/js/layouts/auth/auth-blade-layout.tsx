@@ -151,16 +151,16 @@ export default function AuthBladeLayout({
             </main>
 
             <nav aria-label={t('Liens du pied de page')} className="flex flex-wrap justify-center gap-4 pb-6 text-xs font-semibold text-[#3A4654]">
-                <Link href="/" className="hover:underline">
+                <Link href={route('home')} className="hover:underline">
                     {t('Accueil')}
                 </Link>
-                <Link href="/conditions-generales" className="hover:underline">
+                <Link href={route('legal.terms')} className="hover:underline">
                     {t('Conditions générales')}
                 </Link>
-                <Link href="/confidentialite" className="hover:underline">
+                <Link href={route('legal.privacy')} className="hover:underline">
                     {t('Confidentialité')}
                 </Link>
-                <Link href="/contact" className="hover:underline">
+                <Link href={route('contact')} className="hover:underline">
                     {t('Contact')}
                 </Link>
             </nav>
