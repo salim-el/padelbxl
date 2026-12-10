@@ -12,6 +12,13 @@ type Stats = { bookings_today: number; occupancy: number; revenue_today_cents: n
 type Occupancy = { court: string; slots: { time: string; rate: number }[] };
 // Quatre paliers de vert, lisibles d'un coup d'œil. Le pourcentage reste écrit pour qui ne voit pas la couleur.
 const shade = (rate: number) => (rate >= 75 ? 'bg-[#c8e64a]' : rate >= 50 ? 'bg-[#c8e64a]/70' : rate >= 25 ? 'bg-[#c8e64a]/40' : 'bg-card');
+// Le comptable demande le mois écoulé : c'est le choix proposé, au format AAAA-MM du champ mois.
+const previousMonth = () => {
+    const d = new Date();
+    d.setDate(1);
+    d.setMonth(d.getMonth() - 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+};
 type Row = { id: string; court: string; time: string; player: string; status: string; cancellable: boolean; emergency: boolean };
 type Account = { id: number; name: string; email: string; verified: boolean; role: string; status: string; created_at: string | null };
 type Flag = {
@@ -400,6 +407,21 @@ export default function Dashboard({
                             </ul>
                         </div>
                     ))}
+                </section>
+
+                {/* F33 : un vrai téléchargement de fichier, donc un formulaire natif et non une visite Inertia. */}
+                <section aria-labelledby="comptabilite" className="flex flex-col gap-2 rounded-2xl border p-4">
+                    <h2 id="comptabilite" className="text-[22px] font-bold">
+                        {t('Export pour le comptable')}
+                    </h2>
+                    <p className="text-sm text-[#5F6B78]">{t('Factures et notes de crédit du mois choisi, dans un fichier CSV.')}</p>
+                    <form method="get" action="/admin/accounting-export" className="flex flex-wrap items-end gap-2">
+                        <label className="flex flex-col gap-1 text-sm font-medium">
+                            {t('Mois')}
+                            <input type="month" name="month" required defaultValue={previousMonth()} className="rounded-lg border px-3 py-2" />
+                        </label>
+                        <Button type="submit">{t('Télécharger')}</Button>
+                    </form>
                 </section>
 
                 {flags.length > 0 && (

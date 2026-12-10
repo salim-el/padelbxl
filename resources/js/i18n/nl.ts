@@ -576,6 +576,10 @@ const nl: Record<string, string> = {
     'Occupation par terrain et par heure': 'Bezetting per terrein en per uur',
     'Part des jours du mois où le créneau est pris, aujourd’hui compris.':
         'Deel van de dagen deze maand waarop het tijdslot bezet is, vandaag inbegrepen.',
+    'Export pour le comptable': 'Export voor de boekhouder',
+    'Factures et notes de crédit du mois choisi, dans un fichier CSV.': 'Facturen en creditnota’s van de gekozen maand, in een CSV-bestand.',
+    Mois: 'Maand',
+    Télécharger: 'Downloaden',
     'Encore remboursable sur ses paiements : :amount.': 'Nog terug te betalen op zijn betalingen: :amount.',
     'Enregistrer la décision': 'Beslissing opslaan',
     'Espace gérant': 'Ruimte van de clubbeheerder',
