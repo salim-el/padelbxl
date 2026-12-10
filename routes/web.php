@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminAccountingController;
 use App\Http\Controllers\AdminApiKeyController;
 use App\Http\Controllers\AdminAppealController;
 use App\Http\Controllers\AdminController;
@@ -136,6 +137,7 @@ Route::middleware(['auth', 'verified', 'consented'])->group(function () {
     Route::post('kiosk', [KioskController::class, 'validateToken'])->middleware('throttle:30,1')->name('kiosk.validate');
     Route::get('admin', [AdminController::class, 'index'])->name('admin');
     Route::get('admin/journal', [AdminController::class, 'journal'])->name('admin.journal');
+    Route::get('admin/accounting-export', [AdminAccountingController::class, 'export'])->middleware('throttle:10,1')->name('admin.accounting.export');
     Route::get('admin/staff', [AdminStaffController::class, 'index'])->name('admin.staff.index');
     Route::post('admin/staff', [AdminStaffController::class, 'store'])->middleware('throttle:10,1')->name('admin.staff.store');
     Route::patch('admin/staff/{user}', [AdminStaffController::class, 'update'])->name('admin.staff.update');
