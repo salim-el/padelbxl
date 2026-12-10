@@ -12,6 +12,8 @@ Schedule::command('bookings:expire-holds')->everyMinute();
 Schedule::command('bookings:charge-unpaid-shares')->everyFiveMinutes();
 // F10 : rappel à 48 h d'une part encore impayée, une seule fois par invité.
 Schedule::command('bookings:remind-unpaid-shares')->everyFifteenMinutes();
+// F31 : partie finie sans passage à la borne, puis signalement des absences répétées.
+Schedule::command('bookings:mark-missed')->everyFifteenMinutes();
 Schedule::command('accounts:anonymize')->dailyAt('03:00');
 // Un compte jamais confirmé est supprimé après sept jours.
 Schedule::command('accounts:prune-unverified')->dailyAt('03:05');
