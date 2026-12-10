@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\LegalConsents;
 use Illuminate\Database\Eloquent\Model;
 
 /** Une version d'un document légal, dans une langue. Une version publiée ne change plus : on en publie une nouvelle. */
@@ -17,6 +18,17 @@ class LegalDocument extends Model
     protected function casts(): array
     {
         return ['published_at' => 'datetime'];
+    }
+
+    /**
+     * F35 : la version en vigueur quand l'administrateur l'a écrite lui-même, sans fichier dans resources/legal.
+     * Null quand le texte en vigueur est celui du code : la page publique garde alors sa mise en forme.
+     */
+    public static function publishedByAdmin(string $type, string $locale): ?self
+    {
+        $doc = app(LegalConsents::class)->current($locale)->firstWhere('type', $type);
+
+        return $doc !== null && ! is_file(resource_path("legal/{$type}-{$doc->version}.{$doc->locale}.txt")) ? $doc : null;
     }
 
     /**

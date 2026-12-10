@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Translation;
 use App\Services\StripePayments;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
@@ -35,6 +36,8 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'locale' => app()->getLocale(),
+            // F35 : traductions corrigées par l'administrateur, prioritaires sur resources/js/i18n.
+            'translations' => Translation::overrides(app()->getLocale()),
             'quote' => ['message' => trim($message), 'author' => trim($author)],
             'flash' => ['success' => fn () => $request->session()->get('success'), 'error' => fn () => $request->session()->get('error')],
             // F9 : vrai quand le paiement passe par Stripe (mode test) ; les écrans de paiement le disent au joueur.

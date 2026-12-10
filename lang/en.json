@@ -261,5 +261,13 @@
     "Voir ma réservation et mon QR code": "See my booking and my QR code",
     "dddd D MMMM": "dddd D MMMM",
     "Rappel : votre part n’est pas encore payée": "Reminder: your share is not paid yet",
-    "Votre part de :amount pour la partie du :date à :time sur le :court n’est pas encore payée.": "Your share of :amount for the game on :date at :time on :court is not paid yet."
+    "Votre part de :amount pour la partie du :date à :time sur le :court n’est pas encore payée.": "Your share of :amount for the game on :date at :time on :court is not paid yet.",
+    "Page enregistrée.": "Page saved.",
+    "Page supprimée.": "Page deleted.",
+    "Traduction enregistrée.": "Translation saved.",
+    "Traduction supprimée. Le texte d’origine revient.": "Translation deleted. The original text is back.",
+    "Clé révoquée. L’appareil n’a plus accès.": "Key revoked. The device no longer has access.",
+    "Version publiée. Chaque joueur l’acceptera avant sa prochaine réservation.": "Version published. Every player will accept it before their next booking.",
+    "Conditions générales": "Terms and conditions",
+    "Politique de confidentialité": "Privacy policy"
 }

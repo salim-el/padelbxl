@@ -277,5 +277,13 @@
     "Voir ma réservation et mon QR code": "Mijn reservering en QR-code bekijken",
     "dddd D MMMM": "dddd D MMMM",
     "Rappel : votre part n’est pas encore payée": "Herinnering: je deel is nog niet betaald",
-    "Votre part de :amount pour la partie du :date à :time sur le :court n’est pas encore payée.": "Je deel van :amount voor de partij op :date om :time op :court is nog niet betaald."
+    "Votre part de :amount pour la partie du :date à :time sur le :court n’est pas encore payée.": "Je deel van :amount voor de partij op :date om :time op :court is nog niet betaald.",
+    "Page enregistrée.": "Pagina bewaard.",
+    "Page supprimée.": "Pagina verwijderd.",
+    "Traduction enregistrée.": "Vertaling bewaard.",
+    "Traduction supprimée. Le texte d’origine revient.": "Vertaling verwijderd. De oorspronkelijke tekst is terug.",
+    "Clé révoquée. L’appareil n’a plus accès.": "Sleutel ingetrokken. Het toestel heeft geen toegang meer.",
+    "Version publiée. Chaque joueur l’acceptera avant sa prochaine réservation.": "Versie gepubliceerd. Elke speler aanvaardt ze voor zijn volgende reservering.",
+    "Conditions générales": "Algemene voorwaarden",
+    "Politique de confidentialité": "Privacybeleid"
 }

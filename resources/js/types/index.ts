@@ -26,6 +26,8 @@ export interface SharedData {
     quote: { message: string; author: string };
     auth: Auth;
     locale: 'fr' | 'nl' | 'en';
+    // F35 : traductions corrigées par l'administrateur, clé = texte français.
+    translations: Record<string, string>;
     [key: string]: unknown;
 }
 
