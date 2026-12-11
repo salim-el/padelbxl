@@ -99,15 +99,23 @@ Corrigé depuis la remise :
 - Bouton « Valider » de la borne lisible, en-tête de l'accueil sur une ligne sur mobile.
 - cross-spawn 7.1.2, signalé par `npm audit`.
 
+## Depuis la version 1.1
+
+- Textes des pages, traductions, documents légaux et clés d'API modifiables par l'administrateur.
+- Codes de secours de la double authentification. Code de secours de la borne donné par le gérant (F19).
+- Adresse de facturation d'une entreprise. Tarif propre à un jour de la semaine.
+- Une adresse par langue (`/fr/`, `/nl/`, `/en/`), balises hreflang et plan du site.
+- Occupation par terrain et par heure sur le tableau de bord (F34).
+- Recours contre une décision sur une demande exceptionnelle, tranché par l'administrateur.
+- Suivi des absences (F31). Export mensuel des factures et notes de crédit pour le comptable (F33).
+- Parcours complets testés dans un vrai navigateur avec Playwright.
+
 ## Ce qui suit
 
-- Codes de secours de la borne (F19), suivi des absences (F31), export comptable (F33).
 - Préférences de notification. Rappel avant la fin d'un avoir.
-- Textes des pages, traductions, documents légaux et clés d'API modifiables par l'administrateur.
-- Codes de secours de la double authentification. Tarif selon le jour. Adresse de facturation d'une entreprise.
-- Recours contre une décision sur une demande exceptionnelle.
 - Empreinte de la carte gardée sur le paiement, pour repérer une même carte sur plusieurs comptes.
-- Contrôle complet WCAG 2.1 AA, tests de bout en bout avec Playwright, balises hreflang et plan du site.
+- Contrôle complet WCAG 2.1 AA.
+- Analyse statique du PHP avec Larastan.
 
 ## Technologies
 
