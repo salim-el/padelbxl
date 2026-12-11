@@ -15,6 +15,21 @@ permissions:
   contents: read
 
 jobs:
+  secrets:
+    name: Secrets oubliés (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Tout l'historique : un secret retiré du code reste lisible dans un ancien commit.
+          fetch-depth: 0
+
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Le jeton n'a que la lecture, il ne peut pas commenter la demande de fusion.
+          GITLEAKS_ENABLE_COMMENTS: false
+
   qualite:
     name: Style et lint
     runs-on: ubuntu-latest
