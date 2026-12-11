@@ -130,6 +130,10 @@ class StripePaymentTest extends TestCase
         $flag = FraudFlag::where('type', 'shared_card')->sole();
         $this->assertSame([$this->lucas->id, 'open'], [$flag->user_id, $flag->status]);
         $this->assertSame('confirmed', $this->booking->fresh()->status);
+
+        // Un compte effacé ne laisse pas l'empreinte de sa carte derrière lui.
+        $this->lucas->anonymize();
+        $this->assertNull($payment->fresh()->card_fingerprint);
     }
 
     public function test_a_payment_arriving_after_the_ten_minutes_is_refunded_in_full(): void
