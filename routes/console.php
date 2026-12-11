@@ -24,3 +24,5 @@ Schedule::command('access-logs:prune')->dailyAt('03:15');
 Schedule::command('activitylog:clean --force')->dailyAt('03:30');
 // F28 : à la fin de la durée, le compte suspendu redevient actif.
 Schedule::command('accounts:lift-suspensions')->everyFifteenMinutes();
+// F15 : 30 jours avant la fin d'un avoir, un seul rappel au joueur, en matinée.
+Schedule::command('credits:remind-expiring')->dailyAt('09:00');
