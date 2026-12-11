@@ -114,6 +114,7 @@ Corrigé depuis la remise :
 Laravel 13 (PHP 8.4.27 au moins), React 19 et TypeScript 5.7 avec Inertia 2, Tailwind CSS 4, Vite 6, PostgreSQL 16.
 Tests avec PHPUnit 11. Style vérifié par Pint, ESLint et Prettier.
 Failles connues des dépendances contrôlées à chaque envoi par `composer audit` et `npm audit`. Dependabot propose les mises à jour.
+gitleaks cherche dans tout l'historique un mot de passe ou une clé oubliés dans le code.
 
 ## Installation
 
