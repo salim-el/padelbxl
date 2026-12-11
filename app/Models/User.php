@@ -198,6 +198,8 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             ->where(fn ($q) => $q->where('user_id', $this->id)
                 ->orWhere(fn ($q) => $q->whereNull('user_id')->whereRaw('lower(guest_email) = ?', [mb_strtolower($this->email)])))
             ->update(['guest_email' => "supprime-{$this->id}@padelbxl.invalid"]);
+        // L'empreinte de la carte n'est pas utile à la facture : elle part avec le compte.
+        Payment::where('payer_id', $this->id)->update(['card_fingerprint' => null]);
 
         AccountStatusHistory::create(['user_id' => $this->id, 'from_status' => $this->status, 'to_status' => 'anonymized', 'reason' => 'Données anonymisées.']);
         $this->forceFill([

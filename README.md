@@ -108,13 +108,13 @@ Corrigé depuis la remise :
 - Occupation par terrain et par heure sur le tableau de bord (F34).
 - Recours contre une décision sur une demande exceptionnelle, tranché par l'administrateur.
 - Rappel par e-mail 30 jours avant la fin d'un avoir pas encore épuisé.
+- Empreinte de la carte gardée sur le paiement. Une même carte sur plusieurs comptes ouvre un signalement pour le gérant.
 - Suivi des absences (F31). Export mensuel des factures et notes de crédit pour le comptable (F33).
 - Parcours complets testés dans un vrai navigateur avec Playwright.
 
 ## Ce qui suit
 
 - Préférences de notification.
-- Empreinte de la carte gardée sur le paiement, pour repérer une même carte sur plusieurs comptes.
 - Contrôle complet WCAG 2.1 AA.
 - Analyse statique du PHP avec Larastan.
 

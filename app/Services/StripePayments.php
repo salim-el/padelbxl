@@ -87,7 +87,8 @@ class StripePayments
     /** Session relue chez Stripe : l'adresse de retour ne prouve rien, seul Stripe dit si le paiement est fait. */
     public function session(string $id): Session
     {
-        return $this->call(fn () => $this->client()->checkout->sessions->retrieve($id, ['expand' => ['payment_intent', 'setup_intent']]));
+        // Le dernier débit porte l'empreinte de la carte.
+        return $this->call(fn () => $this->client()->checkout->sessions->retrieve($id, ['expand' => ['payment_intent.latest_charge', 'setup_intent']]));
     }
 
     /** Rembourse sur la carte d'origine. La clé d'idempotence empêche un double remboursement si l'appel est rejoué. */
