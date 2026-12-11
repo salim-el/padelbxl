@@ -48,13 +48,18 @@ class StripePaymentTest extends TestCase
         $this->booking = app(BookingService::class)->hold($this->lucas, Court::where('name', 'Terrain 1')->firstOrFail(), Clock::slotStart('2026-10-23', '19:30'));
     }
 
-    private function stripeSession(int $amount, string $status = 'paid', string $purpose = 'booking'): Session
+    private function stripeSession(int $amount, string $status = 'paid', string $purpose = 'booking', ?string $fingerprint = null): Session
     {
+        $intent = ['id' => 'pi_test_1', 'object' => 'payment_intent', 'payment_method' => 'pm_card_visa', 'amount_received' => $amount];
+        if ($fingerprint !== null) {
+            $intent['latest_charge'] = ['id' => 'ch_test_1', 'object' => 'charge', 'payment_method_details' => ['type' => 'card', 'card' => ['fingerprint' => $fingerprint]]];
+        }
+
         return Session::constructFrom([
             'id' => 'cs_test_1', 'object' => 'checkout.session', 'url' => 'https://checkout.stripe.com/c/pay/cs_test_1',
             'mode' => 'payment', 'payment_status' => $status, 'currency' => 'eur',
             'metadata' => ['booking' => $this->booking->public_id, 'purpose' => $purpose, 'user' => (string) $this->lucas->id],
-            'payment_intent' => ['id' => 'pi_test_1', 'object' => 'payment_intent', 'payment_method' => 'pm_card_visa', 'amount_received' => $amount],
+            'payment_intent' => $intent,
         ]);
     }
 
@@ -100,6 +105,31 @@ class StripePaymentTest extends TestCase
         // Un rafraîchissement de la page de retour ne paie ni ne confirme une seconde fois.
         $this->actingAs($this->lucas)->get($back)->assertRedirect("/bookings/{$this->booking->public_id}");
         $this->assertSame(1, Payment::count());
+    }
+
+    public function test_the_card_fingerprint_stays_on_the_payment_and_a_card_used_by_two_accounts_is_flagged(): void
+    {
+        // Inès a déjà payé une partie avec cette carte.
+        $ines = User::where('email', 'ines.laurent@example.test')->firstOrFail();
+        $hers = app(BookingService::class)->hold($ines, Court::where('name', 'Terrain 2')->firstOrFail(), Clock::slotStart('2026-10-23', '19:30'));
+        Payment::create(['booking_id' => $hers->id, 'payer_id' => $ines->id, 'method' => 'card', 'provider_reference' => 'pi_test_ines', 'amount_cents' => 4800, 'status' => 'succeeded', 'paid_at' => now()]);
+        Payment::where('provider_reference', 'pi_test_ines')->update(['card_fingerprint' => 'fp_meme_carte']);
+        $this->stripe(function (MockInterface $mock) {
+            $mock->shouldReceive('checkout')->andReturn($this->stripeSession(4800, fingerprint: 'fp_meme_carte'));
+            $mock->shouldReceive('session')->andReturn($this->stripeSession(4800, fingerprint: 'fp_meme_carte'));
+        });
+
+        $this->pay();
+        $this->actingAs($this->lucas)->get("/bookings/{$this->booking->public_id}/paid?session_id=cs_test_1");
+
+        $payment = Payment::where('provider_reference', 'pi_test_1')->sole();
+        $this->assertSame('fp_meme_carte', $payment->card_fingerprint);
+        // L'empreinte ne part jamais vers une page.
+        $this->assertArrayNotHasKey('card_fingerprint', $payment->toArray());
+        // Le signalement attend le gérant : la réservation reste confirmée.
+        $flag = FraudFlag::where('type', 'shared_card')->sole();
+        $this->assertSame([$this->lucas->id, 'open'], [$flag->user_id, $flag->status]);
+        $this->assertSame('confirmed', $this->booking->fresh()->status);
     }
 
     public function test_a_payment_arriving_after_the_ten_minutes_is_refunded_in_full(): void

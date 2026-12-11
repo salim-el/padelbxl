@@ -351,6 +351,8 @@ const nl: Record<string, string> = {
     'Pour un client de l’accueil : son nom et un e-mail ou un numéro de téléphone.':
         'Voor een klant aan het onthaal: zijn naam en een e-mail of telefoonnummer.',
     'Votre QR code : seule son empreinte est stockée.': 'Je QR-code: alleen de hash ervan wordt bewaard.',
+    'Pour un paiement par carte, son empreinte donnée par Stripe, jamais son numéro. Elle repère une même carte sur plusieurs comptes.':
+        'Bij een kaartbetaling de vingerafdruk van de kaart die Stripe geeft, nooit het nummer. Zo valt dezelfde kaart op meerdere accounts op.',
     'Les passages à la borne : terrain, heure et résultat.': 'De doorgangen aan de toegangszuil: terrein, uur en resultaat.',
     'Les actions sensibles du personnel, dans un journal.': 'De gevoelige handelingen van het personeel, in een logboek.',
     Pourquoi: 'Waarom',

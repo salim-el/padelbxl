@@ -6,11 +6,14 @@ use App\Exceptions\BookingException;
 use App\Models\Booking;
 use App\Models\BookingPlayer;
 use App\Models\Court;
+use App\Models\FraudFlag;
 use App\Models\Payment;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
+use Stripe\Charge;
 use Stripe\Checkout\Session;
+use Stripe\PaymentIntent;
 
 /**
  * F9 : un paiement fait sur la page de Stripe. La commande attend dans le cache ; elle se termine une seule fois,
@@ -118,11 +121,33 @@ class StripeCheckout
                 ? __('Le paiement est arrivé après les dix minutes : le créneau a été libéré et le paiement vous est remboursé en entier.')
                 : __(':reason Le paiement vous est remboursé en entier.', ['reason' => $e->getMessage()]));
         }
+        $this->recordCard($intent, $user);
         if ($order['purpose'] === 'booking') {
             $this->publishCall($booking, $order);
         }
 
         return $order;
+    }
+
+    /**
+     * F30 : l'empreinte de la carte reste sur le paiement. Une carte déjà payée par un autre compte ouvre un
+     * signalement ; le gérant l'examine, rien n'est bloqué. Bancontact ne donne pas d'empreinte.
+     */
+    private function recordCard(PaymentIntent $intent, User $user): void
+    {
+        $charge = $intent->latest_charge ?? null;
+        $fingerprint = $charge instanceof Charge ? ($charge->payment_method_details?->card?->fingerprint ?? null) : null;
+        if ($fingerprint === null) {
+            return;
+        }
+        Payment::where('provider_reference', $intent->id)->update(['card_fingerprint' => $fingerprint]);
+        $others = Payment::where('card_fingerprint', $fingerprint)->where('payer_id', '<>', $user->id)->distinct()->count('payer_id');
+        if ($others > 0) {
+            FraudFlag::firstOrCreate(
+                ['user_id' => $user->id, 'type' => 'shared_card', 'status' => 'open'],
+                ['details' => sprintf('Carte déjà utilisée par %d autre(s) compte(s).', $others)],
+            );
+        }
     }
 
     /**

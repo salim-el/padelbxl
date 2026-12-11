@@ -347,6 +347,8 @@ const en: Record<string, string> = {
     'Pour un client de l’accueil : son nom et un e-mail ou un numéro de téléphone.':
         'For a reception customer: their name and an e-mail or phone number.',
     'Votre QR code : seule son empreinte est stockée.': 'Your QR code: only its hash is stored.',
+    'Pour un paiement par carte, son empreinte donnée par Stripe, jamais son numéro. Elle repère une même carte sur plusieurs comptes.':
+        'For a card payment, its fingerprint given by Stripe, never its number. It spots the same card used on several accounts.',
     'Les passages à la borne : terrain, heure et résultat.': 'Scans at the access terminal: court, time and result.',
     'Les actions sensibles du personnel, dans un journal.': 'Sensitive staff actions, in a log.',
     Pourquoi: 'Why',

@@ -12,6 +12,9 @@ class Payment extends Model
 
     protected $fillable = ['booking_id', 'booking_player_id', 'payer_id', 'method', 'provider_reference', 'amount_cents', 'status', 'paid_at', 'is_guarantee_charge'];
 
+    // L'empreinte de la carte ne sert qu'aux signalements : elle ne part jamais vers une page.
+    protected $hidden = ['card_fingerprint'];
+
     protected function casts(): array
     {
         return ['paid_at' => 'immutable_datetime', 'is_guarantee_charge' => 'boolean'];
