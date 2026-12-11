@@ -11,6 +11,7 @@ use App\Models\Refund;
 use App\Models\StoreCredit;
 use App\Models\StoreCreditUsage;
 use App\Models\User;
+use App\Notifications\CreditExpiring;
 use App\Services\BookingService;
 use App\Services\Clock;
 use App\Services\DisputeService;
@@ -165,5 +166,36 @@ class StoreCreditTest extends TestCase
         // Un joueur ne s'offre rien, et un motif trop court est refusé.
         $this->actingAs($this->lucas)->post("/admin/users/{$this->lucas->id}/credits", $data)->assertForbidden();
         $this->actingAs($marc)->post("/admin/users/{$this->lucas->id}/credits", ['cents' => 1500, 'reason' => 'Court'])->assertSessionHasErrors('reason');
+    }
+
+    public function test_the_player_is_reminded_once_30_days_before_a_credit_expires(): void
+    {
+        $soon = $this->credit(1500, now()->addDays(20));
+        $later = $this->credit(2000, now()->addDays(60));
+        $this->credit(500, now()->addDays(10))->update(['remaining_cents' => 0]);
+        $this->credit(800, now()->subDay());
+
+        // Seul l'avoir qui finit dans 20 jours est rappelé : pas celui à 60 jours, ni l'épuisé, ni l'expiré.
+        $this->artisan('credits:remind-expiring')->assertSuccessful();
+        Notification::assertSentToTimes($this->lucas, CreditExpiring::class, 1);
+        Notification::assertSentTo(
+            $this->lucas,
+            CreditExpiring::class,
+            fn (CreditExpiring $n) => str_contains($n->toMail($this->lucas)->introLines[0], '15,00 €')
+                && str_contains($n->toMail($this->lucas)->introLines[0], '9 novembre 2026')
+        );
+        $this->assertNotNull($soon->fresh()->reminded_at);
+        $this->assertNull($later->fresh()->reminded_at);
+
+        // Un seul rappel par avoir, même si la tâche repasse.
+        $this->artisan('credits:remind-expiring');
+        Notification::assertSentToTimes($this->lucas, CreditExpiring::class, 1);
+
+        // Compte fermé : l'avoir entre dans les 30 jours, mais personne n'est prévenu.
+        $this->lucas->delete();
+        $this->travel(35)->days();
+        $this->artisan('credits:remind-expiring');
+        Notification::assertSentToTimes($this->lucas, CreditExpiring::class, 1);
+        $this->assertNotNull($later->fresh()->reminded_at);
     }
 }

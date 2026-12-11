@@ -107,12 +107,13 @@ Corrigé depuis la remise :
 - Une adresse par langue (`/fr/`, `/nl/`, `/en/`), balises hreflang et plan du site.
 - Occupation par terrain et par heure sur le tableau de bord (F34).
 - Recours contre une décision sur une demande exceptionnelle, tranché par l'administrateur.
+- Rappel par e-mail 30 jours avant la fin d'un avoir pas encore épuisé.
 - Suivi des absences (F31). Export mensuel des factures et notes de crédit pour le comptable (F33).
 - Parcours complets testés dans un vrai navigateur avec Playwright.
 
 ## Ce qui suit
 
-- Préférences de notification. Rappel avant la fin d'un avoir.
+- Préférences de notification.
 - Empreinte de la carte gardée sur le paiement, pour repérer une même carte sur plusieurs comptes.
 - Contrôle complet WCAG 2.1 AA.
 - Analyse statique du PHP avec Larastan.
