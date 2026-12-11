@@ -202,6 +202,17 @@ Les tests tournent sur une base PostgreSQL nommée `padelbxl_test`.
 php artisan test
 ```
 
+Les parcours complets tournent dans un vrai navigateur avec Playwright : choix de la langue, connexion refusée,
+réservation et paiement d'un joueur, double authentification et comptoir du gérant. Ils utilisent Microsoft Edge et
+une base à part, `padelbxl_e2e`, remise à zéro à chaque lancement. Le site doit être construit avant (`npm run build`).
+
+```bash
+createdb padelbxl_e2e
+npm run test:e2e
+```
+
+`PHP_BINARY` désigne le PHP 8.4 à utiliser s'il n'est pas le `php` du système.
+
 ## Branches et feuille de route
 
 Les conventions de branches et de commits, l'historique des versions et la suite sont dans [ROADMAP.md](ROADMAP.md).
