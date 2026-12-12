@@ -1,4 +1,4 @@
-# Dependabot propose chaque semaine les mises à jour des dépendances PHP et JavaScript, vers develop.
+# Dependabot propose chaque semaine les mises à jour des dépendances PHP, JavaScript et des actions de la CI, vers develop.
 # Les mises à jour mineures et correctives arrivent groupées, en une seule demande de fusion.
 version: 2
 updates:
@@ -13,6 +13,17 @@ updates:
         update-types: [minor, patch]
 
   - package-ecosystem: npm
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      mineures:
+        update-types: [minor, patch]
+
+  # Les actions de la CI sont fixées par SHA : Dependabot met le SHA et la version en commentaire à jour.
+  - package-ecosystem: github-actions
     directory: /
     target-branch: develop
     schedule:
