@@ -136,7 +136,7 @@ class StripeCheckout
     private function recordCard(PaymentIntent $intent, User $user): void
     {
         $charge = $intent->latest_charge ?? null;
-        $fingerprint = $charge instanceof Charge ? ($charge->payment_method_details?->card?->fingerprint ?? null) : null;
+        $fingerprint = $charge instanceof Charge ? ($charge->payment_method_details['card']['fingerprint'] ?? null) : null;
         if ($fingerprint === null) {
             return;
         }

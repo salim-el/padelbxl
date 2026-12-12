@@ -16,6 +16,7 @@ class CreditNote extends Model
         return ['issued_at' => 'immutable_datetime'];
     }
 
+    /** @return BelongsTo<Invoice, $this> */
     public function invoice(): BelongsTo
     {
         return $this->belongsTo(Invoice::class);

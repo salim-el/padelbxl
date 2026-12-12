@@ -25,7 +25,7 @@ class AdminApiKeyController extends Controller
                 ->map(fn (PersonalAccessToken $t) => [
                     'id' => $t->id,
                     'name' => $t->name,
-                    'owner' => $t->tokenable?->name,
+                    'owner' => $t->tokenable?->getAttribute('name'),
                     'created_at' => $t->created_at,
                     'last_used_at' => $t->last_used_at,
                     'expires_at' => $t->expires_at,

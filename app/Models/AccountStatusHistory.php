@@ -18,16 +18,19 @@ class AccountStatusHistory extends Model
         return ['until' => 'immutable_datetime', 'created_at' => 'immutable_datetime'];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function changer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'changed_by');
     }
 
+    /** @return HasOne<SuspensionAppeal, $this> */
     public function appeal(): HasOne
     {
         return $this->hasOne(SuspensionAppeal::class);

@@ -18,8 +18,8 @@ use PragmaRX\Google2FA\Google2FA;
 
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
-    /** @use HasFactory<UserFactory> */
     use HasApiTokens;
+    /** @use HasFactory<UserFactory> */
     use HasFactory;
     use Notifiable;
     use SoftDeletes;

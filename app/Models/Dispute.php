@@ -22,27 +22,35 @@ class Dispute extends Model
         return ['decided_at' => 'datetime', 'created_at' => 'datetime'];
     }
 
+    /** @return BelongsTo<Booking, $this> */
     public function booking(): BelongsTo
     {
         return $this->belongsTo(Booking::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class)->withTrashed();
     }
 
+    /** @return BelongsTo<User, $this> */
     public function decider(): BelongsTo
     {
         return $this->belongsTo(User::class, 'decided_by');
     }
 
-    /** La demande dont cette contestation attaque la décision. */
+    /**
+     * La demande dont cette contestation attaque la décision.
+     *
+     * @return BelongsTo<self, $this>
+     */
     public function appealOf(): BelongsTo
     {
         return $this->belongsTo(self::class, 'appeal_of_id');
     }
 
+    /** @return HasOne<self, $this> */
     public function appeal(): HasOne
     {
         return $this->hasOne(self::class, 'appeal_of_id');

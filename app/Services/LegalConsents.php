@@ -28,7 +28,7 @@ class LegalConsents
     public function missing(User $user): Collection
     {
         $accepted = Consent::where('user_id', $user->id)->join('legal_documents', 'legal_documents.id', '=', 'consents.legal_document_id')
-            ->get(['legal_documents.type', 'legal_documents.version'])
+            ->toBase()->get(['legal_documents.type', 'legal_documents.version'])
             ->map(fn ($d) => "{$d->type}:{$d->version}");
 
         return $this->current($user->locale ?? 'fr')->reject(fn (LegalDocument $d) => $accepted->contains("{$d->type}:{$d->version}"))->values();

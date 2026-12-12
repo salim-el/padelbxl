@@ -87,6 +87,6 @@ class StaffService
 
     private function resetUrl(User $user): string
     {
-        return route('password.reset', ['token' => Password::broker()->createToken($user), 'email' => $user->email]);
+        return route('password.reset', ['token' => Password::createToken($user), 'email' => $user->email]);
     }
 }
