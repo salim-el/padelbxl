@@ -21,6 +21,7 @@ class AccessPass extends Model
         ];
     }
 
+    /** @return BelongsTo<BookingPlayer, $this> */
     public function bookingPlayer(): BelongsTo
     {
         return $this->belongsTo(BookingPlayer::class);

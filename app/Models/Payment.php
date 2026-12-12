@@ -20,11 +20,13 @@ class Payment extends Model
         return ['paid_at' => 'immutable_datetime', 'is_guarantee_charge' => 'boolean'];
     }
 
+    /** @return BelongsTo<Booking, $this> */
     public function booking(): BelongsTo
     {
         return $this->belongsTo(Booking::class);
     }
 
+    /** @return HasMany<Refund, $this> */
     public function refunds(): HasMany
     {
         return $this->hasMany(Refund::class);

@@ -17,16 +17,19 @@ class BookingPlayer extends Model
         return ['is_organizer' => 'boolean', 'reminded_at' => 'immutable_datetime', 'match_reminded_at' => 'immutable_datetime'];
     }
 
+    /** @return BelongsTo<Booking, $this> */
     public function booking(): BelongsTo
     {
         return $this->belongsTo(Booking::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class)->withTrashed();
     }
 
+    /** @return HasOne<AccessPass, $this> */
     public function accessPass(): HasOne
     {
         return $this->hasOne(AccessPass::class);

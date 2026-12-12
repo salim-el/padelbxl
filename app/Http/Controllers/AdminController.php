@@ -147,7 +147,7 @@ class AdminController extends Controller
                     'log' => $a->log_name,
                     'event' => $a->event,
                     'description' => __($a->description),
-                    'causer' => $a->causer?->name,
+                    'causer' => $a->causer?->getAttribute('name'),
                     'subject' => $this->subjectLabel($a),
                     'details' => $this->details($a),
                 ]),

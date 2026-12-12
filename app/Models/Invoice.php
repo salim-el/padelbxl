@@ -17,6 +17,7 @@ class Invoice extends Model
     }
 
     // Un remboursement partiel puis un autre donnent chacun leur note de crédit sur la même facture.
+    /** @return HasMany<CreditNote, $this> */
     public function creditNotes(): HasMany
     {
         return $this->hasMany(CreditNote::class)->orderBy('id');

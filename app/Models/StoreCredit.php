@@ -25,11 +25,13 @@ class StoreCredit extends Model
         $query->where('remaining_cents', '>', 0)->where('expires_at', '>', now());
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return HasMany<StoreCreditUsage, $this> */
     public function usages(): HasMany
     {
         return $this->hasMany(StoreCreditUsage::class);

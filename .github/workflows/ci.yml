@@ -62,6 +62,9 @@ jobs:
       - name: Style PHP (Pint)
         run: vendor/bin/pint --test
 
+      - name: Analyse statique PHP (Larastan)
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
       - name: Format du front (Prettier)
         run: npm run format:check
 

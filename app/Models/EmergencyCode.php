@@ -17,6 +17,7 @@ class EmergencyCode extends Model
         return ['expires_at' => 'datetime', 'used_at' => 'datetime'];
     }
 
+    /** @return BelongsTo<Booking, $this> */
     public function booking(): BelongsTo
     {
         return $this->belongsTo(Booking::class);
