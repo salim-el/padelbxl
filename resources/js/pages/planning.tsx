@@ -201,11 +201,14 @@ export default function Planning({ date, today, max, courts, rows, moving, sport
                         <table className="w-full min-w-[760px] table-fixed border-separate border-spacing-1.5 text-sm">
                             <thead>
                                 <tr>
-                                    <th className="w-20 px-2 py-1 text-left align-bottom text-xs font-semibold tracking-wide text-[#5F6B78] uppercase">
+                                    <th
+                                        scope="col"
+                                        className="w-20 px-2 py-1 text-left align-bottom text-xs font-semibold tracking-wide text-[#5F6B78] uppercase"
+                                    >
                                         {t('Créneau')}
                                     </th>
                                     {courts.map((c) => (
-                                        <th key={c.id} className="px-2 py-1 text-left align-bottom">
+                                        <th key={c.id} scope="col" className="px-2 py-1 text-left align-bottom">
                                             <span className="font-bold">{c.name}</span>
                                         </th>
                                     ))}
@@ -214,10 +217,13 @@ export default function Planning({ date, today, max, courts, rows, moving, sport
                             <tbody>
                                 {rows.map((row) => (
                                     <tr key={row.time}>
-                                        <td className="px-2 text-xs font-semibold whitespace-nowrap text-[#17304A] dark:text-[#F7F6F1]">
+                                        <th
+                                            scope="row"
+                                            className="px-2 text-left text-xs font-semibold whitespace-nowrap text-[#17304A] dark:text-[#F7F6F1]"
+                                        >
                                             {row.time}
                                             <span className="block text-[#5F6B78]">{row.end}</span>
-                                        </td>
+                                        </th>
                                         {row.cells.map((cell) => (
                                             <td key={cell.court_id}>
                                                 {cell.available ? (
