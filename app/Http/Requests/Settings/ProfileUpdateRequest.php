@@ -28,6 +28,9 @@ class ProfileUpdateRequest extends FormRequest
             'phone' => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9 .\/-]{8,20}$/'],
             'locale' => ['sometimes', 'in:fr,nl,en'],
             'level' => ['nullable', 'numeric', 'between:1,7'],
+            // F21 : les rappels que le joueur veut recevoir (F16).
+            'remind_match' => ['sometimes', 'boolean'],
+            'remind_share' => ['sometimes', 'boolean'],
 
             // Changer d'adresse, c'est changer l'identifiant du compte : on redemande le mot de passe.
             'current_password' => [

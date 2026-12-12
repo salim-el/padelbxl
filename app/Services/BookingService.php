@@ -24,6 +24,7 @@ use App\Notifications\BookingConfirmed;
 use App\Notifications\GuaranteeDeclined;
 use App\Notifications\MatchCancelled;
 use App\Notifications\MatchMoved;
+use App\Notifications\MatchReminder;
 use App\Notifications\ShareDeclined;
 use App\Notifications\ShareInvitation;
 use App\Notifications\ShareReminder;
@@ -408,6 +409,8 @@ class BookingService
     public function remindUnpaidShares(): int
     {
         $players = BookingPlayer::with('booking.court', 'user')->where('status', 'invited')->where('is_organizer', false)->whereNull('reminded_at')
+            // F21 : un membre peut refuser ce rappel dans son profil ; un invité sans compte le reçoit toujours.
+            ->where(fn ($q) => $q->whereNull('user_id')->orWhereHas('user', fn ($u) => $u->where('remind_share', true)))
             ->whereHas('booking', fn ($q) => $q->where('status', 'confirmed')
                 ->where('starts_at', '<=', now()->addHours(48))
                 ->where('starts_at', '>', now()->addHours(self::FREE_CANCELLATION_HOURS)))
@@ -416,6 +419,33 @@ class BookingService
             $player->update(['reminded_at' => now()]);
             $mail = (new ShareReminder($player->booking, $player->share_cents))->locale($player->user?->locale ?? app()->getLocale());
             // Un e-mail qui échoue est journalisé : le rappel n'est pas retenté, la garantie reste le filet.
+            try {
+                $player->user ? $player->user->notify($mail) : Notification::route('mail', $player->guest_email)->notify($mail);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        return $players->count();
+    }
+
+    /**
+     * F16 : rappel du match entre 25 h et 24 h avant, tant que l'annulation est encore gratuite.
+     * Chaque joueur le reçoit une fois, sauf le membre qui l'a refusé dans son profil (F21).
+     */
+    public function remindMatches(): int
+    {
+        $players = BookingPlayer::with('booking.court', 'user')->whereIn('status', ['invited', 'paid', 'covered'])->whereNull('match_reminded_at')
+            ->where(fn ($q) => $q->whereNotNull('guest_email')->whereNull('user_id')
+                ->orWhereHas('user', fn ($u) => $u->where('remind_match', true)))
+            ->whereHas('booking', fn ($q) => $q->where('status', 'confirmed')
+                ->where('starts_at', '<=', now()->addHours(self::FREE_CANCELLATION_HOURS + 1))
+                ->where('starts_at', '>', now()->addHours(self::FREE_CANCELLATION_HOURS)))
+            ->get();
+        foreach ($players as $player) {
+            $player->update(['match_reminded_at' => now()]);
+            $mail = (new MatchReminder($player->booking))->locale($player->user?->locale ?? app()->getLocale());
+            // Comme pour la part : un e-mail qui échoue est journalisé, il n'est pas renvoyé.
             try {
                 $player->user ? $player->user->notify($mail) : Notification::route('mail', $player->guest_email)->notify($mail);
             } catch (\Throwable $e) {

@@ -879,6 +879,9 @@ const nl: Record<string, string> = {
     Vendredi: 'Vrijdag',
     Samedi: 'Zaterdag',
     Dimanche: 'Zondag',
+    'Rappels par e-mail': 'Herinneringen per e-mail',
+    'Rappel de mon match, la veille': 'Herinnering aan mijn match, de dag ervoor',
+    'Rappel quand ma part n’est pas encore payée': 'Herinnering wanneer mijn deel nog niet betaald is',
 };
 
 export default nl;

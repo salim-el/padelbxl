@@ -79,6 +79,8 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'two_factor_confirmed_at' => 'datetime',
             'birth_date' => 'date',
             'suspended_until' => 'datetime',
+            'remind_match' => 'boolean',
+            'remind_share' => 'boolean',
         ];
     }
 

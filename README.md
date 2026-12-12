@@ -111,10 +111,10 @@ Corrigé depuis la remise :
 - Empreinte de la carte gardée sur le paiement. Une même carte sur plusieurs comptes ouvre un signalement pour le gérant.
 - Suivi des absences (F31). Export mensuel des factures et notes de crédit pour le comptable (F33).
 - Parcours complets testés dans un vrai navigateur avec Playwright.
+- Rappel du match la veille, avant la fin de l'annulation gratuite. Le joueur choisit ses rappels dans son profil.
 
 ## Ce qui suit
 
-- Préférences de notification.
 - Contrôle complet WCAG 2.1 AA.
 - Analyse statique du PHP avec Larastan.
 

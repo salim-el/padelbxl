@@ -7,6 +7,7 @@ import DeleteUser from '@/components/delete-user';
 import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
@@ -25,11 +26,15 @@ export default function Profile({
     status,
     phone,
     level,
+    remindMatch,
+    remindShare,
 }: {
     mustVerifyEmail: boolean;
     status?: string;
     phone: string | null;
     level: string | number | null;
+    remindMatch: boolean;
+    remindShare: boolean;
 }) {
     const t = useT();
     const { auth } = usePage<SharedData>().props;
@@ -41,6 +46,8 @@ export default function Profile({
         phone: phone ?? '',
         locale: (auth.user.locale as string | null) ?? 'fr',
         level: level == null ? '' : String(Number(level)),
+        remind_match: remindMatch,
+        remind_share: remindShare,
     });
     const emailChanged = data.email.trim().toLowerCase() !== auth.user.email.toLowerCase();
 
@@ -139,6 +146,26 @@ export default function Profile({
                                 <InputError className="mt-2" message={errors.level} />
                             </div>
                         </div>
+
+                        <fieldset className="grid gap-3">
+                            <legend className="mb-1 text-sm font-medium">{t('Rappels par e-mail')}</legend>
+                            <div className="flex items-center gap-3">
+                                <Checkbox
+                                    id="remind_match"
+                                    checked={data.remind_match}
+                                    onCheckedChange={(v) => setData('remind_match', v === true)}
+                                />
+                                <Label htmlFor="remind_match">{t('Rappel de mon match, la veille')}</Label>
+                            </div>
+                            <div className="flex items-center gap-3">
+                                <Checkbox
+                                    id="remind_share"
+                                    checked={data.remind_share}
+                                    onCheckedChange={(v) => setData('remind_share', v === true)}
+                                />
+                                <Label htmlFor="remind_share">{t('Rappel quand ma part n’est pas encore payée')}</Label>
+                            </div>
+                        </fieldset>
 
                         {emailChanged && (
                             <div className="grid gap-2">
