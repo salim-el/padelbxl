@@ -21,8 +21,8 @@ export default defineConfig({
     workers: 1,
     use: {
         baseURL: process.env.APP_URL,
-        // Edge est installé avec Windows : aucun navigateur à télécharger.
-        channel: 'msedge',
+        // Edge est installé avec Windows : aucun navigateur à télécharger. La CI tourne sous Linux, avec le Chromium de Playwright.
+        channel: process.env.CI ? undefined : 'msedge',
         locale: 'fr-BE',
         timezoneId: 'Europe/Brussels',
         trace: 'retain-on-failure',
