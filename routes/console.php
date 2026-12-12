@@ -14,6 +14,8 @@ Schedule::command('bookings:charge-unpaid-shares')->everyFiveMinutes();
 Schedule::command('bookings:remind-unpaid-shares')->everyFifteenMinutes();
 // F31 : partie finie sans passage à la borne, puis signalement des absences répétées.
 Schedule::command('bookings:mark-missed')->everyFifteenMinutes();
+// F16 : rappel du match la veille, avant la fin de l'annulation gratuite.
+Schedule::command('bookings:remind-matches')->everyFifteenMinutes();
 Schedule::command('accounts:anonymize')->dailyAt('03:00');
 // Un compte jamais confirmé est supprimé après sept jours.
 Schedule::command('accounts:prune-unverified')->dailyAt('03:05');

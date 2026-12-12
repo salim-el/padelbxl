@@ -298,5 +298,8 @@
     "Cette décision ne peut pas être contestée.": "Tegen deze beslissing kan geen bezwaar worden gemaakt.",
     "Vous avez déjà contesté cette décision.": "U hebt al bezwaar gemaakt tegen deze beslissing.",
     "Seul un administrateur tranche une contestation.": "Alleen een beheerder beslist over een bezwaar.",
-    "Votre contestation est reçue. L’administrateur du club la réexamine.": "Uw bezwaar is ontvangen. De beheerder van de club bekijkt het opnieuw."
+    "Votre contestation est reçue. L’administrateur du club la réexamine.": "Uw bezwaar is ontvangen. De beheerder van de club bekijkt het opnieuw.",
+    "Rappel : votre match approche": "Herinnering: je match komt eraan",
+    "Votre partie du :date à :time sur le :court approche.": "Je match van :date om :time op :court komt eraan.",
+    "Vous pouvez encore annuler sans frais jusqu’à 24 h avant le match.": "Je kunt nog kosteloos annuleren tot 24 uur voor de match."
 }

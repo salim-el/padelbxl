@@ -872,6 +872,9 @@ const en: Record<string, string> = {
     Vendredi: 'Friday',
     Samedi: 'Saturday',
     Dimanche: 'Sunday',
+    'Rappels par e-mail': 'Email reminders',
+    'Rappel de mon match, la veille': 'Reminder of my match, the day before',
+    'Rappel quand ma part n’est pas encore payée': 'Reminder when my share is not paid yet',
 };
 
 export default en;

@@ -282,5 +282,8 @@
     "Cette décision ne peut pas être contestée.": "This decision cannot be appealed.",
     "Vous avez déjà contesté cette décision.": "You have already appealed this decision.",
     "Seul un administrateur tranche une contestation.": "Only an administrator decides an appeal.",
-    "Votre contestation est reçue. L’administrateur du club la réexamine.": "Your appeal has been received. The club administrator will review it."
+    "Votre contestation est reçue. L’administrateur du club la réexamine.": "Your appeal has been received. The club administrator will review it.",
+    "Rappel : votre match approche": "Reminder: your match is coming up",
+    "Votre partie du :date à :time sur le :court approche.": "Your match on :date at :time on :court is coming up.",
+    "Vous pouvez encore annuler sans frais jusqu’à 24 h avant le match.": "You can still cancel free of charge up to 24 hours before the match."
 }

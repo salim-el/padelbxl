@@ -7,6 +7,7 @@ use App\Models\Court;
 use App\Models\Payment;
 use App\Models\User;
 use App\Notifications\MatchCancelled;
+use App\Notifications\MatchReminder;
 use App\Notifications\ShareInvitation;
 use App\Notifications\ShareReminder;
 use App\Services\BookingService;
@@ -282,6 +283,49 @@ class SplitPaymentTest extends TestCase
         // Le passage suivant ne renvoie rien.
         $this->assertSame(0, $service->remindUnpaidShares());
         Notification::assertSentTimes(ShareReminder::class, 2);
+    }
+
+    public function test_every_player_gets_one_match_reminder_the_day_before(): void
+    {
+        $this->share(['ines.laurent@example.test', 'autre@example.test']);
+        $service = app(BookingService::class);
+
+        // Le 22/10 à 12 h, le match du 23/10 à 19 h 30 est encore à 31 h 30.
+        $this->travelTo(CarbonImmutable::parse('2026-10-22 12:00', Clock::ZONE));
+        $this->assertSame(0, $service->remindMatches());
+
+        // Le 22/10 à 19 h, à 24 h 30 : l'organisateur, le membre invité et l'invité sans compte, une seule fois.
+        $this->travelTo(CarbonImmutable::parse('2026-10-22 19:00', Clock::ZONE));
+        $this->assertSame(3, $service->remindMatches());
+        Notification::assertSentTo([$this->lucas, $this->ines], MatchReminder::class);
+        Notification::assertSentOnDemand(MatchReminder::class, fn ($n, $channels, $notifiable) => $notifiable->routes['mail'] === 'autre@example.test');
+        $this->assertSame(0, $service->remindMatches());
+    }
+
+    public function test_a_member_who_turned_reminders_off_gets_none(): void
+    {
+        $this->ines->forceFill(['remind_match' => false, 'remind_share' => false])->save();
+        $this->share(['ines.laurent@example.test']);
+        $service = app(BookingService::class);
+
+        $this->travelTo(CarbonImmutable::parse('2026-10-22 12:00', Clock::ZONE));
+        $this->assertSame(0, $service->remindUnpaidShares());
+        $this->travelTo(CarbonImmutable::parse('2026-10-22 19:00', Clock::ZONE));
+        $this->assertSame(1, $service->remindMatches());
+        Notification::assertSentTo($this->lucas, MatchReminder::class);
+        Notification::assertNotSentTo($this->ines, MatchReminder::class);
+        Notification::assertNotSentTo($this->ines, ShareReminder::class);
+    }
+
+    public function test_the_player_chooses_his_reminders_in_his_profile(): void
+    {
+        $this->actingAs($this->ines)->patch('/settings/profile', [
+            'name' => $this->ines->name, 'email' => $this->ines->email, 'remind_match' => false, 'remind_share' => true,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertFalse($this->ines->refresh()->remind_match);
+        $this->assertTrue($this->ines->remind_share);
+        $this->actingAs($this->ines)->get('/settings/profile')->assertInertia(fn ($p) => $p->where('remindMatch', false)->where('remindShare', true));
     }
 
     public function test_a_late_cancellation_tells_the_guests_who_had_not_paid(): void
