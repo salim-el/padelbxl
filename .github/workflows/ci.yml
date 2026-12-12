@@ -72,7 +72,7 @@ jobs:
         run: npx eslint .
 
   tests:
-    name: Tests (PHPUnit sur PostgreSQL 16)
+    name: Tests (PHPUnit et Playwright sur PostgreSQL 16)
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -123,3 +123,12 @@ jobs:
 
       - name: Tests
         run: vendor/bin/phpunit
+
+      # Même serveur PostgreSQL, base à part : global-setup refuse toute autre base que padelbxl_e2e.
+      - name: Navigateur des tests de bout en bout
+        run: |
+          npx playwright install --with-deps chromium
+          PGPASSWORD=postgres createdb -h 127.0.0.1 -U postgres padelbxl_e2e
+
+      - name: Tests de bout en bout (Playwright)
+        run: npx playwright test
