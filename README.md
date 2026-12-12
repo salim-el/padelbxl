@@ -99,7 +99,12 @@ Corrigé depuis la remise :
 - Bouton « Valider » de la borne lisible, en-tête de l'accueil sur une ligne sur mobile.
 - cross-spawn 7.1.2, signalé par `npm audit`.
 
-## Depuis la version 1.1
+## Version 1.2
+
+L'étiquette `v1.2.0` marque cette version sur `main`, le 12 décembre 2026.
+La suite compte 400 tests et 2979 vérifications, plus 6 parcours dans un vrai navigateur. Ils passent tous.
+
+Ajouté :
 
 - Textes des pages, traductions, documents légaux et clés d'API modifiables par l'administrateur.
 - Codes de secours de la double authentification. Code de secours de la borne donné par le gérant (F19).
@@ -112,11 +117,20 @@ Corrigé depuis la remise :
 - Suivi des absences (F31). Export mensuel des factures et notes de crédit pour le comptable (F33).
 - Parcours complets testés dans un vrai navigateur avec Playwright.
 - Rappel du match la veille, avant la fin de l'annulation gratuite. Le joueur choisit ses rappels dans son profil.
+- Contrôle WCAG 2.1 AA des pages publiques et des pages du joueur, dans les tests de bout en bout.
+- Analyse statique du PHP avec Larastan, au niveau 3, dans la CI.
+- La CI lance aussi les parcours Playwright. Ses actions sont fixées par SHA et Dependabot les tient à jour.
+
+Corrigé depuis la version 1.1 :
+
+- Une clôture de contestation reçue de Stripe avant son ouverture n'est plus perdue.
+- L'export RGPD contient toutes les données personnelles gardées, dans un ordre stable.
+- Blocage de la connexion par compte, limite sur le changement de mot de passe, moins de données envoyées aux pages.
+- laravel/framework 13.46.0 et laravel/pint 1.32.3, signalés par `composer audit`. PHPUnit 13.
 
 ## Ce qui suit
 
-- Contrôle complet WCAG 2.1 AA.
-- Analyse statique du PHP avec Larastan.
+- Inertia 3, Vite 8 et lucide-react 1, proposés par Dependabot. Ces versions changent l'API et demandent une migration.
 
 ## Technologies
 
@@ -222,6 +236,9 @@ npm run test:e2e
 ```
 
 `PHP_BINARY` désigne le PHP 8.4 à utiliser s'il n'est pas le `php` du système.
+Dans la CI, sous Linux, les parcours tournent avec le Chromium de Playwright.
+
+L'analyse statique se lance avec `vendor/bin/phpstan analyse`.
 
 ## Branches et feuille de route
 
