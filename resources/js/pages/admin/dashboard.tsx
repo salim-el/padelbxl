@@ -5,11 +5,21 @@ import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
 import { SPORT_LABELS, euros } from '@/lib/money';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { CalendarCheck, Gauge, ShieldAlert, TrendingUp, Wallet } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 
-type Stats = { bookings_today: number; occupancy: number; revenue_today_cents: number; revenue_month_cents: number };
-type Row = { id: string; court: string; time: string; player: string; status: string; cancellable: boolean };
+type Stats = { bookings_today: number; occupancy: number; revenue_today_cents: number; revenue_month_cents: number; cancellations_month: number };
+type Occupancy = { court: string; slots: { time: string; rate: number }[] };
+// Quatre paliers de vert, lisibles d'un coup d'œil. Le pourcentage reste écrit pour qui ne voit pas la couleur.
+const shade = (rate: number) => (rate >= 75 ? 'bg-[#c8e64a]' : rate >= 50 ? 'bg-[#c8e64a]/70' : rate >= 25 ? 'bg-[#c8e64a]/40' : 'bg-card');
+// Le comptable demande le mois écoulé : c'est le choix proposé, au format AAAA-MM du champ mois.
+const previousMonth = () => {
+    const d = new Date();
+    d.setDate(1);
+    d.setMonth(d.getMonth() - 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+};
+type Row = { id: string; court: string; time: string; player: string; status: string; cancellable: boolean; emergency: boolean };
 type Account = { id: number; name: string; email: string; verified: boolean; role: string; status: string; created_at: string | null };
 type Flag = {
     id: number;
@@ -42,16 +52,11 @@ const pill = 'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-s
 // Couleur de la discipline d'un terrain, comme sur la maquette : vert pour le padel, bleu pour le foot à 5.
 const SPORT_PILL: Record<string, string> = { padel: 'bg-[#EEF4D6] text-[#4E6600]', foot5: 'bg-[#E3F0F7] text-[#1D5C7A]' };
 
-function Stat({ label, value, icon: Icon }: { label: string; value: string; icon: typeof Gauge }) {
+function Stat({ label, value }: { label: string; value: string }) {
     return (
-        <div className="bg-card flex items-center gap-4 rounded-2xl border p-5 shadow-sm">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#0E1B2C] text-[#F7F6F1]">
-                <Icon className="size-6" aria-hidden />
-            </span>
-            <div>
-                <p className="text-muted-foreground text-sm">{label}</p>
-                <p className="text-2xl font-extrabold">{value}</p>
-            </div>
+        <div className="bg-card rounded-2xl border border-l-4 border-l-[#0E1B2C] p-5 shadow-sm">
+            <p className="text-muted-foreground text-sm">{label}</p>
+            <p className="mt-1 text-3xl font-extrabold">{value}</p>
         </div>
     );
 }
@@ -59,6 +64,7 @@ function Stat({ label, value, icon: Icon }: { label: string; value: string; icon
 type Rule = {
     id: number;
     name: string;
+    day: number | null;
     sport: string;
     start: string;
     end: string;
@@ -119,14 +125,26 @@ function Settings({ settings }: { settings: { opens_at: string; closes_at: strin
     );
 }
 
+// Jours de la semaine, 1 = lundi comme en base (ISO 8601).
+const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+
 // F24 : nouveau tarif, tout de suite ou à une date future.
 function NewRule() {
     const t = useT();
     const today = new Date().toISOString().slice(0, 10);
-    const form = useForm({ name: '', sport: 'padel', start_time: '09:00', end_time: '17:00', price: '', vat_rate: '6', valid_from: today });
+    const form = useForm({
+        name: '',
+        day_of_week: '',
+        sport: 'padel',
+        start_time: '09:00',
+        end_time: '17:00',
+        price: '',
+        vat_rate: '6',
+        valid_from: today,
+    });
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        form.transform((d) => ({ ...d, price_cents: Math.round(parseFloat(d.price.replace(',', '.')) * 100) }));
+        form.transform((d) => ({ ...d, day_of_week: d.day_of_week || null, price_cents: Math.round(parseFloat(d.price.replace(',', '.')) * 100) }));
         form.post('/admin/pricing-rules', { preserveScroll: true, onSuccess: () => form.reset('name', 'price') });
     };
     const field = 'bg-card mt-1 block w-full rounded-md border px-2 py-1.5';
@@ -149,6 +167,17 @@ function NewRule() {
                     {Object.entries(SPORT_LABELS).map(([value, label]) => (
                         <option key={value} value={value}>
                             {t(label)}
+                        </option>
+                    ))}
+                </select>
+            </label>
+            <label>
+                {t('Jours')}
+                <select value={form.data.day_of_week} onChange={(e) => form.setData('day_of_week', e.target.value)} className={field}>
+                    <option value="">{t('Tous les jours')}</option>
+                    {DAYS.map((day, i) => (
+                        <option key={day} value={i + 1}>
+                            {t(day)}
                         </option>
                     ))}
                 </select>
@@ -224,7 +253,8 @@ function PriceRow({ rule }: { rule: Rule }) {
     return (
         <form onSubmit={save} className="flex flex-wrap items-center justify-between gap-2 border-b py-2 last:border-0">
             <label htmlFor={`rule-${rule.id}`} className="text-sm">
-                <span className="font-semibold">{rule.name}</span> · {rule.start} – {rule.end} · {t('TVA :rate %', { rate: rule.vat_rate })}
+                <span className="font-semibold">{rule.name}</span> · {rule.day ? `${t(DAYS[rule.day - 1])} · ` : ''}
+                {rule.start} – {rule.end} · {t('TVA :rate %', { rate: rule.vat_rate })}
                 <span className="text-muted-foreground block text-xs">
                     {rule.upcoming ? t('À partir du :date', { date: rule.valid_from }) : t('Depuis le :date', { date: rule.valid_from })}
                     {rule.valid_until ? ` · ${t('jusqu’au :date', { date: rule.valid_until })}` : ''}
@@ -275,8 +305,10 @@ export default function Dashboard({
     flags,
     disputes,
     appeals,
+    occupancy_grid,
 }: {
     stats: Stats;
+    occupancy_grid: Occupancy[];
     day: string;
     today: Row[];
     users: Page<Account>;
@@ -350,10 +382,46 @@ export default function Dashboard({
                 <PageHeader eyebrow={t('Espace gérant')} title={t('Tableau de bord')} />
 
                 <section aria-label={t('Chiffres du jour')} className="grid gap-3 md:grid-cols-2">
-                    <Stat icon={CalendarCheck} label={t('Réservations aujourd’hui')} value={String(stats.bookings_today)} />
-                    <Stat icon={Gauge} label={t('Occupation des terrains')} value={`${stats.occupancy} %`} />
-                    <Stat icon={Wallet} label={t('Encaissé aujourd’hui (TTC)')} value={euros(stats.revenue_today_cents)} />
-                    <Stat icon={TrendingUp} label={t('Encaissé ce mois (TTC)')} value={euros(stats.revenue_month_cents)} />
+                    <Stat label={t('Réservations aujourd’hui')} value={String(stats.bookings_today)} />
+                    <Stat label={t('Occupation des terrains')} value={`${stats.occupancy} %`} />
+                    <Stat label={t('Encaissé aujourd’hui (TTC)')} value={euros(stats.revenue_today_cents)} />
+                    <Stat label={t('Encaissé ce mois (TTC)')} value={euros(stats.revenue_month_cents)} />
+                    <Stat label={t('Annulations ce mois')} value={String(stats.cancellations_month)} />
+                </section>
+
+                <section aria-labelledby="occupation" className="flex flex-col gap-3 rounded-2xl border p-4">
+                    <h2 id="occupation" className="text-[22px] font-bold">
+                        {t('Occupation par terrain et par heure')}
+                    </h2>
+                    <p className="text-sm text-[#5F6B78]">{t('Part des jours du mois où le créneau est pris, aujourd’hui compris.')}</p>
+                    {occupancy_grid.map((c) => (
+                        <div key={c.court} className="flex flex-col gap-1">
+                            <h3 className="font-semibold">{c.court}</h3>
+                            <ul className="flex flex-wrap gap-1">
+                                {c.slots.map((s) => (
+                                    <li key={s.time} className={`${shade(s.rate)} w-16 rounded-lg border px-2 py-1 text-center text-xs`}>
+                                        <span className="block text-[#5F6B78]">{s.time}</span>
+                                        <span className="font-semibold">{s.rate} %</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    ))}
+                </section>
+
+                {/* F33 : un vrai téléchargement de fichier, donc un formulaire natif et non une visite Inertia. */}
+                <section aria-labelledby="comptabilite" className="flex flex-col gap-2 rounded-2xl border p-4">
+                    <h2 id="comptabilite" className="text-[22px] font-bold">
+                        {t('Export pour le comptable')}
+                    </h2>
+                    <p className="text-sm text-[#5F6B78]">{t('Factures et notes de crédit du mois choisi, dans un fichier CSV.')}</p>
+                    <form method="get" action="/admin/accounting-export" className="flex flex-wrap items-end gap-2">
+                        <label className="flex flex-col gap-1 text-sm font-medium">
+                            {t('Mois')}
+                            <input type="month" name="month" required defaultValue={previousMonth()} className="rounded-lg border px-3 py-2" />
+                        </label>
+                        <Button type="submit">{t('Télécharger')}</Button>
+                    </form>
                 </section>
 
                 {flags.length > 0 && (
@@ -482,7 +550,27 @@ export default function Dashboard({
                                             <td className="p-2">
                                                 <StatusBadge status={b.status} />
                                             </td>
-                                            <td className="p-2 text-right">
+                                            <td className="space-x-2 p-2 text-right whitespace-nowrap">
+                                                {b.emergency && (
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={() => {
+                                                            if (
+                                                                confirm(
+                                                                    t('Borne en panne : donner un code de secours pour :player (:court, :time) ?', {
+                                                                        player: b.player,
+                                                                        court: b.court,
+                                                                        time: b.time,
+                                                                    }),
+                                                                )
+                                                            )
+                                                                router.post(`/admin/bookings/${b.id}/emergency-code`, {}, { preserveScroll: true });
+                                                        }}
+                                                    >
+                                                        {t('Code de secours')}
+                                                    </Button>
+                                                )}
                                                 {b.cancellable && (
                                                     <Button variant="destructive" size="sm" onClick={() => cancelBooking(b)}>
                                                         {t('Annuler et rembourser')}

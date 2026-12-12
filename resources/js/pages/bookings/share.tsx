@@ -8,7 +8,6 @@ import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
 import { euros, SHARE_LABELS, ucfirst } from '@/lib/money';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { CalendarDays, Clock, Receipt, Users } from 'lucide-react';
 
 type Props = {
     booking: { id: string; court: string; date: string; time: string; status: string };
@@ -46,14 +45,9 @@ export default function Share({ booking, organizer, sport, share_cents, share_st
 
                 <section className="bg-card rounded-2xl border p-6 shadow-sm">
                     <ul className="space-y-2 text-sm">
+                        <li className="flex items-center gap-2">{ucfirst(booking.date)}</li>
+                        <li className="flex items-center gap-2">{booking.time}</li>
                         <li className="flex items-center gap-2">
-                            <CalendarDays className="size-5 text-[#1D5C7A]" aria-hidden /> {ucfirst(booking.date)}
-                        </li>
-                        <li className="flex items-center gap-2">
-                            <Clock className="size-5 text-[#1D5C7A]" aria-hidden /> {booking.time}
-                        </li>
-                        <li className="flex items-center gap-2">
-                            <Users className="size-5 text-[#1D5C7A]" aria-hidden />{' '}
                             <span
                                 className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${share_status === 'invited' ? 'bg-[#E6ECF2] text-[#17304A]' : 'bg-[#EEF4D6] text-[#4E6600]'}`}
                             >
@@ -134,7 +128,7 @@ export default function Share({ booking, organizer, sport, share_cents, share_st
                 {invoices.map((i) => (
                     <p key={i.number} className="bg-card flex items-center justify-between gap-3 rounded-xl border p-3 text-sm">
                         <span className="flex flex-wrap items-center gap-2">
-                            <Receipt className="size-5 text-[#1D5C7A]" aria-hidden /> {t('Facture :number', { number: i.number })}
+                            {t('Facture :number', { number: i.number })}
                             <InvoiceLinks booking={booking.id} invoice={i.number} creditNotes={i.credit_notes} />
                             {/* Un partenaire entreprise télécharge aussi l'UBL de la facture de sa part. */}
                             {i.ubl && (

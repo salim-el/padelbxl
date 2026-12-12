@@ -22,6 +22,10 @@ class ProfileController extends Controller
     {
         return Inertia::render('settings/profile', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
+            'phone' => $request->user()->phone,
+            'level' => $request->user()->level,
+            'remindMatch' => $request->user()->remind_match,
+            'remindShare' => $request->user()->remind_share,
             'status' => $request->session()->get('status'),
         ]);
     }
@@ -29,7 +33,7 @@ class ProfileController extends Controller
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
         $request->user()->fill($request->safe()->only(['name', 'email', 'level']));
-        $request->user()->forceFill($request->safe()->only(['phone', 'locale']));
+        $request->user()->forceFill($request->safe()->only(['phone', 'locale', 'remind_match', 'remind_share']));
         // La langue choisie vaut tout de suite pour l'interface.
         if ($request->has('locale')) {
             $request->session()->put('locale', $request->validated('locale'));

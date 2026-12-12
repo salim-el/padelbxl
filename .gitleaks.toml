@@ -1,0 +1,10 @@
+# Règles par défaut de gitleaks.
+[extend]
+useDefault = true
+
+# Les tests remplissent les champs « password » avec des mots de passe factices.
+# Seule la règle générique les ignore : une vraie clé (Stripe, GitHub…) dans un test reste signalée.
+[[rules]]
+id = "generic-api-key"
+[[rules.allowlists]]
+paths = ['''^tests/''']

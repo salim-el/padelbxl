@@ -203,3 +203,39 @@
         display: none !important;
     }
 }
+
+/* Connexion et inscription : la lame et le formulaire glissent d'un côté de la carte à l'autre. */
+/* Connexion ⇄ inscription (repris de My Bubble) : la lame couvre la carte en accélérant, la page suivante
+   la rétracte en freinant ; les deux moitiés se lisent comme un seul geste. */
+@keyframes auth-cover {
+    to {
+        width: 100%;
+        clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+    }
+}
+@keyframes auth-reveal {
+    from {
+        width: 100%;
+        clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+    }
+}
+@keyframes auth-in {
+    from {
+        opacity: 0;
+    }
+}
+@media (min-width: 48rem) and (prefers-reduced-motion: no-preference) {
+    .auth-cover {
+        animation: auth-cover 0.3s cubic-bezier(0.4, 0, 1, 1) forwards;
+    }
+    .auth-cover > * {
+        opacity: 0;
+        transition: opacity 0.15s ease-out;
+    }
+    .auth-reveal {
+        animation: auth-reveal 0.45s cubic-bezier(0.15, 0.65, 0.35, 1) both;
+    }
+    .auth-reveal > * {
+        animation: auth-in 0.3s 0.2s ease-out both;
+    }
+}

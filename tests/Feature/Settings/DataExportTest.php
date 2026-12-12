@@ -2,7 +2,10 @@
 
 namespace Tests\Feature\Settings;
 
+use App\Models\AccountStatusHistory;
+use App\Models\Booking;
 use App\Models\Court;
+use App\Models\Dispute;
 use App\Models\User;
 use App\Services\BookingService;
 use App\Services\Clock;
@@ -58,6 +61,27 @@ class DataExportTest extends TestCase
 
         $this->assertStringNotContainsString('lucas', strtolower($response->getContent()));
         $this->assertStringNotContainsString('martin', strtolower($response->getContent()));
+    }
+
+    public function test_the_export_holds_every_personal_data_the_club_keeps(): void
+    {
+        $marc = User::where('email', 'marc.dumont@example.test')->firstOrFail();
+        $this->lucas->forceFill(['phone' => '+32 470 12 34 56', 'birth_date' => '1990-05-04', 'level' => 4.5])->save();
+        $booking = Booking::where('organizer_id', $this->lucas->id)->firstOrFail();
+        Dispute::create(['booking_id' => $booking->id, 'user_id' => $this->lucas->id, 'reason' => 'Blessure au genou la veille du match.', 'status' => 'rejected', 'decision_note' => 'Certificat illisible.', 'decided_by' => $marc->id, 'decided_at' => now()]);
+        AccountStatusHistory::create(['user_id' => $this->lucas->id, 'from_status' => 'active', 'to_status' => 'suspended', 'reason' => 'Retards répétés.', 'changed_by' => $marc->id]);
+
+        $response = $this->actingAs($this->lucas)->get('/settings/export')->assertOk()
+            ->assertJsonPath('profile.phone', '+32 470 12 34 56')
+            ->assertJsonPath('profile.birth_date', '1990-05-04')
+            ->assertJsonPath('disputes.0.reason', 'Blessure au genou la veille du match.')
+            ->assertJsonPath('disputes.0.decision_note', 'Certificat illisible.')
+            ->assertJsonPath('account_status_history.0.to', 'suspended')
+            ->assertJsonPath('consents.0.document', 'terms');
+        $this->assertNotEmpty($response->json('consents'));
+        $this->assertEquals(4.5, $response->json('profile.level'));
+        // Le joueur voit la décision, pas qui l'a prise.
+        $this->assertStringNotContainsString('marc', strtolower($response->getContent()));
     }
 
     public function test_the_export_needs_an_account_and_is_rate_limited(): void

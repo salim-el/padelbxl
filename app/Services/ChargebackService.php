@@ -53,8 +53,15 @@ class ChargebackService
     }
 
     /** Clôture : gagnée (l'argent reste au club) ou perdue (la banque l'a rendu au joueur). */
-    public function closed(string $disputeId, string $stripeStatus): ?Chargeback
+    public function closed(string $disputeId, string $stripeStatus, string $paymentIntent = '', int $amountCents = 0, string $reason = ''): ?Chargeback
     {
+        // Stripe ne garantit pas l'ordre des notifications : la clôture peut arriver avant l'ouverture.
+        // Ignorée, elle serait perdue (Stripe ne renvoie pas une notification acceptée) et l'ouverture, arrivée ensuite,
+        // gèlerait la réservation pour toujours. La contestation est donc ouverte ici, puis close ; l'ouverture tardive ne fait plus rien.
+        if (! Chargeback::where('stripe_dispute_id', $disputeId)->exists()) {
+            $this->opened($disputeId, $paymentIntent, $amountCents, $reason);
+        }
+
         return DB::transaction(function () use ($disputeId, $stripeStatus) {
             $chargeback = Chargeback::where('stripe_dispute_id', $disputeId)->lockForUpdate()->first();
             if ($chargeback === null || $chargeback->status !== 'open') {

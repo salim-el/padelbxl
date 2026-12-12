@@ -17,7 +17,12 @@ class TwoFactorController extends Controller
         $this->ensureStaff($request);
         $user = $request->user();
         if ($user->hasTwoFactor()) {
-            return Inertia::render('settings/two-factor', ['enabled' => true, 'qr' => null, 'secret' => null]);
+            return Inertia::render('settings/two-factor', [
+                'enabled' => true, 'qr' => null, 'secret' => null,
+                // Les codes en clair ne s'affichent qu'une fois, juste après leur création.
+                'recoveryCodes' => $request->session()->get('two_factor.recovery_codes'),
+                'remaining' => count($user->two_factor_recovery_codes ?? []),
+            ]);
         }
         // Le secret reste en session tant que le code n'est pas confirmé : un scan raté ne bloque pas le compte.
         $secret = $request->session()->get('two_factor.setup') ?? (new Google2FA())->generateSecretKey();
@@ -47,7 +52,21 @@ class TwoFactorController extends Controller
         $request->session()->put('two_factor.passed', true);
         activity('staff')->performedOn($request->user())->event('two-factor-enabled')->log('Double authentification activée');
 
-        return to_route('two-factor.edit')->with('success', __('Double authentification activée. Le code vous sera demandé à chaque connexion.'));
+        return to_route('two-factor.edit')->with('success', __('Double authentification activée. Le code vous sera demandé à chaque connexion.'))
+            ->with('two_factor.recovery_codes', $request->user()->generateRecoveryCodes());
+    }
+
+    /** Nouveaux codes de secours, contre le mot de passe : les anciens ne valent plus rien. */
+    public function recoveryCodes(Request $request): RedirectResponse
+    {
+        $this->ensureStaff($request);
+        abort_unless($request->user()->hasTwoFactor(), 409);
+        $request->validate(['password' => ['required', 'current_password']]);
+        $codes = $request->user()->generateRecoveryCodes();
+        activity('staff')->performedOn($request->user())->event('two-factor-recovery-regenerated')->log('Nouveaux codes de secours');
+
+        return to_route('two-factor.edit')->with('success', __('Nouveaux codes de secours créés. Les anciens ne fonctionnent plus.'))
+            ->with('two_factor.recovery_codes', $codes);
     }
 
     public function destroy(Request $request): RedirectResponse
@@ -59,7 +78,7 @@ class TwoFactorController extends Controller
         if (! $user->verifyTwoFactorCode($code)) {
             return back()->withErrors(['code' => __('Code incorrect.')]);
         }
-        $user->forceFill(['two_factor_secret' => null, 'two_factor_confirmed_at' => null, 'two_factor_last_counter' => null])->save();
+        $user->forceFill(['two_factor_secret' => null, 'two_factor_confirmed_at' => null, 'two_factor_last_counter' => null, 'two_factor_recovery_codes' => null])->save();
         activity('staff')->performedOn($user)->event('two-factor-disabled')->log('Double authentification désactivée');
 
         return to_route('two-factor.edit')->with('success', __('Double authentification désactivée.'));

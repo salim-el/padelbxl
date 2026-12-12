@@ -15,6 +15,8 @@ return [
     'directives' => [
         [Directive::IMG, Scheme::DATA], // QR code d'accès, rendu en image SVG inline
         [Directive::FRAME_ANCESTORS, Keyword::NONE],
+        // Carte de la page de contact : chargée seulement quand le visiteur clique sur « Afficher la carte ».
+        [Directive::FRAME, 'https://www.openstreetmap.org'],
         // Inertia masque sa barre de chargement avec « #nprogress { display: none; } » : seul ce texte exact est permis.
         [Directive::STYLE, "'sha256-s0f9DrFYo3bm+TdJu1cRcxZWbQ+Kdh13sSjexIM3gcI='"],
     ],

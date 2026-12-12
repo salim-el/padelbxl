@@ -28,15 +28,14 @@ export default function TwoFactorChallenge() {
                     <Label htmlFor="code">{t('Code')}</Label>
                     <Input
                         id="code"
-                        inputMode="numeric"
                         autoComplete="one-time-code"
-                        pattern="[0-9]{6}"
-                        maxLength={6}
+                        maxLength={20}
                         autoFocus
                         value={data.code}
                         onChange={(e) => setData('code', e.target.value)}
                         className="tracking-widest"
                     />
+                    <p className="text-muted-foreground text-sm">{t('Téléphone perdu ? Entrez un de vos codes de secours.')}</p>
                     <InputError message={errors.code} />
                 </div>
                 <Button className="w-full" disabled={processing}>

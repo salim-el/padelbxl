@@ -17,6 +17,7 @@ class Consent extends Model
         return ['accepted_at' => 'datetime'];
     }
 
+    /** @return BelongsTo<LegalDocument, $this> */
     public function document(): BelongsTo
     {
         return $this->belongsTo(LegalDocument::class, 'legal_document_id');

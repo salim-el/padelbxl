@@ -10,8 +10,68 @@ import { useT } from '@/lib/i18n';
 import { Head, useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 
+// Codes de secours : à utiliser une fois chacun si le téléphone est perdu. Ils ne s'affichent qu'à leur création.
+function RecoveryCodes({ codes, remaining }: { codes: string[] | null; remaining: number }) {
+    const t = useT();
+    const form = useForm({ password: '' });
+
+    return (
+        <section className="space-y-3 border-t pt-6">
+            <HeadingSmall
+                title={t('Codes de secours')}
+                description={t('Sans votre téléphone, entrez un de ces codes à la place du code à six chiffres. Chacun ne sert qu’une fois.')}
+            />
+            {codes ? (
+                <div role="status" className="rounded-lg border border-[#c8e64a] bg-[#f4fadc] p-3 text-sm">
+                    <p className="font-semibold">{t('Notez ces codes et gardez-les à l’abri. Ils ne seront plus affichés.')}</p>
+                    <ul className="mt-2 grid grid-cols-2 gap-1 font-mono select-all">
+                        {codes.map((c) => (
+                            <li key={c}>{c}</li>
+                        ))}
+                    </ul>
+                </div>
+            ) : (
+                <p className="text-sm">{t('Codes encore valables : :count.', { count: remaining })}</p>
+            )}
+            <form
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    form.post('/settings/two-factor/recovery-codes', { preserveScroll: true, onFinish: () => form.reset('password') });
+                }}
+                className="flex flex-wrap items-end gap-2"
+            >
+                <div className="grid gap-2">
+                    <Label htmlFor="recovery-password">{t('Mot de passe actuel')}</Label>
+                    <PasswordInput
+                        id="recovery-password"
+                        autoComplete="current-password"
+                        value={form.data.password}
+                        onChange={(e) => form.setData('password', e.target.value)}
+                    />
+                </div>
+                <Button variant="outline" disabled={form.processing}>
+                    {t('Créer de nouveaux codes')}
+                </Button>
+                <InputError className="w-full" message={form.errors.password} />
+            </form>
+        </section>
+    );
+}
+
 // Écran réservé au personnel : la double authentification protège le tableau de bord, le journal et la borne.
-export default function TwoFactor({ enabled, qr, secret }: { enabled: boolean; qr: string | null; secret: string | null }) {
+export default function TwoFactor({
+    enabled,
+    qr,
+    secret,
+    recoveryCodes = null,
+    remaining = 0,
+}: {
+    enabled: boolean;
+    qr: string | null;
+    secret: string | null;
+    recoveryCodes?: string[] | null;
+    remaining?: number;
+}) {
     const t = useT();
     const { data, setData, post, delete: destroy, processing, errors, reset } = useForm({ code: '', password: '' });
 
@@ -94,6 +154,7 @@ export default function TwoFactor({ enabled, qr, secret }: { enabled: boolean; q
                             {t(enabled ? 'Désactiver' : 'Activer')}
                         </Button>
                     </form>
+                    {enabled && <RecoveryCodes codes={recoveryCodes} remaining={remaining} />}
                 </div>
             </SettingsLayout>
         </AppLayout>

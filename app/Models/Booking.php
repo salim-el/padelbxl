@@ -30,31 +30,37 @@ class Booking extends Model
         return 'public_id';
     }
 
+    /** @return BelongsTo<Court, $this> */
     public function court(): BelongsTo
     {
         return $this->belongsTo(Court::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function organizer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'organizer_id')->withTrashed();
     }
 
+    /** @return HasMany<BookingPlayer, $this> */
     public function players(): HasMany
     {
         return $this->hasMany(BookingPlayer::class);
     }
 
+    /** @return HasMany<Payment, $this> */
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
     }
 
+    /** @return HasMany<BookingItem, $this> */
     public function items(): HasMany
     {
         return $this->hasMany(BookingItem::class);
     }
 
+    /** @return HasMany<Invoice, $this> */
     public function invoices(): HasMany
     {
         return $this->hasMany(Invoice::class);

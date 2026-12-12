@@ -17,6 +17,7 @@ class FraudFlag extends Model
         return ['reviewed_at' => 'immutable_datetime', 'created_at' => 'immutable_datetime'];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

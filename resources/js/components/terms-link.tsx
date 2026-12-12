@@ -6,11 +6,11 @@ export default function TermsLink() {
 
     return (
         <p className="text-sm text-[#5F6B78]">
-            <a href="/conditions-generales" target="_blank" rel="noopener" className="font-semibold text-[#1D5C7A] underline">
+            <a href={route('legal.terms')} target="_blank" rel="noopener" className="font-semibold text-[#1D5C7A] underline">
                 {t('Lire les conditions générales')}
             </a>
             {' · '}
-            <a href="/confidentialite" target="_blank" rel="noopener" className="font-semibold text-[#1D5C7A] underline">
+            <a href={route('legal.privacy')} target="_blank" rel="noopener" className="font-semibold text-[#1D5C7A] underline">
                 {t('Politique de confidentialité')}
             </a>
         </p>

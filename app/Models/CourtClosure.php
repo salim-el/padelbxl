@@ -16,6 +16,7 @@ class CourtClosure extends Model
         return ['starts_at' => 'immutable_datetime', 'ends_at' => 'immutable_datetime'];
     }
 
+    /** @return BelongsTo<Court, $this> */
     public function court(): BelongsTo
     {
         return $this->belongsTo(Court::class);

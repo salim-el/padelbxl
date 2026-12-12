@@ -24,6 +24,7 @@ use App\Notifications\BookingConfirmed;
 use App\Notifications\GuaranteeDeclined;
 use App\Notifications\MatchCancelled;
 use App\Notifications\MatchMoved;
+use App\Notifications\MatchReminder;
 use App\Notifications\ShareDeclined;
 use App\Notifications\ShareInvitation;
 use App\Notifications\ShareReminder;
@@ -50,6 +51,9 @@ class BookingService
 
     /** Compteur d'annulations : au-delà de trois en trente jours, le gérant est prévenu. Rien n'est bloqué (RGPD, art. 22). */
     public const CANCELLATIONS_BEFORE_FLAG = 3;
+
+    /** F31 : au-delà de trois absences en trois mois, le gérant est prévenu. Rien n'est bloqué non plus. */
+    public const NO_SHOWS_BEFORE_FLAG = 3;
 
     public const FREE_CANCELLATION_HOURS = 24;
 
@@ -165,6 +169,54 @@ class BookingService
         }
 
         return $expired;
+    }
+
+    /**
+     * F31 : une réservation confirmée dont le créneau est fini sans aucun passage à la borne devient manquée.
+     * Le client du comptoir n'a pas de QR code : sa réservation n'est jamais manquée.
+     */
+    public function markMissed(): int
+    {
+        $ids = Booking::where('status', 'confirmed')->whereNull('walk_in_name')->where('ends_at', '<=', now())->pluck('id');
+        $missed = 0;
+        foreach ($ids as $id) {
+            // Un passage tardif à la borne a pu arriver entre la recherche et ici : on relit la ligne sous verrou.
+            $missed += DB::transaction(function () use ($id) {
+                $booking = Booking::whereKey($id)->lockForUpdate()->first();
+                if ($booking === null || $booking->status !== 'confirmed') {
+                    return 0;
+                }
+                $this->transition($booking, 'missed', 'Aucun passage à la borne pendant le créneau.');
+
+                return 1;
+            });
+        }
+        $this->flagNoShows();
+
+        return $missed;
+    }
+
+    /**
+     * F31 : au-delà de trois absences en trois mois, le joueur est signalé au gérant. Le système signale seulement (RGPD, art. 22).
+     * Une absence, c'est le QR code d'un joueur jamais scanné pendant une partie finie : un joueur passé ne couvre pas les autres.
+     */
+    private function flagNoShows(): void
+    {
+        $since = now()->subMonths(3);
+        $absent = DB::table('booking_players')
+            ->join('bookings', 'bookings.id', '=', 'booking_players.booking_id')
+            ->join('access_passes', 'access_passes.booking_player_id', '=', 'booking_players.id')
+            ->whereNotNull('booking_players.user_id')
+            ->whereIn('bookings.status', ['used', 'missed'])->where('bookings.ends_at', '>', $since)
+            ->whereNull('access_passes.used_at')->whereNull('access_passes.revoked_at')
+            ->groupBy('booking_players.user_id')->havingRaw('count(*) > ?', [self::NO_SHOWS_BEFORE_FLAG])
+            ->selectRaw('booking_players.user_id, count(*) as absences')->get();
+        foreach ($absent as $row) {
+            // Un seul signalement par période : classé, il ne revient pas à chaque nouvelle absence.
+            if (! FraudFlag::where('user_id', $row->user_id)->where('type', 'no_show')->where('created_at', '>', $since)->exists()) {
+                FraudFlag::create(['user_id' => $row->user_id, 'type' => 'no_show', 'details' => sprintf('%d absences en trois mois, sans passage à la borne.', $row->absences)]);
+            }
+        }
     }
 
     /** @param array{walk_in_name: string, walk_in_contact: string}|null $walkIn client du comptoir, sans compte */
@@ -357,6 +409,8 @@ class BookingService
     public function remindUnpaidShares(): int
     {
         $players = BookingPlayer::with('booking.court', 'user')->where('status', 'invited')->where('is_organizer', false)->whereNull('reminded_at')
+            // F21 : un membre peut refuser ce rappel dans son profil ; un invité sans compte le reçoit toujours.
+            ->where(fn ($q) => $q->whereNull('user_id')->orWhereHas('user', fn ($u) => $u->where('remind_share', true)))
             ->whereHas('booking', fn ($q) => $q->where('status', 'confirmed')
                 ->where('starts_at', '<=', now()->addHours(48))
                 ->where('starts_at', '>', now()->addHours(self::FREE_CANCELLATION_HOURS)))
@@ -365,6 +419,33 @@ class BookingService
             $player->update(['reminded_at' => now()]);
             $mail = (new ShareReminder($player->booking, $player->share_cents))->locale($player->user?->locale ?? app()->getLocale());
             // Un e-mail qui échoue est journalisé : le rappel n'est pas retenté, la garantie reste le filet.
+            try {
+                $player->user ? $player->user->notify($mail) : Notification::route('mail', $player->guest_email)->notify($mail);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        return $players->count();
+    }
+
+    /**
+     * F16 : rappel du match entre 25 h et 24 h avant, tant que l'annulation est encore gratuite.
+     * Chaque joueur le reçoit une fois, sauf le membre qui l'a refusé dans son profil (F21).
+     */
+    public function remindMatches(): int
+    {
+        $players = BookingPlayer::with('booking.court', 'user')->whereIn('status', ['invited', 'paid', 'covered'])->whereNull('match_reminded_at')
+            ->where(fn ($q) => $q->whereNotNull('guest_email')->whereNull('user_id')
+                ->orWhereHas('user', fn ($u) => $u->where('remind_match', true)))
+            ->whereHas('booking', fn ($q) => $q->where('status', 'confirmed')
+                ->where('starts_at', '<=', now()->addHours(self::FREE_CANCELLATION_HOURS + 1))
+                ->where('starts_at', '>', now()->addHours(self::FREE_CANCELLATION_HOURS)))
+            ->get();
+        foreach ($players as $player) {
+            $player->update(['match_reminded_at' => now()]);
+            $mail = (new MatchReminder($player->booking))->locale($player->user?->locale ?? app()->getLocale());
+            // Comme pour la part : un e-mail qui échoue est journalisé, il n'est pas renvoyé.
             try {
                 $player->user ? $player->user->notify($mail) : Notification::route('mail', $player->guest_email)->notify($mail);
             } catch (\Throwable $e) {
@@ -657,6 +738,7 @@ class BookingService
             'customer_name' => $booking->walk_in_name ?? $payer->name,
             'customer_company' => $booking->walk_in_name ? null : $payer->company_name,
             'customer_vat' => $booking->walk_in_name ? null : $payer->vat_number,
+            'customer_address' => $booking->walk_in_name ? null : $payer->billing_address,
             'net_cents' => $net,
             'vat_rate' => $booking->vat_rate,
             'vat_cents' => $amount - $net,

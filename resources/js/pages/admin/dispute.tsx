@@ -8,6 +8,9 @@ import { FormEventHandler } from 'react';
 
 type Dispute = {
     id: number;
+    is_appeal: boolean;
+    first_decision: { status: string; note: string | null } | null;
+    can_decide: boolean;
     player: string;
     court: string;
     starts_at: string;
@@ -49,7 +52,18 @@ export default function AdminDispute({ dispute }: { dispute: Dispute }) {
         >
             <Head title={t('Demande :id', { id: dispute.id })} />
             <div className="flex max-w-3xl flex-col gap-6 p-4">
-                <PageHeader eyebrow={`${dispute.court} · ${dispute.starts_at}`} title={t('Demande de :name', { name: dispute.player })} />
+                <PageHeader
+                    eyebrow={`${dispute.court} · ${dispute.starts_at}`}
+                    title={t(dispute.is_appeal ? 'Contestation de :name' : 'Demande de :name', { name: dispute.player })}
+                />
+                {dispute.first_decision && (
+                    <section className="rounded-2xl border border-dashed p-5 text-sm">
+                        <p className="font-semibold">
+                            {t('Décision contestée')} · {t(DISPUTE_LABELS[dispute.first_decision.status] ?? dispute.first_decision.status)}
+                        </p>
+                        <p className="mt-2 whitespace-pre-line text-[#5F6B78]">{dispute.first_decision.note}</p>
+                    </section>
+                )}
                 <section className="bg-card rounded-2xl border p-5 text-sm">
                     <p className="text-[#5F6B78]">
                         {t('Reçue le :date', { date: dispute.created_at })} · {t(DISPUTE_LABELS[dispute.status] ?? dispute.status)}
@@ -62,7 +76,9 @@ export default function AdminDispute({ dispute }: { dispute: Dispute }) {
                     )}
                 </section>
 
-                {open ? (
+                {open && !dispute.can_decide ? (
+                    <p className="bg-card rounded-2xl border p-5 text-sm">{t('Seul un administrateur tranche une contestation.')}</p>
+                ) : open ? (
                     <form onSubmit={submit} className="bg-card flex flex-col gap-4 rounded-2xl border p-5 text-sm">
                         <p>{t('Encore remboursable sur ses paiements : :amount.', { amount: euros(dispute.refundable_cents) })}</p>
                         <fieldset className="flex flex-col gap-2">

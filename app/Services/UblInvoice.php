@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
+use App\Models\User;
 use Illuminate\Support\Arr;
 use XMLWriter;
 
@@ -45,7 +46,7 @@ class UblInvoice
         $this->cbc('BuyerReference', $buyerReference);
 
         $this->party('AccountingSupplierParty', $seller['name'], $seller['vat'], $seller);
-        $this->party('AccountingCustomerParty', $invoice->customer_company, $invoice->customer_vat, null);
+        $this->party('AccountingCustomerParty', $invoice->customer_company, $invoice->customer_vat, User::splitAddress($invoice->customer_address));
 
         // Une ligne de TVA par taux : 6 % pour le terrain, 21 % pour le matériel.
         $this->cac('TaxTotal', function () use ($invoice, $lines) {

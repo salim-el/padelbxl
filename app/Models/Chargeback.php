@@ -17,6 +17,7 @@ class Chargeback extends Model
         return ['opened_at' => 'immutable_datetime', 'closed_at' => 'immutable_datetime'];
     }
 
+    /** @return BelongsTo<Payment, $this> */
     public function payment(): BelongsTo
     {
         return $this->belongsTo(Payment::class);

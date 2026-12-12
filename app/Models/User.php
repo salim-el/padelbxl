@@ -18,8 +18,8 @@ use PragmaRX\Google2FA\Google2FA;
 
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
-    /** @use HasFactory<UserFactory> */
     use HasApiTokens;
+    /** @use HasFactory<UserFactory> */
     use HasFactory;
     use Notifiable;
     use SoftDeletes;
@@ -52,6 +52,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'account_type',
         'company_name',
         'vat_number',
+        'billing_address',
         'birth_date',
         'guardian_email',
         'level',
@@ -63,6 +64,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'remember_token',
         'email_canonical',
         'two_factor_secret',
+        'two_factor_recovery_codes',
         'stripe_customer_id',
     ];
 
@@ -73,9 +75,12 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
             'two_factor_confirmed_at' => 'datetime',
             'birth_date' => 'date',
             'suspended_until' => 'datetime',
+            'remind_match' => 'boolean',
+            'remind_share' => 'boolean',
         ];
     }
 
@@ -135,6 +140,53 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         return $won;
     }
 
+    public const RECOVERY_CODES = 8;
+
+    // Adresse belge sur une ligne : « Rue de la Loi 16, 1000 Bruxelles ». La virgule sépare la rue du code postal.
+    public const BILLING_ADDRESS = '/^(?<street>[^,]+),\s*(?<postcode>\d{4})\s+(?<city>.+)$/u';
+
+    /** Découpe l'adresse d'une facture pour la facture structurée (UBL). */
+    public static function splitAddress(?string $address): ?array
+    {
+        return $address !== null && preg_match(self::BILLING_ADDRESS, $address, $m)
+            ? ['street' => trim($m['street']), 'postcode' => $m['postcode'], 'city' => trim($m['city'])]
+            : null;
+    }
+
+    /**
+     * Crée de nouveaux codes de secours et remplace les anciens. Ils sont rendus en clair une seule fois,
+     * pour être notés ; la base les garde chiffrés.
+     *
+     * @return list<string>
+     */
+    public function generateRecoveryCodes(): array
+    {
+        $codes = collect(range(1, self::RECOVERY_CODES))->map(fn () => Str::lower(Str::random(5) . '-' . Str::random(5)))->all();
+        $this->forceFill(['two_factor_recovery_codes' => $codes])->save();
+
+        return $codes;
+    }
+
+    /** Accepte un code de secours une seule fois : il est retiré sous verrou, deux requêtes simultanées ne passent pas toutes les deux. */
+    public function useRecoveryCode(string $code): bool
+    {
+        $code = Str::lower(trim($code));
+
+        return DB::transaction(function () use ($code) {
+            $user = static::whereKey($this->id)->lockForUpdate()->first();
+            $codes = $user?->two_factor_recovery_codes ?? [];
+            $match = collect($codes)->search(fn (string $c) => hash_equals($c, $code));
+            if (! $user?->hasTwoFactor() || $match === false) {
+                return false;
+            }
+            unset($codes[$match]);
+            $user->forceFill(['two_factor_recovery_codes' => array_values($codes)])->save();
+            $this->two_factor_recovery_codes = array_values($codes);
+
+            return true;
+        });
+    }
+
     /**
      * Remplace les données personnelles du compte (RGPD, art. 17). Les factures gardent leur copie du nom :
      * le Code de la TVA impose de les conserver sept ans.
@@ -148,6 +200,8 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             ->where(fn ($q) => $q->where('user_id', $this->id)
                 ->orWhere(fn ($q) => $q->whereNull('user_id')->whereRaw('lower(guest_email) = ?', [mb_strtolower($this->email)])))
             ->update(['guest_email' => "supprime-{$this->id}@padelbxl.invalid"]);
+        // L'empreinte de la carte n'est pas utile à la facture : elle part avec le compte.
+        Payment::where('payer_id', $this->id)->update(['card_fingerprint' => null]);
 
         AccountStatusHistory::create(['user_id' => $this->id, 'from_status' => $this->status, 'to_status' => 'anonymized', 'reason' => 'Données anonymisées.']);
         $this->forceFill([
@@ -159,11 +213,13 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'account_type' => 'individual',
             'company_name' => null,
             'vat_number' => null,
+            'billing_address' => null,
             'password' => Str::random(64),
             'remember_token' => null,
             'two_factor_secret' => null,
             'two_factor_confirmed_at' => null,
             'two_factor_last_counter' => null,
+            'two_factor_recovery_codes' => null,
             'stripe_customer_id' => null,
             'status' => 'anonymized',
             'anonymized_at' => now(),

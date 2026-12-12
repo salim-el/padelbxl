@@ -191,4 +191,41 @@ class DisputeTest extends TestCase
 
         $this->actingAs($this->marc)->get('/admin')->assertInertia(fn ($page) => $page->where('disputes.0.id', $dispute->id)->where('disputes.0.status', 'received'));
     }
+
+    public function test_the_player_appeals_once_and_only_the_administrator_decides(): void
+    {
+        $dispute = $this->open();
+        $this->actingAs($this->marc)->get("/admin/disputes/{$dispute->id}");
+        $this->post("/admin/disputes/{$dispute->id}/decision", ['decision' => 'rejected', 'decision_note' => 'Aucun justificatif d’un imprévu grave.']);
+        $url = "/disputes/{$dispute->id}/appeal";
+        $appealReason = 'Le certificat de l’hôpital est maintenant joint à mon dossier.';
+
+        // La demande d'un autre joueur n'existe pas pour lui.
+        $ines = User::where('email', 'ines.laurent@example.test')->first();
+        $this->actingAs($ines)->post($url, ['reason' => $appealReason])->assertNotFound();
+
+        $this->actingAs($this->lucas)->get('/disputes')->assertInertia(fn ($p) => $p->where('disputes.0.appealable', true));
+        $this->post($url, ['reason' => 'Trop court.'])->assertSessionHasErrors('reason');
+        $this->post($url, ['reason' => $appealReason])->assertRedirect()->assertSessionHas('success');
+        $appeal = Dispute::where('appeal_of_id', $dispute->id)->firstOrFail();
+
+        // Une seule contestation par décision, et la contestation ne se conteste pas.
+        $this->post($url, ['reason' => $appealReason])->assertSessionHasErrors(['reason' => 'Vous avez déjà contesté cette décision.']);
+        $this->post("/disputes/{$appeal->id}/appeal", ['reason' => $appealReason])->assertSessionHasErrors(['reason' => 'Cette décision ne peut pas être contestée.']);
+        $this->get('/disputes')->assertInertia(fn ($p) => $p->where('disputes.0.is_appeal', true)->where('disputes.0.appealable', false)->where('disputes.1.appealable', false));
+
+        // Le gérant la lit, mais l'administrateur seul tranche.
+        $this->actingAs($this->marc)->get("/admin/disputes/{$appeal->id}")->assertInertia(fn ($p) => $p
+            ->where('dispute.is_appeal', true)->where('dispute.can_decide', false)->where('dispute.first_decision.status', 'rejected'));
+        $this->post("/admin/disputes/{$appeal->id}/decision", ['decision' => 'accepted_full', 'decision_note' => 'Certificat reçu, imprévu grave avéré.'])
+            ->assertSessionHasErrors(['decision' => 'Seul un administrateur tranche une contestation.']);
+
+        $claire = User::where('email', 'claire.vermeulen@example.test')->first();
+        $this->actingAs($claire)->get("/admin/disputes/{$appeal->id}")->assertInertia(fn ($p) => $p->where('dispute.can_decide', true));
+        $this->post("/admin/disputes/{$appeal->id}/decision", ['decision' => 'accepted_full', 'decision_note' => 'Certificat reçu, imprévu grave avéré.'])->assertRedirect();
+        $this->assertSame('accepted_full', $appeal->fresh()->status);
+        $this->assertSame('rejected', $dispute->fresh()->status);
+        $this->assertSame(1, CreditNote::count());
+        Notification::assertSentToTimes($this->lucas, DisputeDecided::class, 2);
+    }
 }

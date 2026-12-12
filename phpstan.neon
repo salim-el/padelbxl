@@ -1,0 +1,10 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    paths:
+        - app
+    # Niveau 3 : au-delà, Larastan croit non nuls des champs qui le sont (le joueur d'un invité, par exemple).
+    level: 3
+    # Les modèles déclarent leurs conversions dans casts() : Larastan doit lire la méthode, pas seulement son type.
+    parseModelCastsMethod: true

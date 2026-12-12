@@ -30,10 +30,10 @@ class StripeWebhookController extends Controller
             match ($event->type) {
                 // Le joueur a fermé l'onglet avant de revenir : la réservation se confirme quand même.
                 'checkout.session.completed', 'checkout.session.async_payment_succeeded' => $this->complete($stripe, $checkout, $object->id),
-                'charge.dispute.created' => $chargebacks->opened($object->id, (string) $object->payment_intent, $object->amount, (string) $object->reason),
-                'charge.dispute.closed' => $chargebacks->closed($object->id, (string) $object->status),
+                'charge.dispute.created' => $chargebacks->opened($object->id, (string) $object['payment_intent'], $object['amount'], (string) $object['reason']),
+                'charge.dispute.closed' => $chargebacks->closed($object->id, (string) $object['status'], (string) $object['payment_intent'], (int) $object['amount'], (string) $object['reason']),
                 // Un remboursement en attente chez Stripe aboutit ou échoue.
-                'refund.updated', 'refund.failed' => $bookings->refundUpdated($object->id, (string) $object->status),
+                'refund.updated', 'refund.failed' => $bookings->refundUpdated($object->id, (string) $object['status']),
                 default => null,
             };
         } catch (BookingException $e) {

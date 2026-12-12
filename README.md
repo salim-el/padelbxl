@@ -99,21 +99,45 @@ Corrigé depuis la remise :
 - Bouton « Valider » de la borne lisible, en-tête de l'accueil sur une ligne sur mobile.
 - cross-spawn 7.1.2, signalé par `npm audit`.
 
+## Version 1.2
+
+L'étiquette `v1.2.0` marque cette version sur `main`, le 12 décembre 2026.
+La suite compte 400 tests et 2979 vérifications, plus 6 parcours dans un vrai navigateur. Ils passent tous.
+
+Ajouté :
+
+- Textes des pages, traductions, documents légaux et clés d'API modifiables par l'administrateur.
+- Codes de secours de la double authentification. Code de secours de la borne donné par le gérant (F19).
+- Adresse de facturation d'une entreprise. Tarif propre à un jour de la semaine.
+- Une adresse par langue (`/fr/`, `/nl/`, `/en/`), balises hreflang et plan du site.
+- Occupation par terrain et par heure sur le tableau de bord (F34).
+- Recours contre une décision sur une demande exceptionnelle, tranché par l'administrateur.
+- Rappel par e-mail 30 jours avant la fin d'un avoir pas encore épuisé.
+- Empreinte de la carte gardée sur le paiement. Une même carte sur plusieurs comptes ouvre un signalement pour le gérant.
+- Suivi des absences (F31). Export mensuel des factures et notes de crédit pour le comptable (F33).
+- Parcours complets testés dans un vrai navigateur avec Playwright.
+- Rappel du match la veille, avant la fin de l'annulation gratuite. Le joueur choisit ses rappels dans son profil.
+- Contrôle WCAG 2.1 AA des pages publiques et des pages du joueur, dans les tests de bout en bout.
+- Analyse statique du PHP avec Larastan, au niveau 3, dans la CI.
+- La CI lance aussi les parcours Playwright. Ses actions sont fixées par SHA et Dependabot les tient à jour.
+
+Corrigé depuis la version 1.1 :
+
+- Une clôture de contestation reçue de Stripe avant son ouverture n'est plus perdue.
+- L'export RGPD contient toutes les données personnelles gardées, dans un ordre stable.
+- Blocage de la connexion par compte, limite sur le changement de mot de passe, moins de données envoyées aux pages.
+- laravel/framework 13.46.0 et laravel/pint 1.32.3, signalés par `composer audit`. PHPUnit 13.
+
 ## Ce qui suit
 
-- Codes de secours de la borne (F19), suivi des absences (F31), export comptable (F33).
-- Préférences de notification. Rappel avant la fin d'un avoir.
-- Textes des pages, traductions, documents légaux et clés d'API modifiables par l'administrateur.
-- Codes de secours de la double authentification. Tarif selon le jour. Adresse de facturation d'une entreprise.
-- Recours contre une décision sur une demande exceptionnelle.
-- Empreinte de la carte gardée sur le paiement, pour repérer une même carte sur plusieurs comptes.
-- Contrôle complet WCAG 2.1 AA, tests de bout en bout avec Playwright, balises hreflang et plan du site.
+- Inertia 3, Vite 8 et lucide-react 1, proposés par Dependabot. Ces versions changent l'API et demandent une migration.
 
 ## Technologies
 
 Laravel 13 (PHP 8.4.27 au moins), React 19 et TypeScript 5.7 avec Inertia 2, Tailwind CSS 4, Vite 6, PostgreSQL 16.
 Tests avec PHPUnit 11. Style vérifié par Pint, ESLint et Prettier.
 Failles connues des dépendances contrôlées à chaque envoi par `composer audit` et `npm audit`. Dependabot propose les mises à jour.
+gitleaks cherche dans tout l'historique un mot de passe ou une clé oubliés dans le code.
 
 ## Installation
 
@@ -201,6 +225,20 @@ Les tests tournent sur une base PostgreSQL nommée `padelbxl_test`.
 ```bash
 php artisan test
 ```
+
+Les parcours complets tournent dans un vrai navigateur avec Playwright : choix de la langue, connexion refusée,
+réservation et paiement d'un joueur, double authentification et comptoir du gérant. Ils utilisent Microsoft Edge et
+une base à part, `padelbxl_e2e`, remise à zéro à chaque lancement. Le site doit être construit avant (`npm run build`).
+
+```bash
+createdb padelbxl_e2e
+npm run test:e2e
+```
+
+`PHP_BINARY` désigne le PHP 8.4 à utiliser s'il n'est pas le `php` du système.
+Dans la CI, sous Linux, les parcours tournent avec le Chromium de Playwright.
+
+L'analyse statique se lance avec `vendor/bin/phpstan analyse`.
 
 ## Branches et feuille de route
 

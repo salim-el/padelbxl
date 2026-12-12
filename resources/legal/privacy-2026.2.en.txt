@@ -1,0 +1,59 @@
+Privacy policy
+
+Who processes your data
+:name is the controller of its players’ data. ArenaBxl is its booking software.
+Address: :address.
+E-mail: :email.
+The hosting provider and the e-mail service process the data for the club, under contract.
+
+The data we keep
+Your account: name, e-mail, chosen language and password, stored as a hash, never in plain text. For a company, also its name and VAT number.
+Your bookings, payments, invoices and credit notes.
+The e-mail address of a partner you invite.
+For a reception customer: their name and an e-mail or phone number.
+Your QR code: only its hash is stored.
+Scans at the access terminal: court, time and result.
+Sensitive staff actions, in a log.
+A message sent with the contact form goes to the club by email. It is not kept in the application.
+
+Why
+The account, the bookings and the QR code are needed to perform the booking contract.
+Invoices and credit notes are a legal obligation.
+The terminal log and the staff log serve security and the handling of disputes. This is the club’s legitimate interest.
+
+How long
+The account is kept as long as it is active.
+You can deactivate your account in your settings. Your upcoming bookings must be cancelled first.
+A deactivated account is hidden. Thirty days later, the name, e-mail and company details are replaced. The password, two-factor authentication and access tokens are erased.
+Invoices and credit notes keep the customer’s name. They are kept for 7 years, as the Belgian VAT Code requires.
+Scans at the access terminal are erased after three months.
+The staff action log is erased after one year.
+
+Who sees your data
+The club staff, to manage bookings.
+The organiser sees the e-mail address they typed for a guest, never the name on the guest’s account.
+A member who takes an open spot only sees the organiser’s first name.
+The access terminal only shows the first name of the player coming in.
+The club’s open data only show free slots, never who is playing.
+
+Security
+A password has at least 15 characters. A password that already appeared in a known data breach is refused.
+Club staff log in with two-factor authentication.
+The number of attempts is limited on sensitive forms.
+
+Your rights
+You can see and correct your name and e-mail in your settings.
+You can download a copy of your data, as a JSON file, from your settings.
+You can deactivate your account. It is anonymised thirty days later, or right away if you ask.
+To exercise your rights, write to :email.
+For any other request about your data, contact the club reception.
+You can lodge a complaint with the Belgian Data Protection Authority.
+
+Cookies
+ArenaBxl only uses necessary cookies. There is no audience measurement and no advertising, so there is no consent to give. A banner tells you so on your first visit.
+The session cookie keeps you logged in. It expires after two hours of inactivity.
+The XSRF-TOKEN cookie protects your forms against a request sent without your knowledge.
+The “Stay logged in” cookie only exists if you tick that box when logging in.
+The sidebar:state cookie remembers for 7 days whether the side menu is open.
+The chosen language is kept in the session and in your account.
+When you close the banner, your browser notes it in its local storage for six months. This note never leaves your device.

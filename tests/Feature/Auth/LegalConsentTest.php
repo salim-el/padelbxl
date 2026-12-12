@@ -39,8 +39,8 @@ class LegalConsentTest extends TestCase
         $user = User::where('email', 'emma.lejeune@example.test')->firstOrFail();
         $this->assertSame('1998-03-02', $user->birth_date->toDateString());
         $this->assertEquals(4, $user->level);
-        // Les conditions en vigueur sont la version 2026.3 ; la vie privée reste en 2026.1.
-        $this->assertSame(['privacy:2026.1', 'terms:2026.3'], Consent::where('user_id', $user->id)->with('document')->get()
+        // Les conditions en vigueur sont la version 2026.3 ; la vie privée, la version 2026.2.
+        $this->assertSame(['privacy:2026.2', 'terms:2026.3'], Consent::where('user_id', $user->id)->with('document')->get()
             ->map(fn ($c) => "{$c->document->type}:{$c->document->version}")->sort()->values()->all());
     }
 
@@ -115,7 +115,7 @@ class LegalConsentTest extends TestCase
     public function test_staff_are_not_stopped_and_the_api_answers_403(): void
     {
         $this->seed(DatabaseSeeder::class);
-        LegalDocument::create(['type' => 'privacy', 'version' => '2026.2', 'locale' => 'fr', 'content' => 'Nouveau sous-traitant.', 'published_at' => now()->subDay()]);
+        LegalDocument::create(['type' => 'privacy', 'version' => '2026.3', 'locale' => 'fr', 'content' => 'Nouveau sous-traitant.', 'published_at' => now()->subSecond()]);
         $manager = User::where('email', 'marc.dumont@example.test')->first();
         $player = User::where('email', 'lucas.martin@example.test')->first();
 
@@ -160,5 +160,20 @@ class LegalConsentTest extends TestCase
         $fr = LegalDocument::where(['type' => 'terms', 'version' => '2026.3', 'locale' => 'fr'])->firstOrFail()->content;
         $this->assertStringNotContainsString('paiements abandonnés', $fr);
         $this->assertStringNotContainsString(':number', $fr);
+    }
+
+    public function test_the_2026_2_privacy_policy_names_arenabxl_and_reaches_a_database_in_service(): void
+    {
+        // Base en service qui n'a que la vie privée 2026.1 : la migration publie la 2026.2 au déploiement, une seule fois.
+        LegalDocument::create(['type' => 'privacy', 'version' => '2026.1', 'locale' => 'fr', 'content' => 'Politique de confidentialité, version 2026.1.', 'published_at' => '2026-01-01 00:00:00']);
+        $migration = require database_path('migrations/2026_12_02_000002_publish_privacy_version_2026_2.php');
+        $migration->up();
+        $migration->up();
+        $this->assertSame(['en', 'fr', 'nl'], LegalDocument::where(['type' => 'privacy', 'version' => '2026.2'])->orderBy('locale')->pluck('locale')->all());
+
+        foreach (LegalDocument::where(['type' => 'privacy', 'version' => '2026.2'])->get() as $doc) {
+            $this->assertStringContainsString('ArenaBxl', $doc->content);
+            $this->assertStringNotContainsString('PadelBxl', $doc->content);
+        }
     }
 }

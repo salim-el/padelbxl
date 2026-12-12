@@ -146,6 +146,25 @@ class StripeWebhookTest extends TestCase
         $this->assertSame('cancelled_refunded', $this->booking->fresh()->status);
     }
 
+    public function test_a_closing_that_arrives_before_the_opening_is_not_lost(): void
+    {
+        $this->paid();
+        // Stripe ne garantit pas l'ordre : la clôture arrive d'abord, l'ouverture ensuite.
+        $this->notify('charge.dispute.closed', ['id' => 'dp_test_6', 'object' => 'dispute', 'payment_intent' => 'pi_test_9', 'amount' => 4800, 'reason' => 'general', 'status' => 'won'])->assertOk();
+        $this->notify('charge.dispute.created', ['id' => 'dp_test_6', 'object' => 'dispute', 'payment_intent' => 'pi_test_9', 'amount' => 4800, 'reason' => 'general', 'status' => 'needs_response'])->assertOk();
+
+        // Gagnée : la réservation n'est pas restée gelée, la contestation est close et reste tracée.
+        $this->assertSame(['won', 'confirmed', 1], [Chargeback::sole()->status, $this->booking->fresh()->status, FraudFlag::count()]);
+
+        // Perdue et arrivée seule : l'argent est rendu par la banque, la réservation se ferme quand même.
+        $this->notify('charge.dispute.closed', ['id' => 'dp_test_7', 'object' => 'dispute', 'payment_intent' => 'pi_test_9', 'amount' => 4800, 'reason' => 'general', 'status' => 'lost'])->assertOk();
+        $this->assertSame('cancelled_refunded', $this->booking->fresh()->status);
+
+        // Une clôture sur un paiement étranger à ArenaBxl reste ignorée.
+        $this->notify('charge.dispute.closed', ['id' => 'dp_test_8', 'object' => 'dispute', 'payment_intent' => 'pi_autre_usage', 'amount' => 100, 'reason' => 'general', 'status' => 'won'])->assertOk();
+        $this->assertSame(0, Chargeback::where('stripe_dispute_id', 'dp_test_8')->count());
+    }
+
     public function test_a_failed_refund_is_retried_once_then_given_back_as_credit(): void
     {
         $payment = $this->paid();

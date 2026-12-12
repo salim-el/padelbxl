@@ -52,6 +52,23 @@ class DisputeService
         }
     }
 
+    /** Le joueur conteste une décision. Une seule contestation par décision, et une contestation ne se conteste pas. */
+    public function appeal(User $user, Dispute $decided, string $reason): Dispute
+    {
+        if ($decided->user_id !== $user->id || $decided->appeal_of_id !== null || $decided->isOpen()) {
+            throw new BookingException(__('Cette décision ne peut pas être contestée.'));
+        }
+        if (Dispute::where('appeal_of_id', $decided->id)->exists()) {
+            throw new BookingException(__('Vous avez déjà contesté cette décision.'));
+        }
+        try {
+            return Dispute::create(['booking_id' => $decided->booking_id, 'user_id' => $user->id, 'appeal_of_id' => $decided->id, 'reason' => $reason]);
+        } catch (QueryException) {
+            // Deux envois en même temps : l'index unique disputes_one_appeal garde le second dehors.
+            throw new BookingException(__('Vous avez déjà contesté cette décision.'));
+        }
+    }
+
     public function review(Dispute $dispute): void
     {
         if ($dispute->status === 'received') {
@@ -65,6 +82,10 @@ class DisputeService
         // Séparation des tâches : un membre du personnel qui joue aussi ne tranche pas sa propre demande.
         if ($dispute->user_id === $staff->id) {
             throw new BookingException(__('Un autre membre du personnel doit décider de votre demande.'));
+        }
+        // La contestation monte d'un niveau : seul l'administrateur la tranche.
+        if ($dispute->appeal_of_id !== null && ! $staff->isAdmin()) {
+            throw new BookingException(__('Seul un administrateur tranche une contestation.'));
         }
         $dispute = DB::transaction(function () use ($dispute, $staff, $decision, $note, $amountCents) {
             $dispute = Dispute::whereKey($dispute->id)->lockForUpdate()->firstOrFail();

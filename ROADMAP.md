@@ -6,7 +6,7 @@
 
 | Branche | Rôle |
 |---|---|
-| `main` | Versions livrées uniquement, chacune marquée d'une étiquette (`v0.1.0-alpha`, `v1.0.0`, `v1.1.0`) |
+| `main` | Versions livrées uniquement, chacune marquée d'une étiquette (`v0.1.0-alpha`, `v1.0.0`, `v1.1.0`, `v1.2.0`) |
 | `develop` | Intégration des fonctionnalités terminées |
 | `feature/<sujet>` | Une fonctionnalité, créée depuis `develop`, fusionnée dans `develop` |
 | `fix/<sujet>`, `bugfix/<sujet>` | Correction d'une anomalie trouvée sur `develop` |
@@ -137,15 +137,27 @@ Le rapport écrit les présente comme « version 1.1 ». La suite compte 360 tes
 | 02/12 | `feat/email-confirmation`, `feat/rappel-48h` | E-mail de confirmation après le paiement ; rappel 48 h avant le match d'une part impayée |
 | 02/12 | `feat/remboursement-avoir` | Remboursement refusé : nouvel essai, puis avoir ; suppression des comptes jamais confirmés après sept jours |
 
+## Version 1.2 — v1.2.0 (12 décembre 2026)
+
+Ces points suivent la version 1.1 et précèdent la défense. La suite compte 400 tests et 2979 vérifications, plus 6 parcours Playwright.
+
+| Fusion | Branche | Contenu |
+|---|---|---|
+| 02/12 au 03/12 | `fix/webhook-dispute-order`, `fix/rgpd-export`, `fix/ordre-consentements` | Contestation clôturée avant son ouverture ; export RGPD complet, dans un ordre stable |
+| 02/12 | `style/pleine-largeur`, `fix/audit-suite` | Écrans de connexion et pages légales ; blocage par compte, limite sur le changement de mot de passe, minimisation |
+| 10/12 | `fix/laravel-cve` | laravel/framework 13.46.0 |
+| 10/12 | `feature/platform-texts`, `feature/two-factor-recovery-codes`, `feature/emergency-codes` | Textes et clés d'API modifiables par l'administrateur ; codes de secours de la double authentification ; code de secours de la borne (F19) |
+| 10/12 | `feature/locale-urls`, `feature/dashboard-occupancy`, `feature/dispute-appeal` | Une adresse par langue, hreflang et plan du site ; occupation par terrain (F34) ; recours sur une demande exceptionnelle |
+| 10/12 | `feature/no-show-tracking`, `feature/accounting-export` | Suivi des absences (F31) ; export comptable mensuel (F33) |
+| 11/12 | `feature/e2e-playwright`, `ci/gitleaks`, `docs/readme-suite` | Parcours dans un vrai navigateur ; recherche de secrets dans la CI |
+| 11/12 | `feature/credit-expiry-reminder`, `feature/card-fingerprint` | Rappel avant la fin d'un avoir ; empreinte de la carte sur le paiement |
+| 12/12 | `feature/reminder-preferences`, `feature/wcag-aa` | Rappel la veille du match et choix des rappels (F21) ; contrôle WCAG 2.1 AA |
+| 12/12 | `fix/pint-audit`, `feature/larastan`, `chore/actions-sha`, `feature/ci-e2e` | laravel/pint 1.32.3 ; Larastan niveau 3 ; actions fixées par SHA ; Playwright dans la CI |
+| 12/12 | Dependabot | Mises à jour mineures PHP et JavaScript, concurrently 10, PHPUnit 13 |
+
 ## Ce qui suit
 
-- F19 codes de secours de la borne, F31 suivi des absences, F33 export comptable.
-- Préférences de notification ; rappel avant la fin d'un avoir.
-- Textes des pages, traductions, documents légaux et clés d'API modifiables par l'administrateur.
-- Codes de secours de la double authentification ; tarif selon le jour ; adresse de facturation d'une entreprise.
-- Recours contre une décision sur une demande exceptionnelle.
-- Empreinte de la carte gardée sur le paiement, pour repérer une même carte sur plusieurs comptes.
-- Contrôle complet WCAG 2.1 AA, tests de bout en bout avec Playwright, balises hreflang et plan du site.
+- Inertia 3, Vite 8 et lucide-react 1 : changements d'API, migration à faire après la défense.
 
 ## Idées à étudier plus tard
 

@@ -31,6 +31,9 @@ export default function Privacy({ club }: { club: Club }) {
                             'Votre compte : nom, e-mail, langue choisie et mot de passe, gardé sous forme d’empreinte, jamais en clair. Pour une entreprise, aussi son nom et son numéro de TVA.',
                         ),
                         t('Vos réservations, vos paiements, vos factures et vos notes de crédit.'),
+                        t(
+                            'Pour un paiement par carte, son empreinte donnée par Stripe, jamais son numéro. Elle repère une même carte sur plusieurs comptes.',
+                        ),
                         t('L’adresse e-mail d’un partenaire que vous invitez.'),
                         t('Pour un client de l’accueil : son nom et un e-mail ou un numéro de téléphone.'),
                         t('Votre QR code : seule son empreinte est stockée.'),

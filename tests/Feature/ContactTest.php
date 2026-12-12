@@ -26,9 +26,9 @@ class ContactTest extends TestCase
 
     public function test_a_visitor_writes_to_the_club_and_nothing_is_stored(): void
     {
-        $this->get('/contact')->assertOk()->assertInertia(fn (Assert $page) => $page->component('contact')->where('sent', false));
+        $this->get('/fr/contact')->assertOk()->assertInertia(fn (Assert $page) => $page->component('contact')->where('sent', false));
 
-        $this->post('/contact', $this->message)->assertRedirect('/contact')->assertSessionHas('contact_sent', true);
+        $this->post('/contact', $this->message)->assertRedirect('/fr/contact')->assertSessionHas('contact_sent', true);
 
         Notification::assertSentTo(new AnonymousNotifiable(), ContactMessage::class, function (ContactMessage $n, array $channels, AnonymousNotifiable $to) {
             $mail = $n->toMail($to);
@@ -57,7 +57,7 @@ class ContactTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $lucas = User::where('email', 'lucas.martin@example.test')->firstOrFail();
 
-        $this->actingAs($lucas)->get('/contact')->assertInertia(fn (Assert $page) => $page->where('auth.user.email', 'lucas.martin@example.test'));
+        $this->actingAs($lucas)->get('/fr/contact')->assertInertia(fn (Assert $page) => $page->where('auth.user.email', 'lucas.martin@example.test'));
     }
 
     public function test_an_incomplete_message_is_refused(): void
@@ -70,7 +70,7 @@ class ContactTest extends TestCase
     public function test_three_messages_per_minute_at_most(): void
     {
         foreach (range(1, 3) as $i) {
-            $this->post('/contact', $this->message)->assertRedirect('/contact');
+            $this->post('/contact', $this->message)->assertRedirect('/fr/contact');
         }
 
         $this->post('/contact', $this->message)->assertTooManyRequests();

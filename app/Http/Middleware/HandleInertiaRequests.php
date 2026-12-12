@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Translation;
 use App\Services\StripePayments;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
@@ -35,12 +36,16 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'locale' => app()->getLocale(),
+            // F35 : traductions corrigées par l'administrateur, prioritaires sur resources/js/i18n.
+            'translations' => Translation::overrides(app()->getLocale()),
             'quote' => ['message' => trim($message), 'author' => trim($author)],
             'flash' => ['success' => fn () => $request->session()->get('success'), 'error' => fn () => $request->session()->get('error')],
             // F9 : vrai quand le paiement passe par Stripe (mode test) ; les écrans de paiement le disent au joueur.
             'stripe' => app(StripePayments::class)->enabled(),
             'auth' => [
-                'user' => $request->user(),
+                // Minimisation (RGPD art. 5) : chaque page n'emporte que ce que l'en-tête et les menus affichent.
+                // Téléphone et niveau ne vont qu'à la page du profil (ProfileController::edit).
+                'user' => $request->user()?->only(['id', 'name', 'email', 'email_verified_at', 'role', 'locale']),
             ],
         ]);
     }

@@ -22,9 +22,12 @@ class DisputeController extends Controller
     public function index(Request $request): Response
     {
         return Inertia::render('disputes/index', [
-            'disputes' => Dispute::with('booking.court')->where('user_id', $request->user()->id)->latest('id')->get()
+            'disputes' => Dispute::with('booking.court', 'appeal')->where('user_id', $request->user()->id)->latest('id')->get()
                 ->map(fn (Dispute $d) => [
                     'id' => $d->id,
+                    'is_appeal' => $d->appeal_of_id !== null,
+                    // Même règle que DisputeService::appeal() : une décision prise, pas encore contestée, qui n'est pas elle-même une contestation.
+                    'appealable' => $d->appeal_of_id === null && ! $d->isOpen() && $d->appeal === null,
                     'court' => $d->booking->court->name,
                     'starts_at' => Clock::local($d->booking->starts_at)->format('d/m/Y H:i'),
                     'status' => $d->status,
@@ -64,5 +67,20 @@ class DisputeController extends Controller
         }
 
         return to_route('disputes.index')->with('success', __('Votre demande est reçue. Le club vous répond par e-mail.'));
+    }
+
+    /** Le joueur conteste la décision. L'administrateur la réexamine. */
+    public function appeal(Request $request, Dispute $dispute): RedirectResponse
+    {
+        // La demande d'un autre joueur n'existe pas pour lui : 404, comme pour une réservation.
+        abort_if($dispute->user_id !== $request->user()->id, 404);
+        $data = $request->validate(['reason' => ['required', 'string', 'min:20', 'max:2000']]);
+        try {
+            $this->disputes->appeal($request->user(), $dispute, $data['reason']);
+        } catch (BookingException $e) {
+            return back()->withErrors(['reason' => $e->getMessage()]);
+        }
+
+        return back()->with('success', __('Votre contestation est reçue. L’administrateur du club la réexamine.'));
     }
 }
