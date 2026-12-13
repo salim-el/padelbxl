@@ -78,7 +78,10 @@ export default function LegalLayout({
                     {children}
                 </main>
                 <footer className="bg-[#0E1B2C] py-8 text-sm text-[#F7F6F1]/70">
-                    <nav aria-label={t('Liens du pied de page')} className={`mx-auto flex w-full ${width} flex-wrap gap-4 px-4 md:px-10`}>
+                    <nav
+                        aria-label={t('Liens du pied de page')}
+                        className={`mx-auto flex w-full ${width} flex-wrap justify-center gap-x-5 gap-y-2 px-4 md:px-10`}
+                    >
                         <Link href={route('home')} className="hover:underline">
                             {t('Accueil')}
                         </Link>

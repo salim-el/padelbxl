@@ -146,9 +146,11 @@ export default function Home({ prices }: { prices: Price[] }) {
                             ) : (
                                 <Link
                                     href="/login"
-                                    className="rounded-md border border-[#F7F6F1]/40 px-3 py-2 text-sm font-bold transition hover:bg-white/10 md:px-4 md:text-[15px]"
+                                    className="rounded-md border border-[#F7F6F1]/40 px-3 py-2 text-sm font-bold whitespace-nowrap transition hover:bg-white/10 md:px-4 md:text-[15px]"
                                 >
-                                    {t('Connexion / Inscription')}
+                                    {/* Sur mobile, un mot tient à côté du logo ; la page de connexion propose aussi l'inscription. */}
+                                    <span className="md:hidden">{t('Connexion')}</span>
+                                    <span className="hidden md:inline">{t('Connexion / Inscription')}</span>
                                 </Link>
                             )}
                             {/* Un seul bouton principal par écran : « Réserver » reste secondaire ici. cn() retire px-6 py-3 de GHOST au profit de px-4 py-2. */}
@@ -310,9 +312,10 @@ export default function Home({ prices }: { prices: Price[] }) {
                 </main>
 
                 <footer className="bg-[#0E1B2C] py-8 text-sm text-[#F7F6F1]/70">
-                    <div className="mx-auto flex max-w-[1180px] flex-wrap justify-between gap-4 px-4 md:px-10">
+                    {/* Deux lignes centrées : le club, puis ses liens. */}
+                    <div className="mx-auto flex max-w-[1180px] flex-col items-center gap-3 px-4 text-center md:px-10">
                         <p>{t('Arena Padel Club · Anderlecht, Bruxelles')}</p>
-                        <nav aria-label={t('Liens du pied de page')} className="flex flex-wrap gap-4">
+                        <nav aria-label={t('Liens du pied de page')} className="flex flex-wrap justify-center gap-x-5 gap-y-2">
                             <Link href="/planning" className="hover:underline">
                                 {t('Planning')}
                             </Link>
