@@ -68,6 +68,7 @@ class AdminController extends Controller
             // shortcut: un jour de fermeture du terrain compte comme un créneau libre ; à retirer du calcul si le gérant le demande.
             'occupancy_grid' => $courts->map(fn (Court $c) => [
                 'court' => $c->name,
+                'sport' => $c->sport,
                 'slots' => array_map(fn (string $time) => ['time' => $time, 'rate' => (int) round(100 * ($taken["{$c->id} {$time}"] ?? 0) / $day->day)], Clock::slots($c->sport)),
             ])->all(),
             'day' => $listed->format('Y-m-d'),
