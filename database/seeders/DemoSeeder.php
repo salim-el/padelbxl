@@ -33,10 +33,10 @@ class DemoSeeder extends Seeder
     private array $events = [];
 
     /** @var array<string, User> */
-    private array $users = [];
+    protected array $users = [];
 
     /** @var array<string, Booking> */
-    private array $bookingsByKey = [];
+    protected array $bookingsByKey = [];
 
     private CarbonImmutable $today;
 
@@ -77,7 +77,7 @@ class DemoSeeder extends Seeder
         }
     }
 
-    private function schedule(): void
+    protected function schedule(): void
     {
         $this->at(-28, '10:00', function () {
             foreach (['lucas.martin', 'ines.laurent', 'marc.dumont'] as $login) {
@@ -271,7 +271,7 @@ class DemoSeeder extends Seeder
     }
 
     /** Ajoute une étape à la date locale « aujourd'hui + $day » et à l'heure $time. */
-    private function at(int $day, string $time, Closure $do): void
+    protected function at(int $day, string $time, Closure $do): void
     {
         $this->events[] = [$this->moment($day, $time), count($this->events), $do];
     }
@@ -352,7 +352,7 @@ class DemoSeeder extends Seeder
     }
 
     /** Le joueur présente son QR code à la borne, par défaut sur le terrain de sa réservation. */
-    private function enter(string $key, string $who, int $day, string $time, ?int $court = null): void
+    protected function enter(string $key, string $who, int $day, string $time, ?int $court = null): void
     {
         $this->at($day, $time, function () use ($key, $who, $court) {
             $booking = $this->bookingsByKey[$key];
