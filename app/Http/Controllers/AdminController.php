@@ -50,6 +50,10 @@ class AdminController extends Controller
         // Chaque terrain compte ses propres créneaux : 9 de 90 minutes au padel, 14 d'une heure au foot à 5.
         $courts = Court::where('is_active', true)->orderBy('id')->get();
         $slots = $courts->sum(fn (Court $c) => count(Clock::slots($c->sport)));
+        // Même mesure sur les N derniers jours, aujourd'hui compris : la tendance que le jour seul ne montre pas.
+        $occupancyOver = fn (int $days) => $slots > 0 ? round(100 * Booking::whereIn('status', ['confirmed', 'used', 'missed'])
+            ->where('starts_at', '>=', $day->subDays($days - 1)->utc())->where('starts_at', '<', $day->addDay()->utc())
+            ->count() / ($slots * $days), 1) : 0;
         // F34 : pour chaque terrain et chaque heure, la part des jours du mois, aujourd'hui compris, où le créneau est pris.
         $taken = Booking::whereIn('status', ['confirmed', 'used', 'missed'])
             ->where('starts_at', '>=', $month->utc())->where('starts_at', '<', $day->addDay()->utc())
@@ -60,6 +64,8 @@ class AdminController extends Controller
             'stats' => [
                 'bookings_today' => $played,
                 'occupancy' => $slots > 0 ? (int) round(100 * $played / $slots) : 0,
+                'occupancy_7d' => $occupancyOver(7),
+                'occupancy_30d' => $occupancyOver(30),
                 'revenue_today_cents' => $this->revenue($day, $day->addDay()),
                 'revenue_month_cents' => $this->revenue($month, $month->addMonth()),
                 // Toutes les annulations passent par BookingService::close(), qui date cancelled_at.

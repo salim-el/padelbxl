@@ -8,7 +8,15 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { CalendarCheck, ChevronDown, CircleX, Euro, Gauge, QrCode, ShieldAlert, Store, Users, Wallet, Wrench, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 
-type Stats = { bookings_today: number; occupancy: number; revenue_today_cents: number; revenue_month_cents: number; cancellations_month: number };
+type Stats = {
+    bookings_today: number;
+    occupancy: number;
+    occupancy_7d: number;
+    occupancy_30d: number;
+    revenue_today_cents: number;
+    revenue_month_cents: number;
+    cancellations_month: number;
+};
 type Occupancy = { court: string; sport: string; slots: { time: string; rate: number }[] };
 // Quatre paliers de vert, lisibles d'un coup d'œil. Le pourcentage reste écrit pour qui ne voit pas la couleur.
 const shade = (rate: number) => (rate >= 75 ? 'bg-[#c8e64a]' : rate >= 50 ? 'bg-[#c8e64a]/70' : rate >= 25 ? 'bg-[#c8e64a]/40' : 'bg-card');
@@ -72,7 +80,7 @@ const QUICK =
     'inline-flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm font-semibold shadow-sm transition hover:border-[#C8E64A] hover:bg-[#EEF4D6] focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none';
 
 // Carte de chiffre reprise de NBLogiTrack : une icône, la valeur, puis le libellé. Avec un lien, la carte mène au détail.
-function Stat({ icon: Icon, label, value, href }: { icon: LucideIcon; label: string; value: string; href?: string }) {
+function Stat({ icon: Icon, label, value, detail, href }: { icon: LucideIcon; label: string; value: string; detail?: string; href?: string }) {
     const body = (
         <>
             <span className="inline-flex rounded-lg bg-[#EEF4D6] p-2 text-[#0E1B2C]">
@@ -80,6 +88,7 @@ function Stat({ icon: Icon, label, value, href }: { icon: LucideIcon; label: str
             </span>
             <p className="mt-3 text-3xl font-extrabold">{value}</p>
             <p className="text-muted-foreground text-sm">{label}</p>
+            {detail && <p className="mt-0.5 text-xs text-[#5F6B78]">{detail}</p>}
         </>
     );
     const card = 'bg-card block rounded-2xl border p-5 shadow-sm';
@@ -357,7 +366,7 @@ export default function Dashboard({
     appeals: Appeal[];
 }) {
     const t = useT();
-    const { errors } = usePage<{ errors: Record<string, string> }>().props;
+    const { errors, locale } = usePage<{ errors: Record<string, string>; locale: string }>().props;
     const closure = useForm({ court_id: courts[0]?.id ?? 0, from: '', to: '', reason: '' });
     const [q, setQ] = useState(search);
     const find = (e: React.FormEvent) => {
@@ -416,7 +425,13 @@ export default function Dashboard({
 
                 <section aria-label={t('Chiffres du jour')} className="grid grid-cols-2 gap-3 lg:grid-cols-5">
                     <Stat icon={CalendarCheck} label={t('Réservations aujourd’hui')} value={String(stats.bookings_today)} href="#jour" />
-                    <Stat icon={Gauge} label={t('Occupation des terrains')} value={`${stats.occupancy} %`} href="#occupation-mois" />
+                    <Stat
+                        icon={Gauge}
+                        label={t('Occupation des terrains')}
+                        value={`${stats.occupancy} %`}
+                        detail={`${t('7 jours')} : ${stats.occupancy_7d.toLocaleString(locale)} % · ${t('30 jours')} : ${stats.occupancy_30d.toLocaleString(locale)} %`}
+                        href="#occupation-mois"
+                    />
                     <Stat icon={Euro} label={t('Encaissé aujourd’hui (TTC)')} value={euros(stats.revenue_today_cents)} />
                     <Stat icon={Wallet} label={t('Encaissé ce mois (TTC)')} value={euros(stats.revenue_month_cents)} href="#comptabilite-mois" />
                     <Stat icon={CircleX} label={t('Annulations ce mois')} value={String(stats.cancellations_month)} />

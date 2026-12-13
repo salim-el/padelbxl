@@ -800,6 +800,8 @@ const en: Record<string, string> = {
     'Accepter et rembourser tout': 'Accept and refund in full',
     'Accepter et rembourser une partie': 'Accept and refund part of it',
     Menu: 'Menu',
+    '7 jours': '7 days',
+    '30 jours': '30 days',
     'Horaires et fermetures': 'Opening hours and closures',
     'Actions rapides': 'Quick actions',
     'Encaisser au comptoir': 'Take payment at the desk',

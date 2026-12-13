@@ -808,6 +808,8 @@ const nl: Record<string, string> = {
     'Accepter et rembourser tout': 'Aanvaarden en volledig terugbetalen',
     'Accepter et rembourser une partie': 'Aanvaarden en gedeeltelijk terugbetalen',
     Menu: 'Menu',
+    '7 jours': '7 dagen',
+    '30 jours': '30 dagen',
     'Horaires et fermetures': 'Openingsuren en sluitingen',
     'Actions rapides': 'Snelle acties',
     'Encaisser au comptoir': 'Afrekenen aan de balie',

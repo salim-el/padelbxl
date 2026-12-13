@@ -87,6 +87,9 @@ class AdminTest extends TestCase
         $rate = fn (array $grid, string $court, string $time) => collect(collect($grid)->firstWhere('court', $court)['slots'])->firstWhere('time', $time)['rate'];
         $this->actingAs($this->marc)->get('/admin')->assertInertia(fn (Assert $page) => $page
             ->where('stats.cancellations_month', 1)
+            // Trois parties jouées sur 7 et 30 jours de 110 créneaux (6 × 9 au padel, 4 × 14 au foot).
+            ->where('stats.occupancy_7d', 0.4)
+            ->where('stats.occupancy_30d', 0.1)
             ->where('occupancy_grid', fn ($grid) => $rate($grid->all(), 'Terrain 1', '18:00') === 100
                 && $rate($grid->all(), 'Terrain 2', '18:00') === 50
                 && $rate($grid->all(), 'Terrain 1', '19:30') === 0));
