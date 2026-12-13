@@ -422,22 +422,6 @@ export default function Dashboard({
                     <Stat icon={CircleX} label={t('Annulations ce mois')} value={String(stats.cancellations_month)} />
                 </section>
 
-                {/* Les gestes de tous les jours, à un clic : encaisser, ouvrir la borne, régler un terrain. */}
-                <nav aria-label={t('Actions rapides')} className="flex flex-wrap gap-2">
-                    <Link href="/admin/counter" className={QUICK}>
-                        <Store className="size-4" aria-hidden /> {t('Encaisser au comptoir')}
-                    </Link>
-                    <Link href="/kiosk" className={QUICK}>
-                        <QrCode className="size-4" aria-hidden /> {t('Borne d’accès')}
-                    </Link>
-                    <a href="#reglages" className={QUICK}>
-                        <Wrench className="size-4" aria-hidden /> {t('Fermer un terrain')}
-                    </a>
-                    <a href="#comptes" className={QUICK}>
-                        <Users className="size-4" aria-hidden /> {t('Clients')}
-                    </a>
-                </nav>
-
                 {/* Comme le tableau de bord de NBLogiTrack : le travail du jour à gauche, ce qui attend une décision à droite. */}
                 <div className="grid items-start gap-6 lg:grid-cols-3">
                     <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
@@ -565,6 +549,21 @@ export default function Dashboard({
                         </section>
                     </div>
                     <aside aria-label={t('À traiter')} className="flex min-w-0 flex-col gap-4">
+                        {/* Les gestes de tous les jours, à un clic : encaisser, ouvrir la borne, régler un terrain. */}
+                        <nav aria-label={t('Actions rapides')} className="flex flex-wrap gap-2">
+                            <Link href="/admin/counter" className={QUICK}>
+                                <Store className="size-4" aria-hidden /> {t('Encaisser au comptoir')}
+                            </Link>
+                            <Link href="/kiosk" className={QUICK}>
+                                <QrCode className="size-4" aria-hidden /> {t('Borne d’accès')}
+                            </Link>
+                            <a href="#reglages" className={QUICK}>
+                                <Wrench className="size-4" aria-hidden /> {t('Fermer un terrain')}
+                            </a>
+                            <a href="#comptes" className={QUICK}>
+                                <Users className="size-4" aria-hidden /> {t('Clients')}
+                            </a>
+                        </nav>
                         {/* Ce qui attend une décision passe avant tout le reste : demandes, contestations, puis signalements. */}
                         {(flags.length > 0 || disputes.length > 0 || appeals.length > 0) && (
                             <div className="flex flex-col gap-4">
