@@ -190,7 +190,9 @@ class VolumeSeeder extends DemoSeeder
     private function apiTokens(): void
     {
         $this->at(-1, '21:00', function () {
-            $players = User::where('role', 'player')->where('status', 'active')->whereNotNull('email_verified_at')->orderBy('id')->get();
+            // Comptes de démonstration seulement : sur une base en ligne, un vrai inscrit ne reçoit pas de jeton.
+            $players = User::where('role', 'player')->where('status', 'active')->whereNotNull('email_verified_at')
+                ->where('email', 'like', '%@example.test')->orderBy('id')->get();
             foreach ($players as $i => $user) {
                 foreach ($i % 4 === 0 ? ['Application mobile', 'Tablette'] : ['Application mobile'] as $device) {
                     $token = $user->createToken($device, ['bookings'], now()->addDays(30));
