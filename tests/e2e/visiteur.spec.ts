@@ -19,3 +19,11 @@ test('une connexion refusée ne dit pas si le compte existe', async ({ page }) =
         await expect(page.getByText('Adresse e-mail ou mot de passe incorrect.')).toBeVisible();
     }
 });
+
+// La CI met les routes en cache comme la production : une page publique qui ne survit pas au cache tombe ici.
+test('le visiteur ouvre les conditions générales et la politique de confidentialité', async ({ page }) => {
+    for (const path of ['/fr/conditions-generales', '/fr/confidentialite']) {
+        const response = await page.goto(path);
+        expect(response?.status(), path).toBe(200);
+    }
+});
