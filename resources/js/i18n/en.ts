@@ -690,8 +690,8 @@ const en: Record<string, string> = {
     'Il se déduit en priorité de votre prochain paiement. Le premier expire le :date.':
         'It is taken first from your next payment. The first one expires on :date.',
     'Votre avoir paie :credit. Reste à payer par carte ou Bancontact : :card.': 'Your credit pays :credit. Left to pay by card or Bancontact: :card.',
-    'Je l’enregistre d’abord sur une page de Stripe, puis je paie ma part par carte ou Bancontact.':
-        'I first save it on a Stripe page, then pay my share by card or Bancontact.',
+    'Je paie ma part par carte sur une seule page de Stripe : cette carte reste enregistrée en garantie.':
+        'I pay my share by card on a single Stripe page: that card stays saved as the guarantee.',
     'Payer avec mon avoir': 'Pay with my credit',
     'Accepter en avoir, valable un an': 'Accept as credit, valid for one year',
     'Déplacer une réservation': 'Move a booking',

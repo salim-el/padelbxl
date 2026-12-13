@@ -111,7 +111,7 @@ class BookingController extends Controller
             // F9 : avec Stripe, le joueur paie sur la page de Stripe ; la réservation se confirme à son retour (paid())
             // ou à la notification signée, selon ce qui arrive en premier. Ce que l'avoir couvre en entier ne passe pas par Stripe.
             $card = $stripe->enabled() ? $this->bookings->cardAmount($booking, $request->user(), $order['items'], count($guests), $open) : 0;
-            // F10 : pour partager le prix, la carte de garantie s'enregistre d'abord, même quand l'avoir paie toute la part.
+            // F10 : pour partager le prix, la carte qui paie la part reste en garantie ; si l'avoir paie tout, la carte s'enregistre seule.
             // Une place ouverte hors padel est refusée par le service : rien ne doit partir chez Stripe.
             $sharing = $stripe->enabled() && ($guests !== [] || ($open > 0 && $booking->court->sport === 'padel'));
             if ($card > 0 || $sharing) {
