@@ -188,7 +188,7 @@ Le conteneur `scheduler` lance les tâches planifiées. PostgreSQL 16 garde ses 
 
 ## Restaurer la base de démonstration
 
-L'archive du code remise avec le rapport contient aussi `T14-dump_padelbxl.sql`, le dump de cette base.
+`T14-dump_padelbxl.sql` est le dump de cette base. Celui de l'archive remise date de la v1.0.0 ; celui joint à l'erratum est refait sur la v1.2.0.
 Sa restauration demande PostgreSQL 16.10 ou plus récent. Mettre d'abord `DB_DATABASE=padelbxl` dans `.env`.
 
 ```bash
@@ -197,9 +197,10 @@ psql -d padelbxl -f T14-dump_padelbxl.sql
 php artisan migrate
 ```
 
-Le dump date de la version remise. Sans `migrate`, l'accueil et le planning ne s'ouvrent pas.
-`migrate` y ajoute le foot à 5, avec la colonne `sport`, quatre terrains et deux tarifs. Il publie aussi les conditions générales 2026.2.
-Chaque compte de démonstration les accepte à sa prochaine réservation.
+Sur le dump de la v1.2.0, `migrate` n'a rien à passer. Celui de la v1.0.0 en a besoin pour le foot à 5 et les conditions générales en vigueur.
+
+Le dump de la v1.2.0 se refait sur une base neuve : `php artisan migrate`, puis `php artisan db:seed --class=VolumeSeeder`, puis `pg_dump --no-owner --no-privileges`.
+VolumeSeeder ajoute à la démo des joueurs et des parties, par les mêmes services : 100 utilisateurs et 100 réservations.
 
 ## Comptes de démonstration
 
