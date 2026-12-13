@@ -15,6 +15,7 @@ use App\Services\LegalConsents;
 use Carbon\Carbon;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoSeeder;
+use Database\Seeders\VolumeSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -113,5 +114,17 @@ class DemoSeederTest extends TestCase
         $this->seed(DemoSeeder::class);
 
         $this->assertGreaterThan(0, Booking::count());
+    }
+
+    public function test_the_dump_base_reaches_a_hundred_users_and_bookings(): void
+    {
+        $this->seed(VolumeSeeder::class);
+
+        $this->assertNull(Carbon::getTestNow());
+        $this->assertSame(VolumeSeeder::USERS, User::withTrashed()->count());
+        $this->assertSame(VolumeSeeder::BOOKINGS, Booking::count());
+        $this->assertGreaterThanOrEqual(100, Invoice::count());
+        $this->assertGreaterThan(60, AccessLog::where('result', 'granted')->count());
+        $this->assertSame(Invoice::orderBy('issued_at')->orderBy('id')->pluck('number')->all(), Invoice::orderBy('number')->pluck('number')->all());
     }
 }
