@@ -33,8 +33,9 @@ class StripePayments
      *
      * @param  string  $purpose  booking (organisateur), share (invité), join (partie ouverte), move (supplément d'un déplacement)
      *                           ou cover (part que l'organisateur reprend après le refus de sa carte de garantie)
+     * @param  bool  $keepCard  F10 : prix partagé, la carte qui paie la part reste enregistrée en garantie (une seule page)
      */
-    public function checkout(Booking $booking, User $user, int $amountCents, string $label, string $purpose = 'booking', ?string $cancelUrl = null): Session
+    public function checkout(Booking $booking, User $user, int $amountCents, string $label, string $purpose = 'booking', ?string $cancelUrl = null, bool $keepCard = false): Session
     {
         $params = [
             'mode' => 'payment',
@@ -52,6 +53,13 @@ class StripePayments
             'locale' => app()->getLocale(),
             'customer_email' => $user->email,
         ];
+        if ($keepCard) {
+            // Bancontact ne sert pas de garantie (mandat SEPA, encaissement de plusieurs jours) : la carte seule.
+            $params['allowed_payment_method_types'] = ['card'];
+            $params['payment_intent_data'] = ['setup_future_usage' => 'off_session'];
+            unset($params['customer_email']);
+            $params['customer'] = $this->customer($user);
+        }
 
         return $this->call(fn () => $this->client()->checkout->sessions->create($params));
     }

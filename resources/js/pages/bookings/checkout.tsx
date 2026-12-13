@@ -309,7 +309,7 @@ export default function Checkout({
                                             {t('Ma carte sert de garantie : les parts encore impayées 24 h avant le match me seront débitées.')}{' '}
                                             {stripe &&
                                                 t(
-                                                    'Je l’enregistre d’abord sur une page de Stripe, puis je paie ma part par carte ou Bancontact.',
+                                                    'Je paie ma part par carte sur une seule page de Stripe : cette carte reste enregistrée en garantie.',
                                                 )}{' '}
                                             {t(
                                                 'Si j’annule à moins de 24 h, je paie tout le terrain : les parts déjà réglées par mes partenaires leur sont rendues et me sont débitées.',
