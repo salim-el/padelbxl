@@ -116,15 +116,21 @@ class DemoSeederTest extends TestCase
         $this->assertGreaterThan(0, Booking::count());
     }
 
-    public function test_the_dump_base_reaches_a_hundred_users_and_bookings(): void
+    public function test_the_dump_base_reaches_a_hundred_rows_per_business_table(): void
     {
         $this->seed(VolumeSeeder::class);
 
         $this->assertNull(Carbon::getTestNow());
         $this->assertSame(VolumeSeeder::USERS, User::withTrashed()->count());
-        $this->assertSame(VolumeSeeder::BOOKINGS, Booking::count());
-        $this->assertGreaterThanOrEqual(100, Invoice::count());
+        // Les listes de référence (terrains, tarifs, produits, textes légaux) gardent leur taille réelle.
+        foreach (['bookings', 'booking_players', 'booking_items', 'booking_status_histories', 'payments', 'invoices', 'invoice_lines',
+            'access_passes', 'access_logs', 'refunds', 'credit_notes', 'store_credits', 'store_credit_usages', 'waitlist_entries',
+            'personal_access_tokens', 'activity_log', 'account_status_histories', 'consents'] as $table) {
+            $this->assertGreaterThanOrEqual(100, DB::table($table)->count(), $table);
+        }
         $this->assertGreaterThan(60, AccessLog::where('result', 'granted')->count());
+        // Deux annulations par joueur au plus : aucun signalement automatique.
+        $this->assertSame(0, DB::table('fraud_flags')->count());
         $this->assertSame(Invoice::orderBy('issued_at')->orderBy('id')->pluck('number')->all(), Invoice::orderBy('number')->pluck('number')->all());
     }
 }
