@@ -14,6 +14,7 @@ use App\Http\Controllers\CounterController;
 use App\Http\Controllers\DisputeController;
 use App\Http\Controllers\KioskController;
 use App\Http\Controllers\LegalAcceptanceController;
+use App\Http\Controllers\LegalPageController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\OpenMatchController;
 use App\Http\Controllers\PassController;
@@ -22,7 +23,6 @@ use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\SuspensionAppealController;
 use App\Http\Middleware\SetLocale;
 use App\Models\Court;
-use App\Models\LegalDocument;
 use App\Models\Page;
 use App\Models\PricingRule;
 use App\Services\Clock;
@@ -39,15 +39,8 @@ Route::get('/', function (Request $request) {
 
 // Pages publiques : le joueur lit les conditions avant de les accepter, sans devoir créer un compte.
 // F35 : une version publiée par l'administrateur s'affiche telle qu'il l'a écrite.
-$legalPage = fn (string $type, string $title, string $component) => function () use ($type, $title, $component) {
-    $doc = LegalDocument::publishedByAdmin($type, app()->getLocale());
-
-    return $doc === null
-        ? Inertia::render($component, ['club' => config('invoicing.seller')])
-        : Inertia::render('page', ['page' => ['slug' => $type, 'title' => __($title), 'body' => $doc->content, 'version' => $doc->published_at->format('d/m/Y')]]);
-};
 // Une adresse par langue (/fr/, /nl/, /en/) : Google indexe chaque version. SetLocale lit la langue dans l'adresse.
-Route::prefix('{locale}')->where(['locale' => 'fr|nl|en'])->group(function () use ($legalPage) {
+Route::prefix('{locale}')->where(['locale' => 'fr|nl|en'])->group(function () {
     Route::get('/', fn () => Inertia::render('home', [
         'prices' => PricingRule::query()
             ->whereDate('valid_from', '<=', today())
@@ -65,8 +58,8 @@ Route::prefix('{locale}')->where(['locale' => 'fr|nl|en'])->group(function () us
                 'minutes' => Clock::slotMinutes($r->sport),
             ]),
     ]))->name('home');
-    Route::get('conditions-generales', $legalPage('terms', 'Conditions générales', 'legal/terms'))->name('legal.terms');
-    Route::get('confidentialite', $legalPage('privacy', 'Politique de confidentialité', 'legal/privacy'))->name('legal.privacy');
+    Route::get('conditions-generales', [LegalPageController::class, 'terms'])->name('legal.terms');
+    Route::get('confidentialite', [LegalPageController::class, 'privacy'])->name('legal.privacy');
     // F35 : page publique dont l'administrateur écrit le texte, dans la langue du visiteur ou en français.
     Route::get('pages/{slug}', function (string $slug) {
         $page = Page::forLocale($slug, app()->getLocale()) ?? abort(404);

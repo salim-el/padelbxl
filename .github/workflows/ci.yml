@@ -130,5 +130,9 @@ jobs:
           npx playwright install --with-deps chromium
           PGPASSWORD=postgres createdb -h 127.0.0.1 -U postgres padelbxl_e2e
 
+      # Comme au démarrage du conteneur (php artisan optimize) : les routes en cache, pas lues depuis routes/web.php.
+      - name: Routes en cache comme en production
+        run: php artisan route:cache
+
       - name: Tests de bout en bout (Playwright)
         run: npx playwright test
