@@ -5,7 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 
-        <title inertia>{{ config('app.name', 'Laravel') }}</title>
+        <title data-inertia>{{ config('app.name', 'Laravel') }}</title>
 
         {{-- Pages publiques : chaque version cite les trois langues, elle-même comprise, sinon Google ignore les balises. --}}
         {{-- « be » seul serait le biélorusse : la Belgique s'écrit en région (fr-BE, nl-BE). --}}
