@@ -5,11 +5,11 @@ import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
 import { SPORT_LABELS, euros } from '@/lib/money';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { ShieldAlert } from 'lucide-react';
+import { CalendarCheck, ChevronDown, CircleX, Euro, Gauge, QrCode, ShieldAlert, Store, Users, Wallet, Wrench, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 
 type Stats = { bookings_today: number; occupancy: number; revenue_today_cents: number; revenue_month_cents: number; cancellations_month: number };
-type Occupancy = { court: string; slots: { time: string; rate: number }[] };
+type Occupancy = { court: string; sport: string; slots: { time: string; rate: number }[] };
 // Quatre paliers de vert, lisibles d'un coup d'œil. Le pourcentage reste écrit pour qui ne voit pas la couleur.
 const shade = (rate: number) => (rate >= 75 ? 'bg-[#c8e64a]' : rate >= 50 ? 'bg-[#c8e64a]/70' : rate >= 25 ? 'bg-[#c8e64a]/40' : 'bg-card');
 // Le comptable demande le mois écoulé : c'est le choix proposé, au format AAAA-MM du champ mois.
@@ -53,12 +53,42 @@ const pill = 'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-s
 // Couleur de la discipline d'un terrain, comme sur la maquette : vert pour le padel, bleu pour le foot à 5.
 const SPORT_PILL: Record<string, string> = { padel: 'bg-[#EEF4D6] text-[#4E6600]', foot5: 'bg-[#E3F0F7] text-[#1D5C7A]' };
 
-function Stat({ label, value }: { label: string; value: string }) {
+// Bloc repliable : les réglages rares restent fermés, le travail du jour reste visible.
+function Fold({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
     return (
-        <div className="bg-card rounded-2xl border border-l-4 border-l-[#0E1B2C] p-5 shadow-sm">
+        <details className="group bg-card rounded-2xl border shadow-sm">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-4 focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none">
+                <h2 className="text-[22px] font-bold">{title}</h2>
+                <ChevronDown className="size-5 transition group-open:rotate-180" aria-hidden />
+            </summary>
+            <div id={id} className="flex scroll-mt-4 flex-col gap-3 border-t p-4">
+                {children}
+            </div>
+        </details>
+    );
+}
+
+const QUICK =
+    'inline-flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm font-semibold shadow-sm transition hover:border-[#C8E64A] hover:bg-[#EEF4D6] focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none';
+
+// Carte de chiffre reprise de NBLogiTrack : une icône, la valeur, puis le libellé. Avec un lien, la carte mène au détail.
+function Stat({ icon: Icon, label, value, href }: { icon: LucideIcon; label: string; value: string; href?: string }) {
+    const body = (
+        <>
+            <span className="inline-flex rounded-lg bg-[#EEF4D6] p-2 text-[#0E1B2C]">
+                <Icon className="size-5" aria-hidden />
+            </span>
+            <p className="mt-3 text-3xl font-extrabold">{value}</p>
             <p className="text-muted-foreground text-sm">{label}</p>
-            <p className="mt-1 text-3xl font-extrabold">{value}</p>
-        </div>
+        </>
+    );
+    const card = 'bg-card block rounded-2xl border p-5 shadow-sm';
+    return href ? (
+        <a href={href} className={`${card} transition hover:shadow-md focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none`}>
+            {body}
+        </a>
+    ) : (
+        <div className={card}>{body}</div>
     );
 }
 
@@ -384,219 +414,262 @@ export default function Dashboard({
             <div className="flex flex-col gap-6 p-4">
                 <PageHeader eyebrow={t('Espace gérant')} title={t('Tableau de bord')} />
 
-                {/* Ce qui attend une décision passe avant tout le reste : demandes, contestations, puis signalements. */}
-                {(flags.length > 0 || disputes.length > 0 || appeals.length > 0) && (
-                    <div className="flex flex-col gap-4">
-                        {(disputes.length > 0 || appeals.length > 0) && (
-                            <section aria-labelledby="decisions" className="flex flex-col gap-2 rounded-2xl border p-4">
-                                <h2 id="decisions" className="text-[22px] font-bold">
-                                    {t('En attente de décision')}
-                                </h2>
-                                <ul className="flex flex-col gap-2">
-                                    {disputes.map((d) => (
-                                        <li
-                                            key={`d${d.id}`}
-                                            className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm"
-                                        >
-                                            <span>
-                                                <strong>{t('Demande exceptionnelle')}</strong> · {d.user} · {d.court}, {d.date}
-                                            </span>
-                                            <Link href={`/admin/disputes/${d.id}`} className="font-semibold underline">
-                                                {t('Ouvrir')}
-                                            </Link>
-                                        </li>
-                                    ))}
-                                    {appeals.map((a) => (
-                                        <li
-                                            key={`a${a.id}`}
-                                            className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm"
-                                        >
-                                            <span>
-                                                <strong>{t('Contestation d’une suspension')}</strong> · {a.user} · {a.created_at}
-                                            </span>
-                                            <Link href="/admin/appeals" className="font-semibold underline">
-                                                {t('Ouvrir')}
-                                            </Link>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </section>
-                        )}
-                        {flags.length > 0 && (
-                            <section aria-labelledby="signalements" className="flex flex-col gap-2 rounded-2xl border border-[#CC3342]/30 p-4">
-                                <h2 id="signalements" className="flex items-center gap-2 text-[22px] font-bold">
-                                    <ShieldAlert className="size-5" aria-hidden />
-                                    {t('Signalements à examiner')}
-                                </h2>
-                                <p className="text-sm text-[#5F6B78]">
-                                    {t(
-                                        'Le système signale, il ne sanctionne jamais seul. Vérifiez, puis classez le signalement ; une suspension se décide dans la liste des comptes.',
-                                    )}
-                                </p>
-                                <ul className="flex flex-col gap-2">
-                                    {flags.map((f) => (
-                                        <li
-                                            key={f.id}
-                                            className="bg-card flex flex-wrap items-start justify-between gap-3 rounded-xl border p-3 text-sm"
-                                        >
-                                            <div className="min-w-0 flex-1">
-                                                <p className="font-semibold">
-                                                    {t(FLAG_LABELS[f.type] ?? f.type)} · {f.user.name} ({f.user.email})
-                                                </p>
-                                                {f.details && <p className="text-[#5F6B78]">{f.details}</p>}
-                                                <p className="text-xs text-[#5F6B78]">{f.created_at}</p>
-                                            </div>
-                                            <div className="flex gap-3">
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        router.post(`/admin/flags/${f.id}/review`, { status: 'dismissed' }, { preserveScroll: true })
-                                                    }
-                                                    className="font-semibold underline"
-                                                >
-                                                    {t('Classer sans suite')}
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        router.post(`/admin/flags/${f.id}/review`, { status: 'actioned' }, { preserveScroll: true })
-                                                    }
-                                                    className="font-semibold text-[#9E2833] underline"
-                                                >
-                                                    {t('Mesure prise')}
-                                                </button>
-                                            </div>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </section>
-                        )}
-                    </div>
-                )}
-
                 <section aria-label={t('Chiffres du jour')} className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-                    <Stat label={t('Réservations aujourd’hui')} value={String(stats.bookings_today)} />
-                    <Stat label={t('Occupation des terrains')} value={`${stats.occupancy} %`} />
-                    <Stat label={t('Encaissé aujourd’hui (TTC)')} value={euros(stats.revenue_today_cents)} />
-                    <Stat label={t('Encaissé ce mois (TTC)')} value={euros(stats.revenue_month_cents)} />
-                    <Stat label={t('Annulations ce mois')} value={String(stats.cancellations_month)} />
+                    <Stat icon={CalendarCheck} label={t('Réservations aujourd’hui')} value={String(stats.bookings_today)} href="#jour" />
+                    <Stat icon={Gauge} label={t('Occupation des terrains')} value={`${stats.occupancy} %`} href="#occupation-mois" />
+                    <Stat icon={Euro} label={t('Encaissé aujourd’hui (TTC)')} value={euros(stats.revenue_today_cents)} />
+                    <Stat icon={Wallet} label={t('Encaissé ce mois (TTC)')} value={euros(stats.revenue_month_cents)} href="#comptabilite-mois" />
+                    <Stat icon={CircleX} label={t('Annulations ce mois')} value={String(stats.cancellations_month)} />
                 </section>
 
-                <section className="flex flex-col gap-2">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="text-[22px] font-bold">{t('Réservations du jour')}</h2>
-                        <label className="flex items-center gap-2 text-sm">
-                            {t('Jour affiché')}
-                            <input
-                                type="date"
-                                value={day}
-                                onChange={(e) => showDay(e.target.value)}
-                                className="bg-card rounded-md border px-2 py-1"
-                            />
-                        </label>
+                {/* Les gestes de tous les jours, à un clic : encaisser, ouvrir la borne, régler un terrain. */}
+                <nav aria-label={t('Actions rapides')} className="flex flex-wrap gap-2">
+                    <Link href="/admin/counter" className={QUICK}>
+                        <Store className="size-4" aria-hidden /> {t('Encaisser au comptoir')}
+                    </Link>
+                    <Link href="/kiosk" className={QUICK}>
+                        <QrCode className="size-4" aria-hidden /> {t('Borne d’accès')}
+                    </Link>
+                    <a href="#reglages" className={QUICK}>
+                        <Wrench className="size-4" aria-hidden /> {t('Fermer un terrain')}
+                    </a>
+                    <a href="#comptes" className={QUICK}>
+                        <Users className="size-4" aria-hidden /> {t('Clients')}
+                    </a>
+                </nav>
+
+                {/* Comme le tableau de bord de NBLogiTrack : le travail du jour à gauche, ce qui attend une décision à droite. */}
+                <div className="grid items-start gap-6 lg:grid-cols-3">
+                    <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
+                        <section id="jour" className="flex scroll-mt-4 flex-col gap-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <h2 className="text-[22px] font-bold">{t('Réservations du jour')}</h2>
+                                <label className="flex items-center gap-2 text-sm">
+                                    {t('Jour affiché')}
+                                    <input
+                                        type="date"
+                                        value={day}
+                                        onChange={(e) => showDay(e.target.value)}
+                                        className="bg-card rounded-md border px-2 py-1"
+                                    />
+                                </label>
+                            </div>
+                            {(errors.booking || errors.reason) && (
+                                <p role="alert" className="text-sm text-[#9E2833]">
+                                    {errors.booking ?? errors.reason}
+                                </p>
+                            )}
+                            {today.length === 0 ? (
+                                <p className="text-muted-foreground text-sm">{t('Aucune réservation ce jour-là.')}</p>
+                            ) : (
+                                <div className="bg-card relative overflow-x-auto rounded-xl border">
+                                    <table className="w-full text-sm">
+                                        <thead>
+                                            <tr className="border-b text-left">
+                                                <th className="p-2">{t('Heure')}</th>
+                                                <th className="p-2">{t('Terrain')}</th>
+                                                <th className="p-2">{t('Joueur')}</th>
+                                                <th className="p-2">{t('État')}</th>
+                                                <th className="p-2">
+                                                    <span className="sr-only">{t('Action')}</span>
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {today.map((b) => (
+                                                <tr key={b.id} className="border-b last:border-0">
+                                                    <td className="p-2 whitespace-nowrap">{b.time}</td>
+                                                    <td className="p-2">{b.court}</td>
+                                                    <td className="p-2">{b.player}</td>
+                                                    <td className="p-2">
+                                                        <StatusBadge status={b.status} />
+                                                    </td>
+                                                    <td className="space-x-2 p-2 text-right whitespace-nowrap">
+                                                        {b.emergency && (
+                                                            <Button
+                                                                variant="outline"
+                                                                size="sm"
+                                                                onClick={() => {
+                                                                    if (
+                                                                        confirm(
+                                                                            t(
+                                                                                'Borne en panne : donner un code de secours pour :player (:court, :time) ?',
+                                                                                {
+                                                                                    player: b.player,
+                                                                                    court: b.court,
+                                                                                    time: b.time,
+                                                                                },
+                                                                            ),
+                                                                        )
+                                                                    )
+                                                                        router.post(
+                                                                            `/admin/bookings/${b.id}/emergency-code`,
+                                                                            {},
+                                                                            { preserveScroll: true },
+                                                                        );
+                                                                }}
+                                                            >
+                                                                {t('Code de secours')}
+                                                            </Button>
+                                                        )}
+                                                        {b.cancellable && (
+                                                            <Button variant="destructive" size="sm" onClick={() => cancelBooking(b)}>
+                                                                {t('Annuler et rembourser')}
+                                                            </Button>
+                                                        )}
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </section>
+
+                        <section className="flex flex-col gap-2">
+                            <h2 className="text-[22px] font-bold">{t('Dernières réservations')}</h2>
+                            {latest.length === 0 ? (
+                                <p className="text-muted-foreground text-sm">{t('Aucune réservation pour l’instant.')}</p>
+                            ) : (
+                                <div className="bg-card relative overflow-x-auto rounded-xl border">
+                                    <table className="w-full text-sm">
+                                        <thead>
+                                            <tr className="border-b text-left">
+                                                <th className="p-2">{t('Réservée le')}</th>
+                                                <th className="p-2">{t('Jour joué')}</th>
+                                                <th className="p-2">{t('Terrain')}</th>
+                                                <th className="p-2">{t('Joueur')}</th>
+                                                <th className="p-2">{t('État')}</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {latest.map((b) => (
+                                                <tr key={b.id} className="border-b last:border-0">
+                                                    <td className="p-2 whitespace-nowrap">{b.booked_at}</td>
+                                                    <td className="p-2 whitespace-nowrap">
+                                                        <button type="button" className="underline underline-offset-2" onClick={() => showDay(b.day)}>
+                                                            {b.played}
+                                                        </button>
+                                                    </td>
+                                                    <td className="p-2">{b.court}</td>
+                                                    <td className="p-2">{b.player}</td>
+                                                    <td className="p-2">
+                                                        <StatusBadge status={b.status} />
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </section>
                     </div>
-                    {(errors.booking || errors.reason) && (
-                        <p role="alert" className="text-sm text-[#9E2833]">
-                            {errors.booking ?? errors.reason}
-                        </p>
-                    )}
-                    {today.length === 0 ? (
-                        <p className="text-muted-foreground text-sm">{t('Aucune réservation ce jour-là.')}</p>
-                    ) : (
-                        <div className="bg-card relative overflow-x-auto rounded-xl border">
-                            <table className="w-full text-sm">
-                                <thead>
-                                    <tr className="border-b text-left">
-                                        <th className="p-2">{t('Heure')}</th>
-                                        <th className="p-2">{t('Terrain')}</th>
-                                        <th className="p-2">{t('Joueur')}</th>
-                                        <th className="p-2">{t('État')}</th>
-                                        <th className="p-2">
-                                            <span className="sr-only">{t('Action')}</span>
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {today.map((b) => (
-                                        <tr key={b.id} className="border-b last:border-0">
-                                            <td className="p-2 whitespace-nowrap">{b.time}</td>
-                                            <td className="p-2">{b.court}</td>
-                                            <td className="p-2">{b.player}</td>
-                                            <td className="p-2">
-                                                <StatusBadge status={b.status} />
-                                            </td>
-                                            <td className="space-x-2 p-2 text-right whitespace-nowrap">
-                                                {b.emergency && (
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        onClick={() => {
-                                                            if (
-                                                                confirm(
-                                                                    t('Borne en panne : donner un code de secours pour :player (:court, :time) ?', {
-                                                                        player: b.player,
-                                                                        court: b.court,
-                                                                        time: b.time,
-                                                                    }),
+                    <aside aria-label={t('À traiter')} className="flex min-w-0 flex-col gap-4">
+                        {/* Ce qui attend une décision passe avant tout le reste : demandes, contestations, puis signalements. */}
+                        {(flags.length > 0 || disputes.length > 0 || appeals.length > 0) && (
+                            <div className="flex flex-col gap-4">
+                                {(disputes.length > 0 || appeals.length > 0) && (
+                                    <section aria-labelledby="decisions" className="flex flex-col gap-2 rounded-2xl border p-4">
+                                        <h2 id="decisions" className="text-[22px] font-bold">
+                                            {t('En attente de décision')}
+                                        </h2>
+                                        <ul className="flex flex-col gap-2">
+                                            {disputes.map((d) => (
+                                                <li
+                                                    key={`d${d.id}`}
+                                                    className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm"
+                                                >
+                                                    <span>
+                                                        <strong>{t('Demande exceptionnelle')}</strong> · {d.user} · {d.court}, {d.date}
+                                                    </span>
+                                                    <Link href={`/admin/disputes/${d.id}`} className="font-semibold underline">
+                                                        {t('Ouvrir')}
+                                                    </Link>
+                                                </li>
+                                            ))}
+                                            {appeals.map((a) => (
+                                                <li
+                                                    key={`a${a.id}`}
+                                                    className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm"
+                                                >
+                                                    <span>
+                                                        <strong>{t('Contestation d’une suspension')}</strong> · {a.user} · {a.created_at}
+                                                    </span>
+                                                    <Link href="/admin/appeals" className="font-semibold underline">
+                                                        {t('Ouvrir')}
+                                                    </Link>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </section>
+                                )}
+                                {flags.length > 0 && (
+                                    <section
+                                        aria-labelledby="signalements"
+                                        className="flex flex-col gap-2 rounded-2xl border border-[#CC3342]/30 p-4"
+                                    >
+                                        <h2 id="signalements" className="flex items-center gap-2 text-[22px] font-bold">
+                                            <ShieldAlert className="size-5" aria-hidden />
+                                            {t('Signalements à examiner')}
+                                        </h2>
+                                        <p className="text-sm text-[#5F6B78]">
+                                            {t(
+                                                'Le système signale, il ne sanctionne jamais seul. Vérifiez, puis classez le signalement ; une suspension se décide dans la liste des comptes.',
+                                            )}
+                                        </p>
+                                        <ul className="flex flex-col gap-2">
+                                            {flags.map((f) => (
+                                                <li
+                                                    key={f.id}
+                                                    className="bg-card flex flex-wrap items-start justify-between gap-3 rounded-xl border p-3 text-sm"
+                                                >
+                                                    <div className="min-w-0 flex-1">
+                                                        <p className="font-semibold">
+                                                            {t(FLAG_LABELS[f.type] ?? f.type)} · {f.user.name} ({f.user.email})
+                                                        </p>
+                                                        {f.details && <p className="text-[#5F6B78]">{f.details}</p>}
+                                                        <p className="text-xs text-[#5F6B78]">{f.created_at}</p>
+                                                    </div>
+                                                    <div className="flex gap-3">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                router.post(
+                                                                    `/admin/flags/${f.id}/review`,
+                                                                    { status: 'dismissed' },
+                                                                    { preserveScroll: true },
                                                                 )
-                                                            )
-                                                                router.post(`/admin/bookings/${b.id}/emergency-code`, {}, { preserveScroll: true });
-                                                        }}
-                                                    >
-                                                        {t('Code de secours')}
-                                                    </Button>
-                                                )}
-                                                {b.cancellable && (
-                                                    <Button variant="destructive" size="sm" onClick={() => cancelBooking(b)}>
-                                                        {t('Annuler et rembourser')}
-                                                    </Button>
-                                                )}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
-                </section>
-
-                <section className="flex flex-col gap-2">
-                    <h2 className="text-[22px] font-bold">{t('Dernières réservations')}</h2>
-                    {latest.length === 0 ? (
-                        <p className="text-muted-foreground text-sm">{t('Aucune réservation pour l’instant.')}</p>
-                    ) : (
-                        <div className="bg-card relative overflow-x-auto rounded-xl border">
-                            <table className="w-full text-sm">
-                                <thead>
-                                    <tr className="border-b text-left">
-                                        <th className="p-2">{t('Réservée le')}</th>
-                                        <th className="p-2">{t('Jour joué')}</th>
-                                        <th className="p-2">{t('Terrain')}</th>
-                                        <th className="p-2">{t('Joueur')}</th>
-                                        <th className="p-2">{t('État')}</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {latest.map((b) => (
-                                        <tr key={b.id} className="border-b last:border-0">
-                                            <td className="p-2 whitespace-nowrap">{b.booked_at}</td>
-                                            <td className="p-2 whitespace-nowrap">
-                                                <button type="button" className="underline underline-offset-2" onClick={() => showDay(b.day)}>
-                                                    {b.played}
-                                                </button>
-                                            </td>
-                                            <td className="p-2">{b.court}</td>
-                                            <td className="p-2">{b.player}</td>
-                                            <td className="p-2">
-                                                <StatusBadge status={b.status} />
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
-                </section>
+                                                            }
+                                                            className="font-semibold underline"
+                                                        >
+                                                            {t('Classer sans suite')}
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                router.post(
+                                                                    `/admin/flags/${f.id}/review`,
+                                                                    { status: 'actioned' },
+                                                                    { preserveScroll: true },
+                                                                )
+                                                            }
+                                                            className="font-semibold text-[#9E2833] underline"
+                                                        >
+                                                            {t('Mesure prise')}
+                                                        </button>
+                                                    </div>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </section>
+                                )}
+                            </div>
+                        )}
+                        {flags.length === 0 && disputes.length === 0 && appeals.length === 0 && (
+                            <p className="bg-card rounded-2xl border p-4 text-sm text-[#5F6B78]">{t('Rien à traiter pour l’instant.')}</p>
+                        )}
+                    </aside>
+                </div>
 
                 <section id="comptes" className="flex scroll-mt-4 flex-col gap-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -804,30 +877,36 @@ export default function Dashboard({
                     )}
                 </section>
 
-                <section aria-labelledby="occupation" className="flex flex-col gap-3 rounded-2xl border p-4">
-                    <h2 id="occupation" className="text-[22px] font-bold">
-                        {t('Occupation par terrain et par heure')}
-                    </h2>
+                <Fold id="occupation-mois" title={t('Occupation par terrain et par heure')}>
                     <p className="text-sm text-[#5F6B78]">{t('Part des jours du mois où le créneau est pris, aujourd’hui compris.')}</p>
-                    {occupancy_grid.map((c) => (
-                        <div key={c.court} className="flex flex-col gap-1">
-                            <h3 className="font-semibold">{c.court}</h3>
-                            <ul className="flex flex-wrap gap-1">
-                                {c.slots.map((s) => (
-                                    <li key={s.time} className={`${shade(s.rate)} w-16 rounded-lg border px-2 py-1 text-center text-xs`}>
-                                        <span className="block text-[#5F6B78]">{s.time}</span>
-                                        <span className="font-semibold">{s.rate} %</span>
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-                    ))}
-                </section>
+                    {/* Une colonne par discipline : le padel à gauche, le foot à droite. */}
+                    <div className="grid gap-6 lg:grid-cols-2">
+                        {[...new Set(occupancy_grid.map((c) => c.sport))].map((sport) => (
+                            <div key={sport} className="flex flex-col gap-3">
+                                {occupancy_grid
+                                    .filter((c) => c.sport === sport)
+                                    .map((c) => (
+                                        <div key={c.court} className="flex flex-col gap-1">
+                                            <h3 className="font-semibold">{c.court}</h3>
+                                            <ul className="flex flex-wrap gap-1">
+                                                {c.slots.map((s) => (
+                                                    <li
+                                                        key={s.time}
+                                                        className={`${shade(s.rate)} w-16 rounded-lg border px-2 py-1 text-center text-xs`}
+                                                    >
+                                                        <span className="block text-[#5F6B78]">{s.time}</span>
+                                                        <span className="font-semibold">{s.rate} %</span>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        </div>
+                                    ))}
+                            </div>
+                        ))}
+                    </div>
+                </Fold>
 
-                <section aria-labelledby="disciplines" className="flex flex-col gap-2">
-                    <h2 id="disciplines" className="text-[22px] font-bold">
-                        {t('Terrains et tarifs par discipline')}
-                    </h2>
+                <Fold id="disciplines" title={t('Terrains et tarifs par discipline')}>
                     <div className="grid gap-4 md:grid-cols-2">
                         <div className="bg-card rounded-2xl border p-5">
                             <h3 className="text-[22px] font-bold">{t('Terrains')}</h3>
@@ -892,112 +971,111 @@ export default function Dashboard({
                             )}
                         </div>
                     </div>
-                </section>
+                </Fold>
 
-                <section className="grid gap-4 md:grid-cols-2">
-                    <div className="bg-card rounded-2xl border p-5">
-                        <h2 className="text-[22px] font-bold">{t('Horaires')}</h2>
-                        <p className="text-muted-foreground mb-2 text-sm">{t('Les réservations déjà faites gardent leurs heures.')}</p>
-                        <Settings settings={settings} />
-                    </div>
+                {/* Deux colonnes quand la largeur le permet. */}
+                <div className="grid items-start gap-6 lg:grid-cols-2">
+                    <Fold id="reglages" title={t('Horaires et fermetures')}>
+                        <div className="bg-card rounded-2xl border p-5">
+                            <h3 className="text-xl font-bold">{t('Horaires')}</h3>
+                            <p className="text-muted-foreground mb-2 text-sm">{t('Les réservations déjà faites gardent leurs heures.')}</p>
+                            <Settings settings={settings} />
+                        </div>
 
-                    <div className="bg-card rounded-2xl border p-5">
-                        <h2 className="text-[22px] font-bold">{t('Fermer un terrain')}</h2>
-                        <form
-                            onSubmit={(e) => {
-                                e.preventDefault();
-                                closure.post('/admin/closures', { preserveScroll: true, onSuccess: () => closure.reset('from', 'to', 'reason') });
-                            }}
-                            className="mt-2 grid gap-2 md:grid-cols-2"
-                        >
-                            <label className="text-sm">
-                                {t('Terrain')}
-                                <select
-                                    value={closure.data.court_id}
-                                    onChange={(e) => closure.setData('court_id', Number(e.target.value))}
-                                    className="bg-card mt-1 block w-full rounded-md border px-2 py-1.5"
-                                >
-                                    {courts.map((c) => (
-                                        <option key={c.id} value={c.id}>
-                                            {c.name} · {t(SPORT_LABELS[c.sport])}
-                                        </option>
-                                    ))}
-                                </select>
-                            </label>
-                            <label className="text-sm">
-                                {t('Motif')}
-                                <input
-                                    value={closure.data.reason}
-                                    onChange={(e) => closure.setData('reason', e.target.value)}
-                                    placeholder={t('Réparation du gazon')}
-                                    className="bg-card mt-1 block w-full rounded-md border px-2 py-1.5"
-                                />
-                            </label>
-                            <label className="text-sm">
-                                {t('Du')}
-                                <input
-                                    type="datetime-local"
-                                    value={closure.data.from}
-                                    onChange={(e) => closure.setData('from', e.target.value)}
-                                    className="bg-card mt-1 block w-full rounded-md border px-2 py-1.5"
-                                />
-                            </label>
-                            <label className="text-sm">
-                                {t('Au')}
-                                <input
-                                    type="datetime-local"
-                                    value={closure.data.to}
-                                    onChange={(e) => closure.setData('to', e.target.value)}
-                                    className="bg-card mt-1 block w-full rounded-md border px-2 py-1.5"
-                                />
-                            </label>
-                            {(errors.closure || Object.keys(closure.errors).length > 0) && (
-                                <p role="alert" className="text-sm text-[#9E2833] md:col-span-2">
-                                    {errors.closure ?? t('Vérifiez le terrain, les dates et le motif.')}
-                                </p>
-                            )}
-                            <Button type="submit" variant="destructive" disabled={closure.processing} className="md:col-span-2">
-                                {t('Fermer ce terrain')}
-                            </Button>
-                        </form>
-                        {closures.length > 0 && (
-                            <ul className="mt-4 space-y-2 text-sm">
-                                {closures.map((c) => (
-                                    <li
-                                        key={c.id}
-                                        className="flex items-center justify-between gap-2 rounded-lg bg-[#FCE6E8] px-3 py-2 text-[#9E2833]"
+                        <div className="bg-card rounded-2xl border p-5">
+                            <h3 className="text-xl font-bold">{t('Fermer un terrain')}</h3>
+                            <form
+                                onSubmit={(e) => {
+                                    e.preventDefault();
+                                    closure.post('/admin/closures', { preserveScroll: true, onSuccess: () => closure.reset('from', 'to', 'reason') });
+                                }}
+                                className="mt-2 grid gap-2 md:grid-cols-2"
+                            >
+                                <label className="text-sm">
+                                    {t('Terrain')}
+                                    <select
+                                        value={closure.data.court_id}
+                                        onChange={(e) => closure.setData('court_id', Number(e.target.value))}
+                                        className="bg-card mt-1 block w-full rounded-md border px-2 py-1.5"
                                     >
-                                        <span>
-                                            <strong>{c.court}</strong> · {c.from} → {c.to} · {c.reason}
-                                        </span>
-                                        <button
-                                            type="button"
-                                            onClick={() => router.delete(`/admin/closures/${c.id}`, { preserveScroll: true })}
-                                            className="font-semibold underline"
+                                        {courts.map((c) => (
+                                            <option key={c.id} value={c.id}>
+                                                {c.name} · {t(SPORT_LABELS[c.sport])}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                                <label className="text-sm">
+                                    {t('Motif')}
+                                    <input
+                                        value={closure.data.reason}
+                                        onChange={(e) => closure.setData('reason', e.target.value)}
+                                        placeholder={t('Réparation du gazon')}
+                                        className="bg-card mt-1 block w-full rounded-md border px-2 py-1.5"
+                                    />
+                                </label>
+                                <label className="text-sm">
+                                    {t('Du')}
+                                    <input
+                                        type="datetime-local"
+                                        value={closure.data.from}
+                                        onChange={(e) => closure.setData('from', e.target.value)}
+                                        className="bg-card mt-1 block w-full rounded-md border px-2 py-1.5"
+                                    />
+                                </label>
+                                <label className="text-sm">
+                                    {t('Au')}
+                                    <input
+                                        type="datetime-local"
+                                        value={closure.data.to}
+                                        onChange={(e) => closure.setData('to', e.target.value)}
+                                        className="bg-card mt-1 block w-full rounded-md border px-2 py-1.5"
+                                    />
+                                </label>
+                                {(errors.closure || Object.keys(closure.errors).length > 0) && (
+                                    <p role="alert" className="text-sm text-[#9E2833] md:col-span-2">
+                                        {errors.closure ?? t('Vérifiez le terrain, les dates et le motif.')}
+                                    </p>
+                                )}
+                                <Button type="submit" variant="destructive" disabled={closure.processing} className="md:col-span-2">
+                                    {t('Fermer ce terrain')}
+                                </Button>
+                            </form>
+                            {closures.length > 0 && (
+                                <ul className="mt-4 space-y-2 text-sm">
+                                    {closures.map((c) => (
+                                        <li
+                                            key={c.id}
+                                            className="flex items-center justify-between gap-2 rounded-lg bg-[#FCE6E8] px-3 py-2 text-[#9E2833]"
                                         >
-                                            {t('Rouvrir')}
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </div>
-                </section>
-
-                {/* F33 : un vrai téléchargement de fichier, donc un formulaire natif et non une visite Inertia. */}
-                <section aria-labelledby="comptabilite" className="flex flex-col gap-2 rounded-2xl border p-4">
-                    <h2 id="comptabilite" className="text-[22px] font-bold">
-                        {t('Export pour le comptable')}
-                    </h2>
-                    <p className="text-sm text-[#5F6B78]">{t('Factures et notes de crédit du mois choisi, dans un fichier CSV.')}</p>
-                    <form method="get" action="/admin/accounting-export" className="flex flex-wrap items-end gap-2">
-                        <label className="flex flex-col gap-1 text-sm font-medium">
-                            {t('Mois')}
-                            <input type="month" name="month" required defaultValue={previousMonth()} className="rounded-lg border px-3 py-2" />
-                        </label>
-                        <Button type="submit">{t('Télécharger')}</Button>
-                    </form>
-                </section>
+                                            <span>
+                                                <strong>{c.court}</strong> · {c.from} → {c.to} · {c.reason}
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={() => router.delete(`/admin/closures/${c.id}`, { preserveScroll: true })}
+                                                className="font-semibold underline"
+                                            >
+                                                {t('Rouvrir')}
+                                            </button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </div>
+                    </Fold>
+                    {/* F33 : un vrai téléchargement de fichier, donc un formulaire natif et non une visite Inertia. */}
+                    <Fold id="comptabilite-mois" title={t('Export pour le comptable')}>
+                        <p className="text-sm text-[#5F6B78]">{t('Factures et notes de crédit du mois choisi, dans un fichier CSV.')}</p>
+                        <form method="get" action="/admin/accounting-export" className="flex flex-wrap items-end gap-2">
+                            <label className="flex flex-col gap-1 text-sm font-medium">
+                                {t('Mois')}
+                                <input type="month" name="month" required defaultValue={previousMonth()} className="rounded-lg border px-3 py-2" />
+                            </label>
+                            <Button type="submit">{t('Télécharger')}</Button>
+                        </form>
+                    </Fold>
+                </div>
             </div>
         </AppLayout>
     );
