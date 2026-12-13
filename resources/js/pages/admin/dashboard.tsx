@@ -20,6 +20,7 @@ const previousMonth = () => {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 };
 type Row = { id: string; court: string; time: string; player: string; status: string; cancellable: boolean; emergency: boolean };
+type Latest = { id: string; day: string; played: string; court: string; player: string; booked_at: string; status: string };
 type Account = { id: number; name: string; email: string; verified: boolean; role: string; status: string; created_at: string | null };
 type Flag = {
     id: number;
@@ -294,6 +295,7 @@ export default function Dashboard({
     stats,
     day,
     today,
+    latest,
     users,
     search,
     courts,
@@ -311,6 +313,7 @@ export default function Dashboard({
     occupancy_grid: Occupancy[];
     day: string;
     today: Row[];
+    latest: Latest[];
     users: Page<Account>;
     search: string;
     courts: { id: number; name: string; sport: string }[];
@@ -576,6 +579,44 @@ export default function Dashboard({
                                                         {t('Annuler et rembourser')}
                                                     </Button>
                                                 )}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </section>
+
+                <section className="flex flex-col gap-2">
+                    <h2 className="text-[22px] font-bold">{t('Dernières réservations')}</h2>
+                    {latest.length === 0 ? (
+                        <p className="text-muted-foreground text-sm">{t('Aucune réservation pour l’instant.')}</p>
+                    ) : (
+                        <div className="bg-card relative overflow-x-auto rounded-xl border">
+                            <table className="w-full text-sm">
+                                <thead>
+                                    <tr className="border-b text-left">
+                                        <th className="p-2">{t('Réservée le')}</th>
+                                        <th className="p-2">{t('Jour joué')}</th>
+                                        <th className="p-2">{t('Terrain')}</th>
+                                        <th className="p-2">{t('Joueur')}</th>
+                                        <th className="p-2">{t('État')}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {latest.map((b) => (
+                                        <tr key={b.id} className="border-b last:border-0">
+                                            <td className="p-2 whitespace-nowrap">{b.booked_at}</td>
+                                            <td className="p-2 whitespace-nowrap">
+                                                <button type="button" className="underline underline-offset-2" onClick={() => showDay(b.day)}>
+                                                    {b.played}
+                                                </button>
+                                            </td>
+                                            <td className="p-2">{b.court}</td>
+                                            <td className="p-2">{b.player}</td>
+                                            <td className="p-2">
+                                                <StatusBadge status={b.status} />
                                             </td>
                                         </tr>
                                     ))}

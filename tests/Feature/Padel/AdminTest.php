@@ -55,6 +55,20 @@ class AdminTest extends TestCase
             ->has('users.data', 6));
     }
 
+    public function test_a_booking_for_another_day_appears_in_the_latest_bookings(): void
+    {
+        $service = app(BookingService::class);
+        $service->confirmPayment($service->hold($this->lucas, Court::where('name', 'Terrain 1')->first(), Clock::slotStart('2026-10-25', '18:00')), $this->lucas);
+
+        // Jouée dans deux jours : absente des réservations du jour, en tête des dernières réservations.
+        $this->actingAs($this->marc)->get('/admin')->assertInertia(fn (Assert $page) => $page
+            ->has('today', 0)
+            ->has('latest', 1)
+            ->where('latest.0.player', 'Lucas Martin')
+            ->where('latest.0.day', '2026-10-25')
+            ->where('latest.0.played', '25/10 18:00 – 19:30'));
+    }
+
     public function test_the_dashboard_shows_the_occupancy_of_each_court_and_hour_this_month(): void
     {
         $service = app(BookingService::class);

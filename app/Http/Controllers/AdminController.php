@@ -82,6 +82,17 @@ class AdminController extends Controller
                 // F19 : borne en panne, le gérant donne un code de secours jusqu'à la fin du créneau.
                 'emergency' => in_array($b->status, ['confirmed', 'used'], true) && $b->ends_at->isFuture(),
             ])->all(),
+            // Dernières réservations payées, quel que soit le jour joué : le gérant voit ce qui vient d'arriver.
+            'latest' => Booking::with('court', 'organizer')->whereIn('status', ['confirmed', 'used', 'missed'])
+                ->latest('created_at')->latest('id')->limit(10)->get()->map(fn (Booking $b) => [
+                    'id' => $b->public_id,
+                    'day' => Clock::local($b->starts_at)->format('Y-m-d'),
+                    'played' => Clock::local($b->starts_at)->format('d/m H:i') . ' – ' . Clock::local($b->ends_at)->format('H:i'),
+                    'court' => $b->court->name,
+                    'player' => $b->walk_in_name ? $b->walk_in_name . ' ' . __('(comptoir)') : $b->organizer->name,
+                    'booked_at' => Clock::local($b->created_at->toImmutable())->format('d/m H:i'),
+                    'status' => $b->status,
+                ])->all(),
             'search' => $search,
             // F30 et F18 : signalements à examiner. Le système signale, une personne décide (RGPD, art. 22).
             'flags' => FraudFlag::with('user')->where('status', 'open')->latest('id')->limit(20)->get()->map(fn (FraudFlag $f) => [
