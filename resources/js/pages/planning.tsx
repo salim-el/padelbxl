@@ -69,6 +69,10 @@ export default function Planning({ date, today, max, courts, rows, moving, sport
         router.post('/bookings', slot, options);
     };
 
+    const courtName = Object.fromEntries(courts.map((c) => [c.id, c.name]));
+    // Un créneau passé ne se réserve plus : le mobile ne montre que ceux à venir.
+    const upcoming = rows.filter((row) => row.cells.some((c) => !c.past));
+
     const slotClass = (cell: Cell) => {
         if (cell.off_peak) return 'border-[#1D5C7A]/25 bg-[#E3F0F7] text-[#1D5C7A] hover:bg-[#cfe6f2]';
         return 'border-[#DAD7CC] bg-white text-[#0E1B2C] hover:border-[#C8E64A] hover:bg-[#EEF4D6]';
@@ -146,9 +150,9 @@ export default function Planning({ date, today, max, courts, rows, moving, sport
                                 ))}
                             </div>
                         )}
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex items-center gap-2">
                             <button type="button" className={NAV} disabled={date <= today} onClick={() => goTo(shift(-1))}>
-                                <ChevronLeft className="size-5" aria-hidden /> {t('Jour précédent')}
+                                <ChevronLeft className="size-5" aria-hidden /> <span className="sr-only sm:not-sr-only">{t('Jour précédent')}</span>
                             </button>
                             <label className="sr-only" htmlFor="date">
                                 {t('Date')}
@@ -163,7 +167,7 @@ export default function Planning({ date, today, max, courts, rows, moving, sport
                                 onChange={(e) => /^20\d{2}-\d{2}-\d{2}$/.test(e.target.value) && goTo(e.target.value)}
                             />
                             <button type="button" className={NAV} disabled={date >= max} onClick={() => goTo(shift(1))}>
-                                {t('Jour suivant')} <ChevronRight className="size-5" aria-hidden />
+                                <span className="sr-only sm:not-sr-only">{t('Jour suivant')}</span> <ChevronRight className="size-5" aria-hidden />
                             </button>
                         </div>
                     </div>
@@ -197,7 +201,42 @@ export default function Planning({ date, today, max, courts, rows, moving, sport
                     <h2 className="border-b px-4 py-3 text-[22px] font-bold">
                         {ucfirst(label)} · {t(SPORT_LABELS[sport])} · {t(':n joueurs par terrain', { n: players[sport] })}
                     </h2>
-                    <div className="overflow-x-auto">
+                    {/* Mobile : un créneau par ligne et ses terrains libres, sans tableau à faire défiler. */}
+                    <ul className="divide-y md:hidden">
+                        {upcoming.length === 0 && <li className="p-4 text-sm text-[#5F6B78]">{t('Plus aucun créneau ce jour-là.')}</li>}
+                        {upcoming.map((row) => {
+                            const free = row.cells.filter((c) => c.available);
+                            return (
+                                <li key={row.time} className="flex flex-col gap-2 p-4">
+                                    <p className="font-bold">
+                                        {row.time} – {row.end}
+                                    </p>
+                                    {free.length === 0 ? (
+                                        <p className="text-sm text-[#6B7480]">{t('Complet')}</p>
+                                    ) : (
+                                        <div className="grid grid-cols-2 gap-2">
+                                            {free.map((cell) => (
+                                                <button
+                                                    key={cell.court_id}
+                                                    type="button"
+                                                    disabled={busy}
+                                                    onClick={() => book(cell, row)}
+                                                    className={`flex min-h-12 flex-col items-start justify-center rounded-lg border px-3 py-2 text-left text-sm font-semibold transition focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none ${slotClass(cell)}`}
+                                                >
+                                                    <span>{courtName[cell.court_id]}</span>
+                                                    <span className="font-normal">
+                                                        {euros(cell.price_cents)}
+                                                        {cell.flash ? ` · ${t('flash −20 %')}` : cell.off_peak ? ` · ${t('heure creuse')}` : ''}
+                                                    </span>
+                                                </button>
+                                            ))}
+                                        </div>
+                                    )}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                    <div className="hidden overflow-x-auto md:block">
                         <table className="w-full min-w-[760px] table-fixed border-separate border-spacing-1.5 text-sm">
                             <thead>
                                 <tr>
