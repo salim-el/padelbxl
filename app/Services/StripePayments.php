@@ -39,7 +39,7 @@ class StripePayments
         $params = [
             'mode' => 'payment',
             // Les deux moyens annoncés au joueur, fixés ici plutôt que dans le tableau de bord de Stripe.
-            'payment_method_types' => ['card', 'bancontact'],
+            'allowed_payment_method_types' => ['card', 'bancontact'],
             'line_items' => [['quantity' => 1, 'price_data' => [
                 'currency' => config('services.stripe.currency'), 'unit_amount' => $amountCents, 'product_data' => ['name' => $label],
             ]]],
@@ -64,7 +64,7 @@ class StripePayments
     {
         return $this->call(fn () => $this->client()->checkout->sessions->create([
             'mode' => 'setup',
-            'payment_method_types' => ['card'],
+            'allowed_payment_method_types' => ['card'],
             'customer' => $this->customer($user),
             'success_url' => route('bookings.paid', $booking) . '?session_id={CHECKOUT_SESSION_ID}',
             'cancel_url' => $cancelUrl,
