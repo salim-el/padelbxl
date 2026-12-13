@@ -6,7 +6,7 @@
 
 | Branche | Rôle |
 |---|---|
-| `main` | Versions livrées uniquement, chacune marquée d'une étiquette (`v0.1.0-alpha`, `v1.0.0`, `v1.1.0`, `v1.2.0`) |
+| `main` | Versions livrées uniquement, chacune marquée d'une étiquette (`v0.1.0-alpha`, `v1.0.0`, `v1.1.0`, `v1.2.0`, `v1.3.0-beta`) |
 | `develop` | Intégration des fonctionnalités terminées |
 | `feature/<sujet>` | Une fonctionnalité, créée depuis `develop`, fusionnée dans `develop` |
 | `fix/<sujet>`, `bugfix/<sujet>` | Correction d'une anomalie trouvée sur `develop` |
@@ -155,9 +155,22 @@ Ces points suivent la version 1.1 et précèdent la défense. La suite compte 40
 | 12/12 | `fix/pint-audit`, `feature/larastan`, `chore/actions-sha`, `feature/ci-e2e` | laravel/pint 1.32.3 ; Larastan niveau 3 ; actions fixées par SHA ; Playwright dans la CI |
 | 12/12 | Dependabot | Mises à jour mineures PHP et JavaScript, concurrently 10, PHPUnit 13 |
 
+## Version bêta — v1.3.0-beta (13 décembre 2026)
+
+Les trois mises à jour majeures proposées par Dependabot, et la base de démonstration du dump T14.
+La suite compte 401 tests et 2798 vérifications, plus 6 parcours Playwright.
+Inertia 3 vérifie toujours que chaque page existe, mais ne compte plus cette vérification : d'où moins de vérifications qu'en 1.2.
+
+| Fusion | Branche | Contenu |
+|---|---|---|
+| 13/12 | `feature/volume-seeder` | VolumeSeeder : 100 utilisateurs et 100 réservations pour le dump T14, par les mêmes services que la démo |
+| 13/12 | Dependabot, lucide-react 1.89 | Les logos de marque n'existent plus : ceux de la page de contact sont recréés avec les mêmes tracés |
+| 13/12 | Dependabot, Vite 8.4 | laravel-vite-plugin 3 et @vitejs/plugin-react 6 ; l'option esbuild disparaît |
+| 13/12 | `chore/inertia-3` | Inertia 3 côté React et Laravel : résolution typée des pages, `<title data-inertia>`, configuration republiée |
+
 ## Ce qui suit
 
-- Inertia 3, Vite 8 et lucide-react 1 : changements d'API, migration à faire après la défense.
+- Les mises à jour encore proposées par Dependabot (actions GitHub, globals, eslint-plugin-react-hooks), chacune vérifiée avant fusion.
 
 ## Idées à étudier plus tard
 
