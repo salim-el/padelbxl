@@ -599,6 +599,7 @@ const nl: Record<string, string> = {
     Imprimer: 'Afdrukken',
     'Inscrit le': 'Ingeschreven op',
     Joueur: 'Speler',
+    'Plus aucun créneau ce jour-là.': 'Geen tijdsloten meer die dag.',
     'Jour affiché': 'Getoonde dag',
     'Dernières réservations': 'Laatste reserveringen',
     'Réservée le': 'Gereserveerd op',

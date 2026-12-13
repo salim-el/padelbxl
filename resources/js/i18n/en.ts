@@ -593,6 +593,7 @@ const en: Record<string, string> = {
     Imprimer: 'Print',
     'Inscrit le': 'Registered on',
     Joueur: 'Player',
+    'Plus aucun créneau ce jour-là.': 'No more slots that day.',
     'Jour affiché': 'Day shown',
     'Dernières réservations': 'Latest bookings',
     'Réservée le': 'Booked on',
