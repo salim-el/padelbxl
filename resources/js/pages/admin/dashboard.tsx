@@ -384,131 +384,103 @@ export default function Dashboard({
             <div className="flex flex-col gap-6 p-4">
                 <PageHeader eyebrow={t('Espace gérant')} title={t('Tableau de bord')} />
 
-                <section aria-label={t('Chiffres du jour')} className="grid gap-3 md:grid-cols-2">
+                {/* Ce qui attend une décision passe avant tout le reste : demandes, contestations, puis signalements. */}
+                {(flags.length > 0 || disputes.length > 0 || appeals.length > 0) && (
+                    <div className="flex flex-col gap-4">
+                        {(disputes.length > 0 || appeals.length > 0) && (
+                            <section aria-labelledby="decisions" className="flex flex-col gap-2 rounded-2xl border p-4">
+                                <h2 id="decisions" className="text-[22px] font-bold">
+                                    {t('En attente de décision')}
+                                </h2>
+                                <ul className="flex flex-col gap-2">
+                                    {disputes.map((d) => (
+                                        <li
+                                            key={`d${d.id}`}
+                                            className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm"
+                                        >
+                                            <span>
+                                                <strong>{t('Demande exceptionnelle')}</strong> · {d.user} · {d.court}, {d.date}
+                                            </span>
+                                            <Link href={`/admin/disputes/${d.id}`} className="font-semibold underline">
+                                                {t('Ouvrir')}
+                                            </Link>
+                                        </li>
+                                    ))}
+                                    {appeals.map((a) => (
+                                        <li
+                                            key={`a${a.id}`}
+                                            className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm"
+                                        >
+                                            <span>
+                                                <strong>{t('Contestation d’une suspension')}</strong> · {a.user} · {a.created_at}
+                                            </span>
+                                            <Link href="/admin/appeals" className="font-semibold underline">
+                                                {t('Ouvrir')}
+                                            </Link>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
+                        )}
+                        {flags.length > 0 && (
+                            <section aria-labelledby="signalements" className="flex flex-col gap-2 rounded-2xl border border-[#CC3342]/30 p-4">
+                                <h2 id="signalements" className="flex items-center gap-2 text-[22px] font-bold">
+                                    <ShieldAlert className="size-5" aria-hidden />
+                                    {t('Signalements à examiner')}
+                                </h2>
+                                <p className="text-sm text-[#5F6B78]">
+                                    {t(
+                                        'Le système signale, il ne sanctionne jamais seul. Vérifiez, puis classez le signalement ; une suspension se décide dans la liste des comptes.',
+                                    )}
+                                </p>
+                                <ul className="flex flex-col gap-2">
+                                    {flags.map((f) => (
+                                        <li
+                                            key={f.id}
+                                            className="bg-card flex flex-wrap items-start justify-between gap-3 rounded-xl border p-3 text-sm"
+                                        >
+                                            <div className="min-w-0 flex-1">
+                                                <p className="font-semibold">
+                                                    {t(FLAG_LABELS[f.type] ?? f.type)} · {f.user.name} ({f.user.email})
+                                                </p>
+                                                {f.details && <p className="text-[#5F6B78]">{f.details}</p>}
+                                                <p className="text-xs text-[#5F6B78]">{f.created_at}</p>
+                                            </div>
+                                            <div className="flex gap-3">
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        router.post(`/admin/flags/${f.id}/review`, { status: 'dismissed' }, { preserveScroll: true })
+                                                    }
+                                                    className="font-semibold underline"
+                                                >
+                                                    {t('Classer sans suite')}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        router.post(`/admin/flags/${f.id}/review`, { status: 'actioned' }, { preserveScroll: true })
+                                                    }
+                                                    className="font-semibold text-[#9E2833] underline"
+                                                >
+                                                    {t('Mesure prise')}
+                                                </button>
+                                            </div>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
+                        )}
+                    </div>
+                )}
+
+                <section aria-label={t('Chiffres du jour')} className="grid grid-cols-2 gap-3 lg:grid-cols-5">
                     <Stat label={t('Réservations aujourd’hui')} value={String(stats.bookings_today)} />
                     <Stat label={t('Occupation des terrains')} value={`${stats.occupancy} %`} />
                     <Stat label={t('Encaissé aujourd’hui (TTC)')} value={euros(stats.revenue_today_cents)} />
                     <Stat label={t('Encaissé ce mois (TTC)')} value={euros(stats.revenue_month_cents)} />
                     <Stat label={t('Annulations ce mois')} value={String(stats.cancellations_month)} />
                 </section>
-
-                <section aria-labelledby="occupation" className="flex flex-col gap-3 rounded-2xl border p-4">
-                    <h2 id="occupation" className="text-[22px] font-bold">
-                        {t('Occupation par terrain et par heure')}
-                    </h2>
-                    <p className="text-sm text-[#5F6B78]">{t('Part des jours du mois où le créneau est pris, aujourd’hui compris.')}</p>
-                    {occupancy_grid.map((c) => (
-                        <div key={c.court} className="flex flex-col gap-1">
-                            <h3 className="font-semibold">{c.court}</h3>
-                            <ul className="flex flex-wrap gap-1">
-                                {c.slots.map((s) => (
-                                    <li key={s.time} className={`${shade(s.rate)} w-16 rounded-lg border px-2 py-1 text-center text-xs`}>
-                                        <span className="block text-[#5F6B78]">{s.time}</span>
-                                        <span className="font-semibold">{s.rate} %</span>
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-                    ))}
-                </section>
-
-                {/* F33 : un vrai téléchargement de fichier, donc un formulaire natif et non une visite Inertia. */}
-                <section aria-labelledby="comptabilite" className="flex flex-col gap-2 rounded-2xl border p-4">
-                    <h2 id="comptabilite" className="text-[22px] font-bold">
-                        {t('Export pour le comptable')}
-                    </h2>
-                    <p className="text-sm text-[#5F6B78]">{t('Factures et notes de crédit du mois choisi, dans un fichier CSV.')}</p>
-                    <form method="get" action="/admin/accounting-export" className="flex flex-wrap items-end gap-2">
-                        <label className="flex flex-col gap-1 text-sm font-medium">
-                            {t('Mois')}
-                            <input type="month" name="month" required defaultValue={previousMonth()} className="rounded-lg border px-3 py-2" />
-                        </label>
-                        <Button type="submit">{t('Télécharger')}</Button>
-                    </form>
-                </section>
-
-                {flags.length > 0 && (
-                    <section aria-labelledby="signalements" className="flex flex-col gap-2 rounded-2xl border border-[#CC3342]/30 p-4">
-                        <h2 id="signalements" className="flex items-center gap-2 text-[22px] font-bold">
-                            <ShieldAlert className="size-5" aria-hidden />
-                            {t('Signalements à examiner')}
-                        </h2>
-                        <p className="text-sm text-[#5F6B78]">
-                            {t(
-                                'Le système signale, il ne sanctionne jamais seul. Vérifiez, puis classez le signalement ; une suspension se décide dans la liste des comptes.',
-                            )}
-
-                            {(disputes.length > 0 || appeals.length > 0) && (
-                                <section aria-labelledby="decisions" className="flex flex-col gap-2 rounded-2xl border p-4">
-                                    <h2 id="decisions" className="text-[22px] font-bold">
-                                        {t('En attente de décision')}
-                                    </h2>
-                                    <ul className="flex flex-col gap-2">
-                                        {disputes.map((d) => (
-                                            <li
-                                                key={`d${d.id}`}
-                                                className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm"
-                                            >
-                                                <span>
-                                                    <strong>{t('Demande exceptionnelle')}</strong> · {d.user} · {d.court}, {d.date}
-                                                </span>
-                                                <Link href={`/admin/disputes/${d.id}`} className="font-semibold underline">
-                                                    {t('Ouvrir')}
-                                                </Link>
-                                            </li>
-                                        ))}
-                                        {appeals.map((a) => (
-                                            <li
-                                                key={`a${a.id}`}
-                                                className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm"
-                                            >
-                                                <span>
-                                                    <strong>{t('Contestation d’une suspension')}</strong> · {a.user} · {a.created_at}
-                                                </span>
-                                                <Link href="/admin/appeals" className="font-semibold underline">
-                                                    {t('Ouvrir')}
-                                                </Link>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </section>
-                            )}
-                        </p>
-                        <ul className="flex flex-col gap-2">
-                            {flags.map((f) => (
-                                <li key={f.id} className="bg-card flex flex-wrap items-start justify-between gap-3 rounded-xl border p-3 text-sm">
-                                    <div className="min-w-0 flex-1">
-                                        <p className="font-semibold">
-                                            {t(FLAG_LABELS[f.type] ?? f.type)} · {f.user.name} ({f.user.email})
-                                        </p>
-                                        {f.details && <p className="text-[#5F6B78]">{f.details}</p>}
-                                        <p className="text-xs text-[#5F6B78]">{f.created_at}</p>
-                                    </div>
-                                    <div className="flex gap-3">
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                router.post(`/admin/flags/${f.id}/review`, { status: 'dismissed' }, { preserveScroll: true })
-                                            }
-                                            className="font-semibold underline"
-                                        >
-                                            {t('Classer sans suite')}
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                router.post(`/admin/flags/${f.id}/review`, { status: 'actioned' }, { preserveScroll: true })
-                                            }
-                                            className="font-semibold text-[#9E2833] underline"
-                                        >
-                                            {t('Mesure prise')}
-                                        </button>
-                                    </div>
-                                </li>
-                            ))}
-                        </ul>
-                    </section>
-                )}
 
                 <section className="flex flex-col gap-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -626,7 +598,7 @@ export default function Dashboard({
                     )}
                 </section>
 
-                <section className="flex flex-col gap-2">
+                <section id="comptes" className="flex scroll-mt-4 flex-col gap-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <h2 className="text-[22px] font-bold">
                             {t('Comptes')} <span className="text-muted-foreground text-sm font-normal">({users.total})</span>
@@ -832,6 +804,26 @@ export default function Dashboard({
                     )}
                 </section>
 
+                <section aria-labelledby="occupation" className="flex flex-col gap-3 rounded-2xl border p-4">
+                    <h2 id="occupation" className="text-[22px] font-bold">
+                        {t('Occupation par terrain et par heure')}
+                    </h2>
+                    <p className="text-sm text-[#5F6B78]">{t('Part des jours du mois où le créneau est pris, aujourd’hui compris.')}</p>
+                    {occupancy_grid.map((c) => (
+                        <div key={c.court} className="flex flex-col gap-1">
+                            <h3 className="font-semibold">{c.court}</h3>
+                            <ul className="flex flex-wrap gap-1">
+                                {c.slots.map((s) => (
+                                    <li key={s.time} className={`${shade(s.rate)} w-16 rounded-lg border px-2 py-1 text-center text-xs`}>
+                                        <span className="block text-[#5F6B78]">{s.time}</span>
+                                        <span className="font-semibold">{s.rate} %</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    ))}
+                </section>
+
                 <section aria-labelledby="disciplines" className="flex flex-col gap-2">
                     <h2 id="disciplines" className="text-[22px] font-bold">
                         {t('Terrains et tarifs par discipline')}
@@ -990,6 +982,21 @@ export default function Dashboard({
                             </ul>
                         )}
                     </div>
+                </section>
+
+                {/* F33 : un vrai téléchargement de fichier, donc un formulaire natif et non une visite Inertia. */}
+                <section aria-labelledby="comptabilite" className="flex flex-col gap-2 rounded-2xl border p-4">
+                    <h2 id="comptabilite" className="text-[22px] font-bold">
+                        {t('Export pour le comptable')}
+                    </h2>
+                    <p className="text-sm text-[#5F6B78]">{t('Factures et notes de crédit du mois choisi, dans un fichier CSV.')}</p>
+                    <form method="get" action="/admin/accounting-export" className="flex flex-wrap items-end gap-2">
+                        <label className="flex flex-col gap-1 text-sm font-medium">
+                            {t('Mois')}
+                            <input type="month" name="month" required defaultValue={previousMonth()} className="rounded-lg border px-3 py-2" />
+                        </label>
+                        <Button type="submit">{t('Télécharger')}</Button>
+                    </form>
                 </section>
             </div>
         </AppLayout>
