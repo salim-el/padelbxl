@@ -172,6 +172,16 @@ class AdminTest extends TestCase
             ->where('users.data.0.email', 'thomas.peeters@example.test'));
     }
 
+    public function test_account_search_suggests_matching_names_and_emails(): void
+    {
+        $this->actingAs($this->marc)->getJson('/admin/clients/suggest?q=thomas')
+            ->assertOk()
+            ->assertJsonFragment(['Thomas Peeters'])
+            ->assertJsonFragment(['thomas.peeters@example.test']);
+        $this->actingAs($this->marc)->getJson('/admin/clients/suggest?q=')->assertOk()->assertExactJson([]);
+        $this->actingAs($this->lucas)->getJson('/admin/clients/suggest?q=thomas')->assertForbidden();
+    }
+
     public function test_a_suspended_player_can_be_reactivated(): void
     {
         $yassin = User::where('email', 'yassin.benali@example.test')->first();

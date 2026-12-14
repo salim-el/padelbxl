@@ -5,7 +5,7 @@ import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { MoreHorizontal } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 type Account = { id: number; name: string; email: string; verified: boolean; role: string; status: string; created_at: string | null };
 type Page<T> = { data: T[]; current_page: number; last_page: number; total: number; prev_page_url: string | null; next_page_url: string | null };
@@ -24,6 +24,23 @@ export default function Clients({ users, search }: { users: Page<Account>; searc
     const t = useT();
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const [q, setQ] = useState(search);
+    // Autocomplétion : en frappant, on propose les noms et e-mails des comptes qui commencent par la saisie.
+    const [suggestions, setSuggestions] = useState<string[]>([]);
+    const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+    const onType = (value: string) => {
+        setQ(value);
+        clearTimeout(timer.current);
+        if (value.trim() === '') {
+            setSuggestions([]);
+            return;
+        }
+        timer.current = setTimeout(() => {
+            fetch(`/admin/clients/suggest?q=${encodeURIComponent(value)}`, { headers: { Accept: 'application/json' } })
+                .then((r) => (r.ok ? r.json() : []))
+                .then((list: unknown) => setSuggestions(Array.isArray(list) ? (list as string[]) : []))
+                .catch(() => setSuggestions([]));
+        }, 200);
+    };
     const find = (e: React.FormEvent) => {
         e.preventDefault();
         router.get('/admin/clients', q ? { q } : {}, { preserveScroll: true, preserveState: true });
@@ -79,11 +96,17 @@ export default function Clients({ users, search }: { users: Page<Account>; searc
                             <input
                                 id="q"
                                 type="search"
+                                list="comptes-suggest"
                                 value={q}
-                                onChange={(e) => setQ(e.target.value)}
+                                onChange={(e) => onType(e.target.value)}
                                 placeholder={t('Nom ou e-mail')}
                                 className="bg-card rounded-md border px-3 py-1.5 text-sm"
                             />
+                            <datalist id="comptes-suggest">
+                                {suggestions.map((s) => (
+                                    <option key={s} value={s} />
+                                ))}
+                            </datalist>
                             <Button type="submit" variant="outline" size="sm">
                                 {t('Rechercher')}
                             </Button>
