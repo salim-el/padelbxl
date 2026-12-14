@@ -68,7 +68,7 @@ function Fold({ id, title, children }: { id: string; title: string; children: Re
 }
 
 const QUICK =
-    'inline-flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm font-semibold shadow-sm transition hover:border-[#C8E64A] hover:bg-[#EEF4D6] focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none';
+    'inline-flex w-full items-center justify-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm font-semibold shadow-sm transition hover:border-[#C8E64A] hover:bg-[#EEF4D6] focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none';
 
 // Carte de chiffre reprise de NBLogiTrack : une icône, la valeur, puis le libellé. Avec un lien, la carte mène au détail.
 function Stat({ icon: Icon, label, value, detail, href }: { icon: LucideIcon; label: string; value: string; detail?: string; href?: string }) {
@@ -519,7 +519,7 @@ export default function Dashboard({
                     </div>
                     <aside aria-label={t('À traiter')} className="flex min-w-0 flex-col gap-4">
                         {/* Les gestes de tous les jours, à un clic : encaisser, ouvrir la borne, régler un terrain. */}
-                        <nav aria-label={t('Actions rapides')} className="flex flex-wrap gap-2">
+                        <nav aria-label={t('Actions rapides')} className="grid grid-cols-2 gap-2">
                             <Link href="/admin/counter" className={QUICK}>
                                 <Store className="size-4" aria-hidden /> {t('Encaisser au comptoir')}
                             </Link>
