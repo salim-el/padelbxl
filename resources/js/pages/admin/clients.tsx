@@ -4,7 +4,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { MoreHorizontal } from 'lucide-react';
+import { MoreHorizontal, Search } from 'lucide-react';
 import { useRef, useState } from 'react';
 
 type Account = { id: number; name: string; email: string; verified: boolean; role: string; status: string; created_at: string | null };
@@ -45,6 +45,33 @@ export default function Clients({ users, search }: { users: Page<Account>; searc
         e.preventDefault();
         router.get('/admin/clients', q ? { q } : {}, { preserveScroll: true, preserveState: true });
     };
+    // Le menu d'actions, partagé par la table (desktop) et les cartes (mobile).
+    const rowActions = (u: Account) =>
+        u.role !== 'player' ? null : (
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="sm" aria-label={t('Actions')}>
+                        <MoreHorizontal className="size-4" aria-hidden />
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                    {u.status === 'suspended' && <DropdownMenuItem onSelect={() => reactivate(u)}>{t('Réactiver')}</DropdownMenuItem>}
+                    {u.status === 'active' && (
+                        <DropdownMenuItem onSelect={() => setTarget({ user: u, action: 'credits' })}>{t('Offrir un avoir')}</DropdownMenuItem>
+                    )}
+                    {u.status === 'active' && (
+                        <DropdownMenuItem onSelect={() => setTarget({ user: u, action: 'suspend' })} className="text-[#CC3342] focus:text-[#CC3342]">
+                            {t('Suspendre')}
+                        </DropdownMenuItem>
+                    )}
+                    {['active', 'suspended'].includes(u.status) && (
+                        <DropdownMenuItem onSelect={() => setTarget({ user: u, action: 'revoke' })} className="text-[#CC3342] focus:text-[#CC3342]">
+                            {t('Révoquer')}
+                        </DropdownMenuItem>
+                    )}
+                </DropdownMenuContent>
+            </DropdownMenu>
+        );
 
     const reactivate = (u: Account) => {
         if (confirm(t('Réactiver le compte de :name ?', { name: u.name })))
@@ -93,15 +120,21 @@ export default function Clients({ users, search }: { users: Page<Account>; searc
                             <label htmlFor="q" className="sr-only">
                                 {t('Rechercher un compte')}
                             </label>
-                            <input
-                                id="q"
-                                type="search"
-                                list="comptes-suggest"
-                                value={q}
-                                onChange={(e) => onType(e.target.value)}
-                                placeholder={t('Nom ou e-mail')}
-                                className="bg-card rounded-md border px-3 py-1.5 text-sm"
-                            />
+                            <div className="relative">
+                                <Search
+                                    className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+                                    aria-hidden
+                                />
+                                <input
+                                    id="q"
+                                    type="search"
+                                    list="comptes-suggest"
+                                    value={q}
+                                    onChange={(e) => onType(e.target.value)}
+                                    placeholder={t('Nom ou e-mail')}
+                                    className="bg-card w-48 rounded-lg border py-1.5 pr-3 pl-9 text-sm focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none sm:w-64"
+                                />
+                            </div>
                             <datalist id="comptes-suggest">
                                 {suggestions.map((s) => (
                                     <option key={s} value={s} />
@@ -112,17 +145,17 @@ export default function Clients({ users, search }: { users: Page<Account>; searc
                             </Button>
                         </form>
                     </div>
-                    <div className="bg-card relative overflow-x-auto rounded-xl border">
+                    <div className="bg-card relative hidden overflow-x-auto rounded-xl border md:block">
                         <table className="w-full text-sm">
                             <thead>
-                                <tr className="border-b text-left">
-                                    <th className="p-2">{t('Nom')}</th>
-                                    <th className="p-2">{t('E-mail')}</th>
-                                    <th className="p-2">{t('E-mail confirmé')}</th>
-                                    <th className="p-2">{t('Rôle')}</th>
-                                    <th className="p-2">{t('Statut')}</th>
-                                    <th className="p-2">{t('Inscrit le')}</th>
-                                    <th className="p-2">
+                                <tr className="text-muted-foreground border-b bg-[#F7F6F1] text-left text-xs font-semibold tracking-wide uppercase">
+                                    <th className="p-3">{t('Nom')}</th>
+                                    <th className="p-3">{t('E-mail')}</th>
+                                    <th className="p-3">{t('E-mail confirmé')}</th>
+                                    <th className="p-3">{t('Rôle')}</th>
+                                    <th className="p-3">{t('Statut')}</th>
+                                    <th className="p-3">{t('Inscrit le')}</th>
+                                    <th className="p-3">
                                         <span className="sr-only">{t('Action')}</span>
                                     </th>
                                 </tr>
@@ -138,64 +171,60 @@ export default function Clients({ users, search }: { users: Page<Account>; searc
                                 {users.data.map((u) => {
                                     const [label, style] = ACCOUNT[u.status] ?? [u.status, 'bg-muted text-muted-foreground'];
                                     return (
-                                        <tr key={u.id} className="border-b last:border-0">
-                                            <td className="p-2">{u.name}</td>
-                                            <td className="p-2">{u.email}</td>
-                                            <td className="p-2">
+                                        <tr key={u.id} className="border-b transition-colors last:border-0 hover:bg-[#F7F6F1]">
+                                            <td className="p-3">{u.name}</td>
+                                            <td className="p-3">{u.email}</td>
+                                            <td className="p-3">
                                                 <span
                                                     className={`${pill} ${u.verified ? 'bg-[#EEF4D6] text-[#4E6600]' : 'bg-[#ECEAE3] text-[#5F6B78]'}`}
                                                 >
                                                     {u.verified ? t('Confirmé') : t('Non confirmé')}
                                                 </span>
                                             </td>
-                                            <td className="p-2">{t(ROLES[u.role] ?? u.role)}</td>
-                                            <td className="p-2">
+                                            <td className="p-3">{t(ROLES[u.role] ?? u.role)}</td>
+                                            <td className="p-3">
                                                 <span className={`${pill} ${style}`}>{t(label)}</span>
                                             </td>
-                                            <td className="p-2 whitespace-nowrap">{u.created_at}</td>
-                                            <td className="p-2 text-right">
-                                                {u.role === 'player' && (
-                                                    <DropdownMenu>
-                                                        <DropdownMenuTrigger asChild>
-                                                            <Button variant="outline" size="sm" aria-label={t('Actions')}>
-                                                                <MoreHorizontal className="size-4" aria-hidden />
-                                                            </Button>
-                                                        </DropdownMenuTrigger>
-                                                        <DropdownMenuContent align="end">
-                                                            {u.status === 'suspended' && (
-                                                                <DropdownMenuItem onSelect={() => reactivate(u)}>{t('Réactiver')}</DropdownMenuItem>
-                                                            )}
-                                                            {u.status === 'active' && (
-                                                                <DropdownMenuItem onSelect={() => setTarget({ user: u, action: 'credits' })}>
-                                                                    {t('Offrir un avoir')}
-                                                                </DropdownMenuItem>
-                                                            )}
-                                                            {u.status === 'active' && (
-                                                                <DropdownMenuItem
-                                                                    onSelect={() => setTarget({ user: u, action: 'suspend' })}
-                                                                    className="text-[#CC3342] focus:text-[#CC3342]"
-                                                                >
-                                                                    {t('Suspendre')}
-                                                                </DropdownMenuItem>
-                                                            )}
-                                                            {['active', 'suspended'].includes(u.status) && (
-                                                                <DropdownMenuItem
-                                                                    onSelect={() => setTarget({ user: u, action: 'revoke' })}
-                                                                    className="text-[#CC3342] focus:text-[#CC3342]"
-                                                                >
-                                                                    {t('Révoquer')}
-                                                                </DropdownMenuItem>
-                                                            )}
-                                                        </DropdownMenuContent>
-                                                    </DropdownMenu>
-                                                )}
-                                            </td>
+                                            <td className="p-3 whitespace-nowrap">{u.created_at}</td>
+                                            <td className="p-3 text-right">{rowActions(u)}</td>
                                         </tr>
                                     );
                                 })}
                             </tbody>
                         </table>
                     </div>
+                    {/* Mobile : une carte par compte, la table de 7 colonnes ne tient pas sur un téléphone. */}
+                    <ul className="flex flex-col gap-2 md:hidden">
+                        {users.data.length === 0 && (
+                            <li className="bg-card text-muted-foreground rounded-xl border p-3 text-center text-sm">
+                                {t('Aucun compte ne correspond à « :search ».', { search })}
+                            </li>
+                        )}
+                        {users.data.map((u) => {
+                            const [label, style] = ACCOUNT[u.status] ?? [u.status, 'bg-muted text-muted-foreground'];
+                            return (
+                                <li key={u.id} className="bg-card flex flex-col gap-2 rounded-xl border p-3 text-sm">
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div className="min-w-0">
+                                            <p className="font-semibold">{u.name}</p>
+                                            <p className="text-muted-foreground truncate">{u.email}</p>
+                                        </div>
+                                        {rowActions(u)}
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-1">
+                                        <span className={`${pill} bg-[#E6ECF2] text-[#17304A]`}>{t(ROLES[u.role] ?? u.role)}</span>
+                                        <span className={`${pill} ${u.verified ? 'bg-[#EEF4D6] text-[#4E6600]' : 'bg-[#ECEAE3] text-[#5F6B78]'}`}>
+                                            {u.verified ? t('Confirmé') : t('Non confirmé')}
+                                        </span>
+                                        <span className={`${pill} ${style}`}>{t(label)}</span>
+                                    </div>
+                                    <p className="text-muted-foreground text-xs">
+                                        {t('Inscrit le')} : {u.created_at}
+                                    </p>
+                                </li>
+                            );
+                        })}
+                    </ul>
                     {errors.account && (
                         <p role="alert" className="text-sm text-[#9E2833]">
                             {errors.account}
@@ -281,21 +310,31 @@ export default function Clients({ users, search }: { users: Page<Account>; searc
                         </form>
                     )}
                     {users.last_page > 1 && (
-                        <nav aria-label={t('Pages des comptes')} className="flex items-center justify-end gap-3 text-sm">
+                        <nav aria-label={t('Pages des comptes')} className="flex items-center justify-end gap-2 text-sm">
                             {users.prev_page_url ? (
-                                <Link href={users.prev_page_url} preserveScroll className="underline">
+                                <Link
+                                    href={users.prev_page_url}
+                                    preserveScroll
+                                    className="bg-card rounded-lg border px-3 py-1.5 font-semibold transition hover:border-[#C8E64A] hover:bg-[#EEF4D6]"
+                                >
                                     ‹ {t('Précédent')}
                                 </Link>
                             ) : (
-                                <span className="text-muted-foreground">‹ {t('Précédent')}</span>
+                                <span className="text-muted-foreground rounded-lg border px-3 py-1.5">‹ {t('Précédent')}</span>
                             )}
-                            <span>{t('Page :current sur :last', { current: users.current_page, last: users.last_page })}</span>
+                            <span className="text-muted-foreground px-1">
+                                {t('Page :current sur :last', { current: users.current_page, last: users.last_page })}
+                            </span>
                             {users.next_page_url ? (
-                                <Link href={users.next_page_url} preserveScroll className="underline">
+                                <Link
+                                    href={users.next_page_url}
+                                    preserveScroll
+                                    className="bg-card rounded-lg border px-3 py-1.5 font-semibold transition hover:border-[#C8E64A] hover:bg-[#EEF4D6]"
+                                >
                                     {t('Suivant')} ›
                                 </Link>
                             ) : (
-                                <span className="text-muted-foreground">{t('Suivant')} ›</span>
+                                <span className="text-muted-foreground rounded-lg border px-3 py-1.5">{t('Suivant')} ›</span>
                             )}
                         </nav>
                     )}

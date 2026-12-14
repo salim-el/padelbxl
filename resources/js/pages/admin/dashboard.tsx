@@ -68,7 +68,8 @@ function Fold({ id, title, children }: { id: string; title: string; children: Re
 }
 
 const QUICK =
-    'inline-flex w-full items-center justify-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm font-semibold shadow-sm transition hover:border-[#C8E64A] hover:bg-[#EEF4D6] focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none';
+    'group inline-flex w-full items-center gap-3 rounded-xl border bg-card px-3 py-3 text-sm font-semibold shadow-sm transition hover:-translate-y-0.5 hover:border-[#C8E64A] hover:shadow-md focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none';
+const QUICK_CHIP = 'inline-flex shrink-0 rounded-lg bg-[#EEF4D6] p-1.5 text-[#0E1B2C] transition group-hover:bg-[#C8E64A]';
 
 // Carte de chiffre reprise de NBLogiTrack : une icône, la valeur, puis le libellé. Avec un lien, la carte mène au détail.
 function Stat({ icon: Icon, label, value, detail, href }: { icon: LucideIcon; label: string; value: string; detail?: string; href?: string }) {
@@ -377,18 +378,44 @@ export default function Dashboard({
             <div className="flex flex-col gap-6 p-4">
                 <PageHeader eyebrow={t('Espace gérant')} title={t('Tableau de bord')} />
 
-                <section aria-label={t('Chiffres du jour')} className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-                    <Stat icon={CalendarCheck} label={t('Réservations aujourd’hui')} value={String(stats.bookings_today)} href="#jour" />
-                    <Stat
-                        icon={Gauge}
-                        label={t('Occupation des terrains')}
-                        value={`${stats.occupancy} %`}
-                        detail={`${t('7 jours')} : ${stats.occupancy_7d.toLocaleString(locale)} % · ${t('30 jours')} : ${stats.occupancy_30d.toLocaleString(locale)} %`}
+                {/* Bento : l'occupation du jour pilote la lecture (grande tuile + jauge), les quatre autres chiffres suivent. */}
+                <section aria-label={t('Chiffres du jour')} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                    <a
                         href="#occupation-mois"
-                    />
+                        className="bg-card col-span-2 flex flex-col gap-3 rounded-2xl border p-5 shadow-sm transition hover:shadow-md focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none"
+                    >
+                        <div className="flex items-center justify-between">
+                            <span className="inline-flex rounded-lg bg-[#EEF4D6] p-2 text-[#0E1B2C]">
+                                <Gauge className="size-5" aria-hidden />
+                            </span>
+                            <span className="text-xs font-semibold text-[#1D5C7A]">{t('Voir le détail')}</span>
+                        </div>
+                        <div>
+                            <p className="text-5xl font-extrabold">{stats.occupancy.toLocaleString(locale)} %</p>
+                            <p className="text-muted-foreground text-sm">{t('Occupation des terrains aujourd’hui')}</p>
+                        </div>
+                        <div className="mt-auto flex flex-col gap-2 pt-2">
+                            <div className="h-2 overflow-hidden rounded-full bg-[#EEF4D6]">
+                                <div className="h-full rounded-full bg-[#C8E64A]" style={{ width: `${Math.min(100, stats.occupancy)}%` }} />
+                            </div>
+                            <div className="flex gap-4 text-xs text-[#5F6B78]">
+                                <span>
+                                    <strong className="text-foreground">{stats.occupancy_7d.toLocaleString(locale)} %</strong> {t('sur 7 jours')}
+                                </span>
+                                <span>
+                                    <strong className="text-foreground">{stats.occupancy_30d.toLocaleString(locale)} %</strong> {t('sur 30 jours')}
+                                </span>
+                            </div>
+                        </div>
+                    </a>
+                    <Stat icon={CalendarCheck} label={t('Réservations aujourd’hui')} value={String(stats.bookings_today)} href="#jour" />
                     <Stat icon={Euro} label={t('Encaissé aujourd’hui (TTC)')} value={euros(stats.revenue_today_cents)} />
-                    <Stat icon={Wallet} label={t('Encaissé ce mois (TTC)')} value={euros(stats.revenue_month_cents)} href="#comptabilite-mois" />
-                    <Stat icon={CircleX} label={t('Annulations ce mois')} value={String(stats.cancellations_month)} />
+                    <div className="col-span-2">
+                        <Stat icon={Wallet} label={t('Encaissé ce mois (TTC)')} value={euros(stats.revenue_month_cents)} href="#comptabilite-mois" />
+                    </div>
+                    <div className="col-span-2">
+                        <Stat icon={CircleX} label={t('Annulations ce mois')} value={String(stats.cancellations_month)} />
+                    </div>
                 </section>
 
                 {/* Comme le tableau de bord de NBLogiTrack : le travail du jour à gauche, ce qui attend une décision à droite. */}
@@ -521,16 +548,28 @@ export default function Dashboard({
                         {/* Les gestes de tous les jours, à un clic : encaisser, ouvrir la borne, régler un terrain. */}
                         <nav aria-label={t('Actions rapides')} className="grid grid-cols-2 gap-2">
                             <Link href="/admin/counter" className={QUICK}>
-                                <Store className="size-4" aria-hidden /> {t('Encaisser au comptoir')}
+                                <span className={QUICK_CHIP}>
+                                    <Store className="size-4" aria-hidden />
+                                </span>
+                                {t('Encaisser au comptoir')}
                             </Link>
                             <Link href="/kiosk" className={QUICK}>
-                                <QrCode className="size-4" aria-hidden /> {t('Borne d’accès')}
+                                <span className={QUICK_CHIP}>
+                                    <QrCode className="size-4" aria-hidden />
+                                </span>
+                                {t('Borne d’accès')}
                             </Link>
                             <a href="#reglages" className={QUICK}>
-                                <Wrench className="size-4" aria-hidden /> {t('Fermer un terrain')}
+                                <span className={QUICK_CHIP}>
+                                    <Wrench className="size-4" aria-hidden />
+                                </span>
+                                {t('Fermer un terrain')}
                             </a>
                             <Link href="/admin/clients" className={QUICK}>
-                                <Users className="size-4" aria-hidden /> {t('Clients')}
+                                <span className={QUICK_CHIP}>
+                                    <Users className="size-4" aria-hidden />
+                                </span>
+                                {t('Clients')}
                             </Link>
                         </nav>
                         {/* Ce qui attend une décision passe avant tout le reste : demandes, contestations, puis signalements. */}
