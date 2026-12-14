@@ -290,5 +290,6 @@
     "Acceptée en partie": "Partly accepted",
     "Acceptée en avoir": "Accepted as credit",
     "Refusée": "Rejected",
-    ":amount remboursés": ":amount refunded"
+    ":amount remboursés": ":amount refunded",
+    "Ce compte n’a pas encore confirmé son adresse e-mail.": "This account has not confirmed its email address yet."
 }

@@ -33,6 +33,10 @@ class StaffService
         if ($user?->trashed() || ($user && $user->status !== 'active')) {
             throw new BookingException(__('Ce compte est désactivé ou suspendu : réglez d’abord sa situation.'));
         }
+        // Tout le monde peut s'inscrire avec une adresse qui n'est pas la sienne : seul un compte confirmé désigne la bonne personne.
+        if ($user && $user->email_verified_at === null) {
+            throw new BookingException(__('Ce compte n’a pas encore confirmé son adresse e-mail.'));
+        }
 
         $created = $user === null;
         $user = DB::transaction(function () use ($user, $name, $email, $role) {
@@ -69,7 +73,8 @@ class StaffService
         }
         $old = $user->role;
         DB::transaction(function () use ($user, $role) {
-            $user->tokens()->delete();
+            // Les clés des bornes restent : elles servent le club, pas la personne.
+            $user->tokens()->whereJsonDoesntContain('abilities', 'terminal')->delete();
             $user->forceFill(['role' => $role])->save();
         });
         activity('staff')->performedOn($user)->causedBy($admin)->event('staff-role-changed')

@@ -44,7 +44,7 @@ class NewPasswordController extends Controller
                     'remember_token' => Str::random(60),
                 ])->save();
                 // Comme au changement depuis le profil : les jetons d'API ouverts avec l'ancien mot de passe ne servent plus.
-                $user->tokens()->delete();
+                $user->tokens()->whereJsonDoesntContain('abilities', 'terminal')->delete();
 
                 event(new PasswordReset($user));
             }

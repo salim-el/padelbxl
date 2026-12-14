@@ -108,6 +108,16 @@ class DemoSeederTest extends TestCase
         $this->assertFalse(Hash::check(DatabaseSeeder::DEMO_PASSWORD, $admin));
     }
 
+    public function test_production_refuses_to_seed_with_the_public_password(): void
+    {
+        $this->app['env'] = 'production';
+        config(['app.demo_password' => null]);
+
+        $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+        // Appelé sans artisan : db:seed demanderait d'abord une confirmation en production.
+        $this->app->make(DatabaseSeeder::class)->setContainer($this->app)->__invoke();
+    }
+
     public function test_the_demo_seeds_even_with_stripe_keys_in_the_environment(): void
     {
         config(['services.stripe.secret' => 'sk_test_demo']);
