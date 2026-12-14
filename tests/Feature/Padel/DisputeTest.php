@@ -18,6 +18,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 /** F17 et F27 : demande exceptionnelle du joueur, décision motivée du gérant. */
@@ -106,6 +107,10 @@ class DisputeTest extends TestCase
         $this->assertSame($note->total_cents, $note->net_cents + $note->vat_cents);
         Notification::assertSentTo($this->lucas, DisputeDecided::class);
         $this->assertDatabaseHas('activity_log', ['event' => 'dispute-decided', 'causer_id' => $this->marc->id]);
+        // Le journal dit qui est concerné et ce qui a été décidé.
+        $this->actingAs($this->marc)->get('/admin/journal')->assertInertia(fn (Assert $page) => $page
+            ->where('entries.data.0.subject', 'Lucas Martin · Terrain 1, 23/10/2026 19:30')
+            ->where('entries.data.0.details', 'Acceptée · 48,00 € remboursés'));
     }
 
     public function test_a_partial_refund_splits_vat_like_the_invoice_and_cannot_exceed_what_was_paid(): void

@@ -285,5 +285,10 @@
     "Votre contestation est reçue. L’administrateur du club la réexamine.": "Your appeal has been received. The club administrator will review it.",
     "Rappel : votre match approche": "Reminder: your match is coming up",
     "Votre partie du :date à :time sur le :court approche.": "Your match on :date at :time on :court is coming up.",
-    "Vous pouvez encore annuler sans frais jusqu’à 24 h avant le match.": "You can still cancel free of charge up to 24 hours before the match."
+    "Vous pouvez encore annuler sans frais jusqu’à 24 h avant le match.": "You can still cancel free of charge up to 24 hours before the match.",
+    "Acceptée": "Accepted",
+    "Acceptée en partie": "Partly accepted",
+    "Acceptée en avoir": "Accepted as credit",
+    "Refusée": "Rejected",
+    ":amount remboursés": ":amount refunded"
 }

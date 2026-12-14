@@ -18,6 +18,7 @@ use App\Services\BookingService;
 use App\Services\Clock;
 use App\Services\StoreCreditService;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,6 +31,9 @@ use Spatie\Activitylog\Models\Activity;
 class AdminController extends Controller
 {
     private const ROLE_LABELS = ['player' => 'Joueur', 'manager' => 'Gérant', 'admin' => 'Administrateur'];
+
+    // Mêmes libellés que la page « Mes demandes » du joueur.
+    private const DECISION_LABELS = ['accepted_full' => 'Acceptée', 'accepted_partial' => 'Acceptée en partie', 'accepted_credit' => 'Acceptée en avoir', 'rejected' => 'Refusée'];
 
     public function index(Request $request): Response
     {
@@ -221,7 +225,7 @@ class AdminController extends Controller
 
         return Inertia::render('admin/journal', [
             'log' => $log,
-            'entries' => Activity::with('causer', 'subject')
+            'entries' => Activity::with(['causer', 'subject' => fn (MorphTo $m) => $m->morphWith([Dispute::class => ['user', 'booking.court']])])
                 ->when($log, fn ($q) => $q->where('log_name', $log))
                 ->latest('id')
                 ->paginate(25)->withQueryString()->through(fn (Activity $a) => [
@@ -244,6 +248,7 @@ class AdminController extends Controller
             $a->subject instanceof User, $a->subject instanceof PricingRule => $a->subject->name,
             $a->subject instanceof CourtClosure => $a->subject->court?->name,
             $a->subject instanceof Booking => $a->subject->walk_in_name ?? $a->subject->court?->name,
+            $a->subject instanceof Dispute => $a->subject->user?->name . ' · ' . $a->subject->booking?->court?->name . ', ' . $a->subject->booking?->starts_at?->setTimezone(Clock::ZONE)->format('d/m/Y H:i'),
             $a->subject !== null => $a->subject->name ?? null,
             $a->event === 'closure-deleted' => Court::find($a->properties['court_id'] ?? null)?->name,
             default => null,
@@ -259,6 +264,9 @@ class AdminController extends Controller
             'closure-deleted' => Clock::local(CarbonImmutable::parse($p['from']))->format('d/m/Y H:i') . ' → ' . Clock::local(CarbonImmutable::parse($p['to']))->format('d/m/Y H:i'),
             'staff-invited', 'staff-role-changed' => isset($p['old']) ? __(self::ROLE_LABELS[$p['old']]) . ' → ' . __(self::ROLE_LABELS[$p['role']]) : __(self::ROLE_LABELS[$p['role']]),
             'booking-cancelled-by-club' => $p['reason'] ?? null,
+            'dispute-decided' => __(self::DECISION_LABELS[$p['decision']] ?? $p['decision'])
+                . (empty($p['refunded_cents']) ? '' : ' · ' . __(':amount remboursés', ['amount' => number_format($p['refunded_cents'] / 100, 2, ',', ' ') . ' €'])),
+            'suspension-appeal-decided' => __($p['accepted'] ? 'Acceptée' : 'Refusée'),
             default => null,
         };
     }
