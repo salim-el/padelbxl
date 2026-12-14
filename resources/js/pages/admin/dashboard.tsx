@@ -6,6 +6,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
 import { euros, SPORT_LABELS } from '@/lib/money';
+import { brusselsToday } from '@/lib/utils';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     CalendarCheck,
@@ -179,7 +180,7 @@ const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dima
 // F24 : nouveau tarif, tout de suite ou à une date future.
 function NewRule() {
     const t = useT();
-    const today = new Date().toISOString().slice(0, 10);
+    const today = brusselsToday();
     const form = useForm({
         name: '',
         day_of_week: '',
@@ -326,7 +327,7 @@ function PriceRow({ rule }: { rule: Rule }) {
                         variant="outline"
                         size="sm"
                         onClick={() => {
-                            const until = prompt(t('Dernier jour de ce tarif (AAAA-MM-JJ) :'), new Date().toISOString().slice(0, 10));
+                            const until = prompt(t('Dernier jour de ce tarif (AAAA-MM-JJ) :'), brusselsToday());
                             if (until) router.post(`/admin/pricing-rules/${rule.id}/close`, { valid_until: until }, { preserveScroll: true });
                         }}
                     >
@@ -379,6 +380,8 @@ export default function Dashboard({
     const [dayView, setDayView] = useState<'jour' | 'mois'>('jour');
     const [months, setMonths] = useState<Record<string, CalBooking[]>>({});
     const requested = useRef(new Set<string>());
+    // Mois dont le chargement a échoué : ni mis en cache vide, ni redemandés en boucle ; le gérant relance.
+    const [failed, setFailed] = useState<string[]>([]);
     const now = new Date();
     const [cursor, setCursor] = useState({ y: now.getFullYear(), m: now.getMonth() });
     const keyOf = (y: number, m: number) => {
@@ -398,19 +401,25 @@ export default function Dashboard({
     }, [today]);
     useEffect(() => {
         const load = (key: string) => {
-            if (requested.current.has(key)) return;
+            if (requested.current.has(key) || failed.includes(key)) return;
             requested.current.add(key);
             fetch(`/admin/bookings/month?month=${key}`, { headers: { Accept: 'application/json' } })
-                .then((r) => (r.ok ? r.json() : []))
-                .catch(() => [])
-                .then((list: unknown) => setMonths((all) => ({ ...all, [key]: Array.isArray(list) ? (list as CalBooking[]) : [] })));
+                .then((r) => {
+                    if (!r.ok) throw new Error(String(r.status));
+                    return r.json();
+                })
+                .then((list: unknown) => setMonths((all) => ({ ...all, [key]: Array.isArray(list) ? (list as CalBooking[]) : [] })))
+                .catch(() => {
+                    requested.current.delete(key);
+                    setFailed((all) => [...all, key]);
+                });
         };
         load(monthKey);
         if (dayView === 'mois') {
             load(keyOf(cursor.y, cursor.m - 1));
             load(keyOf(cursor.y, cursor.m + 1));
         }
-    }, [dayView, monthKey, cursor.y, cursor.m, today]);
+    }, [dayView, monthKey, cursor.y, cursor.m, today, failed]);
 
     // La colonne « En attente de décision » s'arrête au bas du tableau du jour et défile à l'intérieur (desktop seul).
     const dayRef = useRef<HTMLDivElement>(null);
@@ -552,12 +561,20 @@ export default function Dashboard({
                                 </p>
                             )}
                             <div ref={dayRef}>
+                                {dayView === 'mois' && failed.includes(monthKey) && (
+                                    <p role="alert" className="mb-2 flex items-center gap-2 text-sm text-[#9E2833]">
+                                        {t('Le calendrier n’a pas pu se charger.')}
+                                        <Button size="sm" variant="outline" onClick={() => setFailed((all) => all.filter((k) => k !== monthKey))}>
+                                            {t('Réessayer')}
+                                        </Button>
+                                    </p>
+                                )}
                                 {dayView === 'mois' ? (
                                     <MonthCalendar
                                         year={cursor.y}
                                         month={cursor.m}
                                         onShift={shiftMonth}
-                                        loading={monthData === null}
+                                        loading={monthData === null && !failed.includes(monthKey)}
                                         maxPerDay={3}
                                         onMore={showDay}
                                         items={(monthData ?? []).map((b) => ({
@@ -661,45 +678,43 @@ export default function Dashboard({
                         {/* Ce qui attend une décision passe avant tout le reste : demandes, contestations, puis signalements. */}
                         {(disputes.length > 0 || appeals.length > 0) && (
                             <div className="flex flex-col gap-4">
-                                {(disputes.length > 0 || appeals.length > 0) && (
-                                    <section aria-labelledby="decisions" className="flex flex-col gap-2 rounded-2xl border p-4">
-                                        <h2 id="decisions" className="text-[22px] font-bold">
-                                            {t('En attente de décision')}
-                                        </h2>
-                                        <ul
-                                            ref={listRef}
-                                            style={listMax ? { maxHeight: listMax, overflowY: 'auto' } : undefined}
-                                            className="flex flex-col gap-2 pr-1"
-                                        >
-                                            {disputes.map((d) => (
-                                                <li
-                                                    key={`d${d.id}`}
-                                                    className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm"
-                                                >
-                                                    <span>
-                                                        <strong>{t('Demande exceptionnelle')}</strong> · {d.user} · {d.court}, {d.date}
-                                                    </span>
-                                                    <Link href={`/admin/disputes/${d.id}`} className="font-semibold underline">
-                                                        {t('Ouvrir')}
-                                                    </Link>
-                                                </li>
-                                            ))}
-                                            {appeals.map((a) => (
-                                                <li
-                                                    key={`a${a.id}`}
-                                                    className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm"
-                                                >
-                                                    <span>
-                                                        <strong>{t('Contestation d’une suspension')}</strong> · {a.user} · {a.created_at}
-                                                    </span>
-                                                    <Link href="/admin/appeals" className="font-semibold underline">
-                                                        {t('Ouvrir')}
-                                                    </Link>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </section>
-                                )}
+                                <section aria-labelledby="decisions" className="flex flex-col gap-2 rounded-2xl border p-4">
+                                    <h2 id="decisions" className="text-[22px] font-bold">
+                                        {t('En attente de décision')}
+                                    </h2>
+                                    <ul
+                                        ref={listRef}
+                                        style={listMax ? { maxHeight: listMax, overflowY: 'auto' } : undefined}
+                                        className="flex flex-col gap-2 pr-1"
+                                    >
+                                        {disputes.map((d) => (
+                                            <li
+                                                key={`d${d.id}`}
+                                                className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm"
+                                            >
+                                                <span>
+                                                    <strong>{t('Demande exceptionnelle')}</strong> · {d.user} · {d.court}, {d.date}
+                                                </span>
+                                                <Link href={`/admin/disputes/${d.id}`} className="font-semibold underline">
+                                                    {t('Ouvrir')}
+                                                </Link>
+                                            </li>
+                                        ))}
+                                        {appeals.map((a) => (
+                                            <li
+                                                key={`a${a.id}`}
+                                                className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm"
+                                            >
+                                                <span>
+                                                    <strong>{t('Contestation d’une suspension')}</strong> · {a.user} · {a.created_at}
+                                                </span>
+                                                <Link href="/admin/appeals" className="font-semibold underline">
+                                                    {t('Ouvrir')}
+                                                </Link>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </section>
                             </div>
                         )}
                         {flags.length === 0 && disputes.length === 0 && appeals.length === 0 && (

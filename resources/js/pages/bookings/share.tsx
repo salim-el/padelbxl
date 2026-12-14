@@ -14,6 +14,7 @@ type Props = {
     organizer: string;
     sport: string;
     share_cents: number;
+    credit_cents: number;
     share_status: string;
     payable: boolean;
     declinable: boolean;
@@ -22,8 +23,23 @@ type Props = {
     invoices: { number: string; total_cents: number; vat_cents: number; ubl: boolean; credit_notes: string[] }[];
 };
 
-export default function Share({ booking, organizer, sport, share_cents, share_status, payable, declinable, qr, qr_window, invoices }: Props) {
+export default function Share({
+    booking,
+    organizer,
+    sport,
+    share_cents,
+    credit_cents,
+    share_status,
+    payable,
+    declinable,
+    qr,
+    qr_window,
+    invoices,
+}: Props) {
     const t = useT();
+    // Le serveur paie d’abord avec l’avoir : la page annonce ce qui reste à payer par carte.
+    const byCredit = Math.min(credit_cents, share_cents);
+    const byCard = share_cents - byCredit;
     // F9 : avec les clés Stripe, le paiement passe par la page de Stripe ; sinon il reste simulé.
     const { stripe } = usePage<{ stripe: boolean }>().props;
     const { data, setData, post, processing, errors } = useForm<{ accept_terms: boolean }>({ accept_terms: false });
@@ -59,6 +75,14 @@ export default function Share({ booking, organizer, sport, share_cents, share_st
                         <span className="text-sm text-[#5F6B78]">{t('Votre part, TVA comprise')}</span>
                         <span className="text-3xl font-extrabold">{euros(share_cents)}</span>
                     </div>
+                    {payable && byCredit > 0 && (
+                        <p className="mt-3 rounded-lg bg-[#EEF4D6] p-3 text-sm text-[#17304A]">
+                            {t('Votre avoir paie :credit. Reste à payer par carte ou Bancontact : :card.', {
+                                credit: euros(byCredit),
+                                card: euros(byCard),
+                            })}
+                        </p>
+                    )}
                 </section>
 
                 {pageErrors.booking && (
@@ -92,7 +116,7 @@ export default function Share({ booking, organizer, sport, share_cents, share_st
                         <TermsLink />
                         {errors.accept_terms && <p className="text-sm text-[#9E2833]">{t('Vous devez accepter les conditions pour réserver.')}</p>}
                         <Button type="submit" size="lg" className="h-12" disabled={processing}>
-                            {t('Payer :amount', { amount: euros(share_cents) })}
+                            {byCard === 0 ? t('Payer avec mon avoir') : t('Payer :amount', { amount: euros(byCard) })}
                         </Button>
                         <p className="text-sm text-[#5F6B78]">{t('Sans paiement 24 h avant le match, l’organisateur règle votre part.')}</p>
                     </form>

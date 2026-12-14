@@ -19,8 +19,10 @@ type Match = {
     waiting: boolean;
 };
 
-export default function OpenMatches({ matches }: { matches: Match[] }) {
+export default function OpenMatches({ matches, credit_cents }: { matches: Match[]; credit_cents: number }) {
     const t = useT();
+    // Le serveur paie d'abord avec l'avoir : le bouton annonce ce qui reste à payer par carte.
+    const byCard = (share: number) => share - Math.min(credit_cents, share);
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const [accepted, setAccepted] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
@@ -89,7 +91,9 @@ export default function OpenMatches({ matches }: { matches: Match[] }) {
                                             disabled={busy || accepted !== m.id}
                                             onClick={() => send('post', `/open-matches/${m.id}/join`, { accept_terms: true })}
                                         >
-                                            {t('Prendre la place et payer :amount', { amount: euros(m.share_cents) })}
+                                            {byCard(m.share_cents) === 0
+                                                ? t('Prendre la place avec mon avoir')
+                                                : t('Prendre la place et payer :amount', { amount: euros(byCard(m.share_cents)) })}
                                         </Button>
                                     </div>
                                 ) : m.waiting ? (

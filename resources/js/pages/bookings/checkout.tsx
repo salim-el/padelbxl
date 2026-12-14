@@ -98,7 +98,7 @@ export default function Checkout({
                 <BackButton href="/planning">{t('Planning')}</BackButton>
                 <PageHeader eyebrow={t('Dernière étape')} title={t('Paiement')}>
                     <span
-                        aria-live="polite"
+                        role="timer"
                         className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-bold ${urgent ? 'bg-[#CC3342] text-white' : 'bg-[#17304A] text-[#F7F6F1]'}`}
                     >
                         {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}

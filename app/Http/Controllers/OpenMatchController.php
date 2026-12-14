@@ -9,6 +9,7 @@ use App\Services\BookingService;
 use App\Services\Clock;
 use App\Services\StripeCheckout;
 use App\Services\StripePayments;
+use App\Services\StoreCreditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -48,6 +49,8 @@ class OpenMatchController extends Controller
                     'waiting' => in_array($b->id, $waiting, true),
                 ];
             })->all(),
+            // F15 : la place se paie d'abord avec l'avoir, comme la réservation.
+            'credit_cents' => StoreCreditService::balance($user),
         ]);
     }
 
