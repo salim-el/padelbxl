@@ -73,6 +73,43 @@ export default function Clients({ users, search }: { users: Page<Account>; searc
             </DropdownMenu>
         );
 
+    // Dans les cartes (mobile/tablette), les actions s'affichent en ligne plutôt que dans un menu.
+    const rowActionsInline = (u: Account) =>
+        u.role !== 'player' ? null : (
+            <div className="flex gap-2 border-t pt-2">
+                {u.status === 'suspended' && (
+                    <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => reactivate(u)}>
+                        {t('Réactiver')}
+                    </Button>
+                )}
+                {u.status === 'active' && (
+                    <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => setTarget({ user: u, action: 'credits' })}>
+                        {t('Offrir un avoir')}
+                    </Button>
+                )}
+                {u.status === 'active' && (
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        className="flex-1 text-xs text-[#CC3342]"
+                        onClick={() => setTarget({ user: u, action: 'suspend' })}
+                    >
+                        {t('Suspendre')}
+                    </Button>
+                )}
+                {['active', 'suspended'].includes(u.status) && (
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        className="flex-1 text-xs text-[#CC3342]"
+                        onClick={() => setTarget({ user: u, action: 'revoke' })}
+                    >
+                        {t('Révoquer')}
+                    </Button>
+                )}
+            </div>
+        );
+
     const reactivate = (u: Account) => {
         if (confirm(t('Réactiver le compte de :name ?', { name: u.name })))
             router.post(`/admin/users/${u.id}/reactivate`, {}, { preserveScroll: true });
@@ -204,12 +241,9 @@ export default function Clients({ users, search }: { users: Page<Account>; searc
                             const [label, style] = ACCOUNT[u.status] ?? [u.status, 'bg-muted text-muted-foreground'];
                             return (
                                 <li key={u.id} className="bg-card flex flex-col gap-2 rounded-xl border p-3 text-sm">
-                                    <div className="flex items-start justify-between gap-2">
-                                        <div className="min-w-0">
-                                            <p className="font-semibold">{u.name}</p>
-                                            <p className="text-muted-foreground truncate">{u.email}</p>
-                                        </div>
-                                        {rowActions(u)}
+                                    <div className="min-w-0">
+                                        <p className="font-semibold">{u.name}</p>
+                                        <p className="text-muted-foreground truncate">{u.email}</p>
                                     </div>
                                     <div className="flex flex-wrap items-center gap-1">
                                         <span className={`${pill} bg-[#E6ECF2] text-[#17304A]`}>{t(ROLES[u.role] ?? u.role)}</span>
@@ -221,6 +255,7 @@ export default function Clients({ users, search }: { users: Page<Account>; searc
                                     <p className="text-muted-foreground text-xs">
                                         {t('Inscrit le')} : {u.created_at}
                                     </p>
+                                    {rowActionsInline(u)}
                                 </li>
                             );
                         })}
