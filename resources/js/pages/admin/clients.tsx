@@ -141,12 +141,20 @@ export default function Clients({ users, search }: { users: Page<Account>; searc
                                                         </Button>
                                                     )}
                                                     {u.role === 'player' && u.status === 'active' && (
-                                                        <Button variant="destructive" size="sm" onClick={() => setTarget({ user: u, action: 'suspend' })}>
+                                                        <Button
+                                                            variant="destructive"
+                                                            size="sm"
+                                                            onClick={() => setTarget({ user: u, action: 'suspend' })}
+                                                        >
                                                             {t('Suspendre')}
                                                         </Button>
                                                     )}
                                                     {u.role === 'player' && ['active', 'suspended'].includes(u.status) && (
-                                                        <Button variant="destructive" size="sm" onClick={() => setTarget({ user: u, action: 'revoke' })}>
+                                                        <Button
+                                                            variant="destructive"
+                                                            size="sm"
+                                                            onClick={() => setTarget({ user: u, action: 'revoke' })}
+                                                        >
                                                             {t('Révoquer')}
                                                         </Button>
                                                     )}
