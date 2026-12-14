@@ -128,37 +128,37 @@ export default function Clients({ users, search }: { users: Page<Account>; searc
                                                 <span className={`${pill} ${style}`}>{t(label)}</span>
                                             </td>
                                             <td className="p-2 whitespace-nowrap">{u.created_at}</td>
-                                            <td className="p-2 text-right">
-                                                {u.role === 'player' && u.status === 'suspended' && (
-                                                    <Button variant="outline" size="sm" onClick={() => reactivate(u)}>
-                                                        {t('Réactiver')}
-                                                    </Button>
-                                                )}
-                                                {u.role === 'player' && u.status === 'active' && (
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        className="mr-1"
-                                                        onClick={() => setTarget({ user: u, action: 'credits' })}
-                                                    >
-                                                        {t('Offrir un avoir')}
-                                                    </Button>
-                                                )}
-                                                {u.role === 'player' && u.status === 'active' && (
-                                                    <Button variant="destructive" size="sm" onClick={() => setTarget({ user: u, action: 'suspend' })}>
-                                                        {t('Suspendre')}
-                                                    </Button>
-                                                )}
-                                                {u.role === 'player' && ['active', 'suspended'].includes(u.status) && (
-                                                    <Button
-                                                        variant="destructive"
-                                                        size="sm"
-                                                        className="ml-1"
-                                                        onClick={() => setTarget({ user: u, action: 'revoke' })}
-                                                    >
-                                                        {t('Révoquer')}
-                                                    </Button>
-                                                )}
+                                            <td className="p-2">
+                                                <div className="flex flex-wrap justify-end gap-1">
+                                                    {u.role === 'player' && u.status === 'suspended' && (
+                                                        <Button variant="outline" size="sm" onClick={() => reactivate(u)}>
+                                                            {t('Réactiver')}
+                                                        </Button>
+                                                    )}
+                                                    {u.role === 'player' && u.status === 'active' && (
+                                                        <Button variant="outline" size="sm" onClick={() => setTarget({ user: u, action: 'credits' })}>
+                                                            {t('Offrir un avoir')}
+                                                        </Button>
+                                                    )}
+                                                    {u.role === 'player' && u.status === 'active' && (
+                                                        <Button
+                                                            variant="destructive"
+                                                            size="sm"
+                                                            onClick={() => setTarget({ user: u, action: 'suspend' })}
+                                                        >
+                                                            {t('Suspendre')}
+                                                        </Button>
+                                                    )}
+                                                    {u.role === 'player' && ['active', 'suspended'].includes(u.status) && (
+                                                        <Button
+                                                            variant="destructive"
+                                                            size="sm"
+                                                            onClick={() => setTarget({ user: u, action: 'revoke' })}
+                                                        >
+                                                            {t('Révoquer')}
+                                                        </Button>
+                                                    )}
+                                                </div>
                                             </td>
                                         </tr>
                                     );
