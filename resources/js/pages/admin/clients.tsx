@@ -11,6 +11,16 @@ type Account = { id: number; name: string; email: string; verified: boolean; rol
 type Page<T> = { data: T[]; current_page: number; last_page: number; total: number; prev_page_url: string | null; next_page_url: string | null };
 
 const pill = 'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold';
+
+// Fenêtre de pages : toujours la 1re, la dernière et les voisines de la page courante ; le reste masqué par « … ».
+function pageList(current: number, last: number): (number | '…')[] {
+    const out: (number | '…')[] = [];
+    for (let p = 1; p <= last; p++) {
+        if (p === 1 || p === last || Math.abs(p - current) <= 1) out.push(p);
+        else if (out[out.length - 1] !== '…') out.push('…');
+    }
+    return out;
+}
 const ROLES: Record<string, string> = { player: 'Joueur', manager: 'Gérant', admin: 'Administrateur' };
 const ACCOUNT: Record<string, [string, string]> = {
     active: ['Actif', 'bg-[#EEF4D6] text-[#4E6600]'],
@@ -25,25 +35,60 @@ export default function Clients({ users, search }: { users: Page<Account>; searc
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const [q, setQ] = useState(search);
     // Autocomplétion : en frappant, on propose les noms et e-mails des comptes qui commencent par la saisie.
+    // Liste déroulante faite main : le <datalist> natif ne rouvre pas son popup quand les options arrivent après le fetch.
     const [suggestions, setSuggestions] = useState<string[]>([]);
+    const [open, setOpen] = useState(false);
+    const [active, setActive] = useState(-1);
     const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
     const onType = (value: string) => {
         setQ(value);
         clearTimeout(timer.current);
         if (value.trim() === '') {
             setSuggestions([]);
+            setOpen(false);
             return;
         }
         timer.current = setTimeout(() => {
             fetch(`/admin/clients/suggest?q=${encodeURIComponent(value)}`, { headers: { Accept: 'application/json' } })
                 .then((r) => (r.ok ? r.json() : []))
-                .then((list: unknown) => setSuggestions(Array.isArray(list) ? (list as string[]) : []))
-                .catch(() => setSuggestions([]));
+                .then((list: unknown) => {
+                    const items = Array.isArray(list) ? (list as string[]) : [];
+                    setSuggestions(items);
+                    setActive(-1);
+                    setOpen(items.length > 0);
+                })
+                .catch(() => {
+                    setSuggestions([]);
+                    setOpen(false);
+                });
         }, 200);
+    };
+    const go = (value: string) => {
+        setOpen(false);
+        router.get('/admin/clients', value ? { q: value } : {}, { preserveScroll: true, preserveState: true });
+    };
+    const pick = (s: string) => {
+        setQ(s);
+        go(s);
+    };
+    const onKey = (e: React.KeyboardEvent) => {
+        if (!open || suggestions.length === 0) return;
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            setActive((i) => Math.min(i + 1, suggestions.length - 1));
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            setActive((i) => Math.max(i - 1, 0));
+        } else if (e.key === 'Enter' && active >= 0) {
+            e.preventDefault();
+            pick(suggestions[active]);
+        } else if (e.key === 'Escape') {
+            setOpen(false);
+        }
     };
     const find = (e: React.FormEvent) => {
         e.preventDefault();
-        router.get('/admin/clients', q ? { q } : {}, { preserveScroll: true, preserveState: true });
+        go(q);
     };
     // Le menu d'actions, partagé par la table (desktop) et les cartes (mobile).
     const rowActions = (u: Account) =>
@@ -165,18 +210,43 @@ export default function Clients({ users, search }: { users: Page<Account>; searc
                                 <input
                                     id="q"
                                     type="search"
-                                    list="comptes-suggest"
+                                    role="combobox"
+                                    aria-expanded={open}
+                                    aria-controls="comptes-suggest"
+                                    aria-autocomplete="list"
+                                    autoComplete="off"
                                     value={q}
                                     onChange={(e) => onType(e.target.value)}
+                                    onKeyDown={onKey}
+                                    onFocus={() => suggestions.length > 0 && setOpen(true)}
+                                    onBlur={() => setTimeout(() => setOpen(false), 120)}
                                     placeholder={t('Nom ou e-mail')}
                                     className="bg-card w-48 rounded-lg border py-1.5 pr-3 pl-9 text-sm focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none sm:w-64"
                                 />
+                                {open && suggestions.length > 0 && (
+                                    <ul
+                                        id="comptes-suggest"
+                                        role="listbox"
+                                        className="bg-card absolute top-full right-0 left-0 z-20 mt-1 max-h-64 overflow-auto rounded-lg border py-1 text-sm shadow-md"
+                                    >
+                                        {suggestions.map((s, i) => (
+                                            <li
+                                                key={s}
+                                                role="option"
+                                                aria-selected={i === active}
+                                                onMouseDown={(e) => {
+                                                    e.preventDefault();
+                                                    pick(s);
+                                                }}
+                                                onMouseEnter={() => setActive(i)}
+                                                className={`cursor-pointer px-3 py-1.5 ${i === active ? 'bg-[#EEF4D6] text-[#4E6600]' : 'hover:bg-[#F7F6F1]'}`}
+                                            >
+                                                {s}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
                             </div>
-                            <datalist id="comptes-suggest">
-                                {suggestions.map((s) => (
-                                    <option key={s} value={s} />
-                                ))}
-                            </datalist>
                             <Button type="submit" variant="outline" size="sm">
                                 {t('Rechercher')}
                             </Button>
@@ -345,32 +415,60 @@ export default function Clients({ users, search }: { users: Page<Account>; searc
                         </form>
                     )}
                     {users.last_page > 1 && (
-                        <nav aria-label={t('Pages des comptes')} className="flex items-center justify-end gap-2 text-sm">
-                            {users.prev_page_url ? (
-                                <Link
-                                    href={users.prev_page_url}
-                                    preserveScroll
-                                    className="bg-card rounded-lg border px-3 py-1.5 font-semibold transition hover:border-[#C8E64A] hover:bg-[#EEF4D6]"
-                                >
-                                    ‹ {t('Précédent')}
-                                </Link>
-                            ) : (
-                                <span className="text-muted-foreground rounded-lg border px-3 py-1.5">‹ {t('Précédent')}</span>
-                            )}
-                            <span className="text-muted-foreground px-1">
+                        <nav aria-label={t('Pages des comptes')} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                            <span className="text-muted-foreground">
                                 {t('Page :current sur :last', { current: users.current_page, last: users.last_page })}
                             </span>
-                            {users.next_page_url ? (
-                                <Link
-                                    href={users.next_page_url}
-                                    preserveScroll
-                                    className="bg-card rounded-lg border px-3 py-1.5 font-semibold transition hover:border-[#C8E64A] hover:bg-[#EEF4D6]"
-                                >
-                                    {t('Suivant')} ›
-                                </Link>
-                            ) : (
-                                <span className="text-muted-foreground rounded-lg border px-3 py-1.5">{t('Suivant')} ›</span>
-                            )}
+                            <div className="flex items-center gap-1">
+                                {users.prev_page_url ? (
+                                    <Link
+                                        href={users.prev_page_url}
+                                        preserveScroll
+                                        aria-label={t('Précédent')}
+                                        className="bg-card rounded-lg border px-2.5 py-1.5 font-semibold transition hover:border-[#C8E64A] hover:bg-[#EEF4D6]"
+                                    >
+                                        ‹
+                                    </Link>
+                                ) : (
+                                    <span className="text-muted-foreground rounded-lg border px-2.5 py-1.5">‹</span>
+                                )}
+                                {pageList(users.current_page, users.last_page).map((p, i) =>
+                                    p === '…' ? (
+                                        <span key={`gap-${i}`} className="text-muted-foreground px-1">
+                                            …
+                                        </span>
+                                    ) : p === users.current_page ? (
+                                        <span
+                                            key={p}
+                                            aria-current="page"
+                                            className="min-w-9 rounded-lg border border-[#C8E64A] bg-[#C8E64A] px-3 py-1.5 text-center font-semibold text-[#0E1B2C]"
+                                        >
+                                            {p}
+                                        </span>
+                                    ) : (
+                                        <Link
+                                            key={p}
+                                            href={`/admin/clients?${new URLSearchParams({ ...(search ? { q: search } : {}), page: String(p) })}`}
+                                            preserveScroll
+                                            className="bg-card min-w-9 rounded-lg border px-3 py-1.5 text-center transition hover:border-[#C8E64A] hover:bg-[#EEF4D6]"
+                                        >
+                                            {p}
+                                        </Link>
+                                    ),
+                                )}
+                                {users.next_page_url ? (
+                                    <Link
+                                        href={users.next_page_url}
+                                        preserveScroll
+                                        aria-label={t('Suivant')}
+                                        className="bg-card rounded-lg border px-2.5 py-1.5 font-semibold transition hover:border-[#C8E64A] hover:bg-[#EEF4D6]"
+                                    >
+                                        ›
+                                    </Link>
+                                ) : (
+                                    <span className="text-muted-foreground rounded-lg border px-2.5 py-1.5">›</span>
+                                )}
+                            </div>
                         </nav>
                     )}
                 </section>

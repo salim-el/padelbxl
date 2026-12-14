@@ -1,10 +1,11 @@
+import { MonthCalendar } from '@/components/month-calendar';
 import { PageHeader } from '@/components/page-header';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
-import { SPORT_LABELS, euros } from '@/lib/money';
+import { euros, SPORT_LABELS } from '@/lib/money';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     CalendarCheck,
@@ -21,7 +22,7 @@ import {
     Wrench,
     type LucideIcon,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 type Stats = {
     bookings_today: number;
@@ -372,6 +373,53 @@ export default function Dashboard({
     const { errors, locale } = usePage<{ errors: Record<string, string>; locale: string }>().props;
     const closure = useForm({ court_id: courts[0]?.id ?? 0, from: '', to: '', reason: '' });
 
+    type CalBooking = { id: string; day: string; court: string; time: string; player: string; status: string };
+    // Calendrier mois (tous terrains), chargé à la demande quand on passe en vue Mois.
+    const [dayView, setDayView] = useState<'jour' | 'mois'>('jour');
+    const [monthData, setMonthData] = useState<CalBooking[] | null>(null);
+    const now = new Date();
+    const [cursor, setCursor] = useState({ y: now.getFullYear(), m: now.getMonth() });
+    const monthKey = `${cursor.y}-${String(cursor.m + 1).padStart(2, '0')}`;
+    const shiftMonth = (delta: number) => {
+        const d = new Date(cursor.y, cursor.m + delta, 1);
+        setCursor({ y: d.getFullYear(), m: d.getMonth() });
+    };
+    useEffect(() => {
+        if (dayView !== 'mois') return;
+        let alive = true;
+        setMonthData(null);
+        fetch(`/admin/bookings/month?month=${monthKey}`, { headers: { Accept: 'application/json' } })
+            .then((r) => (r.ok ? r.json() : []))
+            .then((list: unknown) => alive && setMonthData(Array.isArray(list) ? (list as CalBooking[]) : []))
+            .catch(() => alive && setMonthData([]));
+        return () => {
+            alive = false;
+        };
+    }, [dayView, monthKey]);
+
+    // La colonne « En attente de décision » s'arrête au bas du tableau du jour et défile à l'intérieur (desktop seul).
+    const dayRef = useRef<HTMLDivElement>(null);
+    const listRef = useRef<HTMLUListElement>(null);
+    const [listMax, setListMax] = useState<number>();
+    useEffect(() => {
+        const compute = () => {
+            if (window.innerWidth < 1024 || !dayRef.current || !listRef.current) {
+                setListMax(undefined);
+                return;
+            }
+            const h = dayRef.current.getBoundingClientRect().bottom - listRef.current.getBoundingClientRect().top;
+            setListMax(h > 120 ? h : undefined);
+        };
+        compute();
+        const ro = new ResizeObserver(compute);
+        if (dayRef.current) ro.observe(dayRef.current);
+        window.addEventListener('resize', compute);
+        return () => {
+            ro.disconnect();
+            window.removeEventListener('resize', compute);
+        };
+    }, [today, disputes, appeals, dayView, monthData]);
+
     const showDay = (value: string) => {
         router.get('/admin', value ? { day: value } : {}, { preserveScroll: true });
     };
@@ -447,81 +495,202 @@ export default function Dashboard({
                     <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
                         <section id="jour" className="flex scroll-mt-4 flex-col gap-2">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                                <h2 className="text-[22px] font-bold">{t('Réservations du jour')}</h2>
-                                <label className="flex items-center gap-2 text-sm">
-                                    {t('Jour affiché')}
-                                    <input
-                                        type="date"
-                                        value={day}
-                                        onChange={(e) => showDay(e.target.value)}
-                                        className="bg-card rounded-md border px-2 py-1"
-                                    />
-                                </label>
+                                <h2 className="text-[22px] font-bold">
+                                    {dayView === 'mois' ? t('Réservations du mois') : t('Réservations du jour')}
+                                </h2>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    {dayView === 'jour' && (
+                                        <label className="flex items-center gap-2 text-sm">
+                                            {t('Jour affiché')}
+                                            <input
+                                                type="date"
+                                                value={day}
+                                                onChange={(e) => showDay(e.target.value)}
+                                                className="bg-card rounded-md border px-2 py-1"
+                                            />
+                                        </label>
+                                    )}
+                                    <div className="bg-card inline-flex rounded-lg border p-0.5 text-sm" role="group" aria-label={t('Affichage')}>
+                                        <button
+                                            type="button"
+                                            onClick={() => setDayView('jour')}
+                                            aria-pressed={dayView === 'jour'}
+                                            className={`rounded-md px-3 py-1 font-semibold transition ${dayView === 'jour' ? 'bg-[#C8E64A] text-[#0E1B2C]' : 'text-[#5F6B78] hover:bg-[#EEF4D6]'}`}
+                                        >
+                                            {t('Jour')}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setDayView('mois')}
+                                            aria-pressed={dayView === 'mois'}
+                                            className={`rounded-md px-3 py-1 font-semibold transition ${dayView === 'mois' ? 'bg-[#C8E64A] text-[#0E1B2C]' : 'text-[#5F6B78] hover:bg-[#EEF4D6]'}`}
+                                        >
+                                            {t('Mois')}
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
                             {(errors.booking || errors.reason) && (
                                 <p role="alert" className="text-sm text-[#9E2833]">
                                     {errors.booking ?? errors.reason}
                                 </p>
                             )}
-                            {today.length === 0 ? (
-                                <p className="text-muted-foreground text-sm">{t('Aucune réservation ce jour-là.')}</p>
-                            ) : (
-                                <div className="bg-card relative overflow-x-auto rounded-xl border">
-                                    <table className="w-full text-sm">
-                                        <thead>
-                                            <tr className="text-muted-foreground border-b bg-[#F7F6F1] text-left text-xs font-semibold tracking-wide uppercase">
-                                                <th className="p-3">{t('Heure')}</th>
-                                                <th className="p-3">{t('Terrain')}</th>
-                                                <th className="p-3">{t('Joueur')}</th>
-                                                <th className="p-3">{t('État')}</th>
-                                                <th className="p-3">
-                                                    <span className="sr-only">{t('Action')}</span>
-                                                </th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {today.map((b) => (
-                                                <tr key={b.id} className="border-b transition-colors last:border-0 hover:bg-[#F7F6F1]">
-                                                    <td className="p-3 whitespace-nowrap">{b.time}</td>
-                                                    <td className="p-3">{b.court}</td>
-                                                    <td className="p-3">{b.player}</td>
-                                                    <td className="p-3">
-                                                        <StatusBadge status={b.status} />
-                                                    </td>
-                                                    <td className="p-3 text-right">
-                                                        {(b.emergency || b.cancellable) && (
-                                                            <DropdownMenu>
-                                                                <DropdownMenuTrigger asChild>
-                                                                    <Button variant="outline" size="sm" aria-label={t('Actions')}>
-                                                                        <MoreHorizontal className="size-4" aria-hidden />
-                                                                    </Button>
-                                                                </DropdownMenuTrigger>
-                                                                <DropdownMenuContent align="end">
-                                                                    {b.emergency && (
-                                                                        <DropdownMenuItem onSelect={() => emergencyCode(b)}>
-                                                                            {t('Code de secours')}
-                                                                        </DropdownMenuItem>
-                                                                    )}
-                                                                    {b.cancellable && (
-                                                                        <DropdownMenuItem
-                                                                            onSelect={() => cancelBooking(b)}
-                                                                            className="text-[#CC3342] focus:text-[#CC3342]"
-                                                                        >
-                                                                            {t('Annuler et rembourser')}
-                                                                        </DropdownMenuItem>
-                                                                    )}
-                                                                </DropdownMenuContent>
-                                                            </DropdownMenu>
-                                                        )}
-                                                    </td>
+                            <div ref={dayRef}>
+                                {dayView === 'mois' ? (
+                                    <MonthCalendar
+                                        year={cursor.y}
+                                        month={cursor.m}
+                                        onShift={shiftMonth}
+                                        loading={monthData === null}
+                                        maxPerDay={3}
+                                        onMore={showDay}
+                                        items={(monthData ?? []).map((b) => ({
+                                            id: b.id,
+                                            day: b.day,
+                                            time: b.time,
+                                            label: b.court,
+                                            title: `${b.court} · ${b.time} · ${b.player}`,
+                                            status: b.status,
+                                            onClick: () => showDay(b.day),
+                                        }))}
+                                    />
+                                ) : today.length === 0 ? (
+                                    <p className="text-muted-foreground text-sm">{t('Aucune réservation ce jour-là.')}</p>
+                                ) : (
+                                    <div className="bg-card relative overflow-x-auto rounded-xl border">
+                                        <table className="w-full text-sm">
+                                            <thead>
+                                                <tr className="text-muted-foreground border-b bg-[#F7F6F1] text-left text-xs font-semibold tracking-wide uppercase">
+                                                    <th className="p-3">{t('Heure')}</th>
+                                                    <th className="p-3">{t('Terrain')}</th>
+                                                    <th className="p-3">{t('Joueur')}</th>
+                                                    <th className="p-3">{t('État')}</th>
+                                                    <th className="p-3">
+                                                        <span className="sr-only">{t('Action')}</span>
+                                                    </th>
                                                 </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            )}
+                                            </thead>
+                                            <tbody>
+                                                {today.map((b) => (
+                                                    <tr key={b.id} className="border-b transition-colors last:border-0 hover:bg-[#F7F6F1]">
+                                                        <td className="p-3 whitespace-nowrap">{b.time}</td>
+                                                        <td className="p-3">{b.court}</td>
+                                                        <td className="p-3">{b.player}</td>
+                                                        <td className="p-3">
+                                                            <StatusBadge status={b.status} />
+                                                        </td>
+                                                        <td className="p-3 text-right">
+                                                            {(b.emergency || b.cancellable) && (
+                                                                <DropdownMenu>
+                                                                    <DropdownMenuTrigger asChild>
+                                                                        <Button variant="outline" size="sm" aria-label={t('Actions')}>
+                                                                            <MoreHorizontal className="size-4" aria-hidden />
+                                                                        </Button>
+                                                                    </DropdownMenuTrigger>
+                                                                    <DropdownMenuContent align="end">
+                                                                        {b.emergency && (
+                                                                            <DropdownMenuItem onSelect={() => emergencyCode(b)}>
+                                                                                {t('Code de secours')}
+                                                                            </DropdownMenuItem>
+                                                                        )}
+                                                                        {b.cancellable && (
+                                                                            <DropdownMenuItem
+                                                                                onSelect={() => cancelBooking(b)}
+                                                                                className="text-[#CC3342] focus:text-[#CC3342]"
+                                                                            >
+                                                                                {t('Annuler et rembourser')}
+                                                                            </DropdownMenuItem>
+                                                                        )}
+                                                                    </DropdownMenuContent>
+                                                                </DropdownMenu>
+                                                            )}
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                )}
+                            </div>
                         </section>
-
+                    </div>
+                    <aside aria-label={t('À traiter')} className="flex min-w-0 flex-col gap-4">
+                        {/* Les gestes de tous les jours, à un clic : encaisser, ouvrir la borne, régler un terrain. */}
+                        <nav aria-label={t('Actions rapides')} className="grid grid-cols-2 gap-2">
+                            <Link href="/admin/counter" className={QUICK}>
+                                <span className={QUICK_CHIP}>
+                                    <Store className="size-4" aria-hidden />
+                                </span>
+                                {t('Encaisser au comptoir')}
+                            </Link>
+                            <Link href="/kiosk" className={QUICK}>
+                                <span className={QUICK_CHIP}>
+                                    <QrCode className="size-4" aria-hidden />
+                                </span>
+                                {t('Borne d’accès')}
+                            </Link>
+                            <a href="#reglages" className={QUICK}>
+                                <span className={QUICK_CHIP}>
+                                    <Wrench className="size-4" aria-hidden />
+                                </span>
+                                {t('Fermer un terrain')}
+                            </a>
+                            <Link href="/admin/clients" className={QUICK}>
+                                <span className={QUICK_CHIP}>
+                                    <Users className="size-4" aria-hidden />
+                                </span>
+                                {t('Clients')}
+                            </Link>
+                        </nav>
+                        {/* Ce qui attend une décision passe avant tout le reste : demandes, contestations, puis signalements. */}
+                        {(disputes.length > 0 || appeals.length > 0) && (
+                            <div className="flex flex-col gap-4">
+                                {(disputes.length > 0 || appeals.length > 0) && (
+                                    <section aria-labelledby="decisions" className="flex flex-col gap-2 rounded-2xl border p-4">
+                                        <h2 id="decisions" className="text-[22px] font-bold">
+                                            {t('En attente de décision')}
+                                        </h2>
+                                        <ul
+                                            ref={listRef}
+                                            style={listMax ? { maxHeight: listMax, overflowY: 'auto' } : undefined}
+                                            className="flex flex-col gap-2 pr-1"
+                                        >
+                                            {disputes.map((d) => (
+                                                <li
+                                                    key={`d${d.id}`}
+                                                    className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm"
+                                                >
+                                                    <span>
+                                                        <strong>{t('Demande exceptionnelle')}</strong> · {d.user} · {d.court}, {d.date}
+                                                    </span>
+                                                    <Link href={`/admin/disputes/${d.id}`} className="font-semibold underline">
+                                                        {t('Ouvrir')}
+                                                    </Link>
+                                                </li>
+                                            ))}
+                                            {appeals.map((a) => (
+                                                <li
+                                                    key={`a${a.id}`}
+                                                    className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm"
+                                                >
+                                                    <span>
+                                                        <strong>{t('Contestation d’une suspension')}</strong> · {a.user} · {a.created_at}
+                                                    </span>
+                                                    <Link href="/admin/appeals" className="font-semibold underline">
+                                                        {t('Ouvrir')}
+                                                    </Link>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </section>
+                                )}
+                            </div>
+                        )}
+                        {flags.length === 0 && disputes.length === 0 && appeals.length === 0 && (
+                            <p className="bg-card rounded-2xl border p-4 text-sm text-[#5F6B78]">{t('Rien à traiter pour l’instant.')}</p>
+                        )}
+                    </aside>
+                    <div className="min-w-0 lg:col-span-2">
                         <section className="flex flex-col gap-2">
                             <h2 className="text-[22px] font-bold">{t('Dernières réservations')}</h2>
                             {latest.length === 0 ? (
@@ -560,135 +729,52 @@ export default function Dashboard({
                             )}
                         </section>
                     </div>
-                    <aside aria-label={t('À traiter')} className="flex min-w-0 flex-col gap-4">
-                        {/* Les gestes de tous les jours, à un clic : encaisser, ouvrir la borne, régler un terrain. */}
-                        <nav aria-label={t('Actions rapides')} className="grid grid-cols-2 gap-2">
-                            <Link href="/admin/counter" className={QUICK}>
-                                <span className={QUICK_CHIP}>
-                                    <Store className="size-4" aria-hidden />
-                                </span>
-                                {t('Encaisser au comptoir')}
-                            </Link>
-                            <Link href="/kiosk" className={QUICK}>
-                                <span className={QUICK_CHIP}>
-                                    <QrCode className="size-4" aria-hidden />
-                                </span>
-                                {t('Borne d’accès')}
-                            </Link>
-                            <a href="#reglages" className={QUICK}>
-                                <span className={QUICK_CHIP}>
-                                    <Wrench className="size-4" aria-hidden />
-                                </span>
-                                {t('Fermer un terrain')}
-                            </a>
-                            <Link href="/admin/clients" className={QUICK}>
-                                <span className={QUICK_CHIP}>
-                                    <Users className="size-4" aria-hidden />
-                                </span>
-                                {t('Clients')}
-                            </Link>
-                        </nav>
-                        {/* Ce qui attend une décision passe avant tout le reste : demandes, contestations, puis signalements. */}
-                        {(flags.length > 0 || disputes.length > 0 || appeals.length > 0) && (
-                            <div className="flex flex-col gap-4">
-                                {(disputes.length > 0 || appeals.length > 0) && (
-                                    <section aria-labelledby="decisions" className="flex flex-col gap-2 rounded-2xl border p-4">
-                                        <h2 id="decisions" className="text-[22px] font-bold">
-                                            {t('En attente de décision')}
-                                        </h2>
-                                        <ul className="flex flex-col gap-2">
-                                            {disputes.map((d) => (
-                                                <li
-                                                    key={`d${d.id}`}
-                                                    className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm"
-                                                >
-                                                    <span>
-                                                        <strong>{t('Demande exceptionnelle')}</strong> · {d.user} · {d.court}, {d.date}
-                                                    </span>
-                                                    <Link href={`/admin/disputes/${d.id}`} className="font-semibold underline">
-                                                        {t('Ouvrir')}
-                                                    </Link>
-                                                </li>
-                                            ))}
-                                            {appeals.map((a) => (
-                                                <li
-                                                    key={`a${a.id}`}
-                                                    className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm"
-                                                >
-                                                    <span>
-                                                        <strong>{t('Contestation d’une suspension')}</strong> · {a.user} · {a.created_at}
-                                                    </span>
-                                                    <Link href="/admin/appeals" className="font-semibold underline">
-                                                        {t('Ouvrir')}
-                                                    </Link>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </section>
+                    {flags.length > 0 && (
+                        <section aria-labelledby="signalements" className="flex flex-col gap-2 rounded-2xl border border-[#CC3342]/30 p-4">
+                            <h2 id="signalements" className="flex items-center gap-2 text-[22px] font-bold">
+                                <ShieldAlert className="size-5" aria-hidden />
+                                {t('Signalements à examiner')}
+                            </h2>
+                            <p className="text-sm text-[#5F6B78]">
+                                {t(
+                                    'Le système signale, il ne sanctionne jamais seul. Vérifiez, puis classez le signalement ; une suspension se décide dans la liste des comptes.',
                                 )}
-                                {flags.length > 0 && (
-                                    <section
-                                        aria-labelledby="signalements"
-                                        className="flex flex-col gap-2 rounded-2xl border border-[#CC3342]/30 p-4"
-                                    >
-                                        <h2 id="signalements" className="flex items-center gap-2 text-[22px] font-bold">
-                                            <ShieldAlert className="size-5" aria-hidden />
-                                            {t('Signalements à examiner')}
-                                        </h2>
-                                        <p className="text-sm text-[#5F6B78]">
-                                            {t(
-                                                'Le système signale, il ne sanctionne jamais seul. Vérifiez, puis classez le signalement ; une suspension se décide dans la liste des comptes.',
-                                            )}
-                                        </p>
-                                        <ul className="flex flex-col gap-2">
-                                            {flags.map((f) => (
-                                                <li key={f.id} className="bg-card flex flex-col gap-2 rounded-xl border p-3 text-sm">
-                                                    <div className="min-w-0">
-                                                        <p className="font-semibold">
-                                                            {t(FLAG_LABELS[f.type] ?? f.type)} · {f.user.name} ({f.user.email})
-                                                        </p>
-                                                        {f.details && <p className="text-[#5F6B78]">{f.details}</p>}
-                                                        <p className="text-xs text-[#5F6B78]">{f.created_at}</p>
-                                                    </div>
-                                                    <div className="flex gap-4 border-t pt-2">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                router.post(
-                                                                    `/admin/flags/${f.id}/review`,
-                                                                    { status: 'dismissed' },
-                                                                    { preserveScroll: true },
-                                                                )
-                                                            }
-                                                            className="font-semibold underline"
-                                                        >
-                                                            {t('Classer sans suite')}
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                router.post(
-                                                                    `/admin/flags/${f.id}/review`,
-                                                                    { status: 'actioned' },
-                                                                    { preserveScroll: true },
-                                                                )
-                                                            }
-                                                            className="font-semibold text-[#9E2833] underline"
-                                                        >
-                                                            {t('Mesure prise')}
-                                                        </button>
-                                                    </div>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </section>
-                                )}
-                            </div>
-                        )}
-                        {flags.length === 0 && disputes.length === 0 && appeals.length === 0 && (
-                            <p className="bg-card rounded-2xl border p-4 text-sm text-[#5F6B78]">{t('Rien à traiter pour l’instant.')}</p>
-                        )}
-                    </aside>
+                            </p>
+                            <ul className="flex flex-col gap-2">
+                                {flags.map((f) => (
+                                    <li key={f.id} className="bg-card flex flex-col gap-2 rounded-xl border p-3 text-sm">
+                                        <div className="min-w-0">
+                                            <p className="font-semibold">
+                                                {t(FLAG_LABELS[f.type] ?? f.type)} · {f.user.name} ({f.user.email})
+                                            </p>
+                                            {f.details && <p className="text-[#5F6B78]">{f.details}</p>}
+                                            <p className="text-xs text-[#5F6B78]">{f.created_at}</p>
+                                        </div>
+                                        <div className="flex gap-4 border-t pt-2">
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    router.post(`/admin/flags/${f.id}/review`, { status: 'dismissed' }, { preserveScroll: true })
+                                                }
+                                                className="font-semibold underline"
+                                            >
+                                                {t('Classer sans suite')}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    router.post(`/admin/flags/${f.id}/review`, { status: 'actioned' }, { preserveScroll: true })
+                                                }
+                                                className="font-semibold text-[#9E2833] underline"
+                                            >
+                                                {t('Mesure prise')}
+                                            </button>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
+                    )}
                 </div>
 
                 <Fold id="occupation-mois" title={t('Occupation par terrain et par heure')}>

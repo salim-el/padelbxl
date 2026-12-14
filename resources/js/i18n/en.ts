@@ -890,6 +890,22 @@ const en: Record<string, string> = {
     'Rappels par e-mail': 'Email reminders',
     'Rappel de mon match, la veille': 'Reminder of my match, the day before',
     'Rappel quand ma part n’est pas encore payée': 'Reminder when my share is not paid yet',
+    Liste: 'List',
+    Calendrier: 'Calendar',
+    Affichage: 'View',
+    'Mois précédent': 'Previous month',
+    'Mois suivant': 'Next month',
+    Lun: 'Mon',
+    Mar: 'Tue',
+    Mer: 'Wed',
+    Jeu: 'Thu',
+    Ven: 'Fri',
+    Sam: 'Sat',
+    Dim: 'Sun',
+    Jour: 'Day',
+    'Réservations du mois': 'Bookings this month',
+    'Chargement…': 'Loading…',
+    '+ :count autres': '+ :count more',
 };
 
 export default en;

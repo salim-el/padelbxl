@@ -69,9 +69,9 @@ export function AppSidebar() {
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" asChild>
+                        <SidebarMenuButton size="lg" asChild className="h-auto justify-center py-2">
                             <Link href="/planning" prefetch>
-                                <AppLogo />
+                                <AppLogo className="h-16" />
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
