@@ -14,6 +14,8 @@ use Illuminate\Database\Query\Builder;
  */
 class MatchCallService
 {
+    public const MAX_RECIPIENTS = 20;
+
     public function publish(Booking $booking, int $levelMin, int $levelMax): int
     {
         $booking->update(['level_min' => $levelMin, 'level_max' => $levelMax]);
@@ -23,7 +25,8 @@ class MatchCallService
         }
         $recipients = $this->candidates($booking);
         foreach ($recipients as $user) {
-            $user->notify((new MatchCall($booking->loadMissing('court'), $free))->locale($user->locale ?? app()->getLocale()));
+            // Un envoi qui échoue n'arrête pas la liste : les suivants sont quand même prévenus.
+            BookingService::mailAfterCommit(fn () => $user->notify((new MatchCall($booking->loadMissing('court'), $free))->locale($user->locale ?? app()->getLocale())));
         }
         activity('system')->performedOn($booking)->event('match-call-sent')
             ->withProperties(['level_min' => $levelMin, 'level_max' => $levelMax, 'recipients' => $recipients->count()])->log('Appel à joueurs envoyé');
@@ -45,6 +48,7 @@ class MatchCallService
                 ->where(fn (Builder $w) => $w->where('bookings.id', $booking->id)
                     ->orWhere(fn (Builder $o) => $o->whereIn('bookings.status', Booking::ACTIVE)
                         ->where('bookings.starts_at', '<', $booking->ends_at)->where('bookings.ends_at', '>', $booking->starts_at))))
-            ->orderByRaw('ABS(level - ?)', [$middle])->orderBy('id')->get();
+            // Les vingt plus proches du niveau : assez pour remplir la partie, sans vider le quota d'e-mails du jour.
+            ->orderByRaw('ABS(level - ?)', [$middle])->orderBy('id')->limit(self::MAX_RECIPIENTS)->get();
     }
 }

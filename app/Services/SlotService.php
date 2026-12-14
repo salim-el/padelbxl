@@ -64,11 +64,12 @@ class SlotService
             $start = Clock::slotStart($date, $time);
             $end = $start->addMinutes(Clock::slotMinutes($sport));
             $cells = [];
+            // Le tarif dépend de l'heure, pas du terrain : une seule requête par ligne.
+            $rule = $this->priceFor($start, $sport);
             foreach ($courts as $court) {
                 $closure = $closures->first(fn ($c) => $c->court_id === $court->id && $c->starts_at < $end && $c->ends_at > $start);
                 $closed = $closure !== null;
                 $taken = $closed || $busy->contains(fn ($b) => $b->court_id === $court->id && $b->starts_at < $end && $b->ends_at > $start);
-                $rule = $this->priceFor($start, $sport);
                 $cells[] = [
                     'court_id' => $court->id,
                     'available' => ! $taken && $rule !== null && $start->isFuture(),

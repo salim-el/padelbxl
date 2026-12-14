@@ -375,7 +375,9 @@ class BookingService
     {
         $ids = BookingPlayer::where('status', 'invited')->where('is_organizer', false)
             // Après le passage à la borne (used), la part reste due : la garantie la reprend, sinon un signal remonte.
-            ->whereHas('booking', fn ($q) => $q->whereIn('status', ['confirmed', 'used'])->where('starts_at', '<=', now()->addHours(self::FREE_CANCELLATION_HOURS)))
+            // Un jour après la fin du match, la carte n'est plus retentée : le gérant règle la part lui-même.
+            ->whereHas('booking', fn ($q) => $q->whereIn('status', ['confirmed', 'used'])->where('starts_at', '<=', now()->addHours(self::FREE_CANCELLATION_HOURS))
+                ->where('ends_at', '>', now()->subDay()))
             ->pluck('id');
         $charged = 0;
         foreach ($ids as $id) {
@@ -430,7 +432,8 @@ class BookingService
     }
 
     /**
-     * F16 : rappel du match entre 25 h et 24 h avant, tant que l'annulation est encore gratuite.
+     * F16 : rappel du match entre 30 h et 24 h avant, tant que l'annulation est encore gratuite.
+     * Six heures de marge : le serveur gratuit dort quand personne ne visite le site.
      * Chaque joueur le reçoit une fois, sauf le membre qui l'a refusé dans son profil (F21).
      */
     public function remindMatches(): int
@@ -439,7 +442,7 @@ class BookingService
             ->where(fn ($q) => $q->whereNotNull('guest_email')->whereNull('user_id')
                 ->orWhereHas('user', fn ($u) => $u->where('remind_match', true)))
             ->whereHas('booking', fn ($q) => $q->where('status', 'confirmed')
-                ->where('starts_at', '<=', now()->addHours(self::FREE_CANCELLATION_HOURS + 1))
+                ->where('starts_at', '<=', now()->addHours(self::FREE_CANCELLATION_HOURS + 6))
                 ->where('starts_at', '>', now()->addHours(self::FREE_CANCELLATION_HOURS)))
             ->get();
         foreach ($players as $player) {
@@ -1305,7 +1308,7 @@ class BookingService
      * E-mail envoyé une fois la transaction validée. Un envoi qui échoue est journalisé : il n'annule pas
      * ce qui vient d'être payé ou annulé, et n'arrête pas les e-mails suivants.
      */
-    private static function mailAfterCommit(Closure $send): void
+    public static function mailAfterCommit(Closure $send): void
     {
         DB::afterCommit(function () use ($send) {
             try {
@@ -1363,7 +1366,8 @@ class BookingService
     /** Numérotation continue par année : l'upsert verrouille la ligne du compteur jusqu'à la fin de la transaction. */
     private function nextNumber(string $type, string $prefix): string
     {
-        $year = (int) now()->format('Y');
+        // L'année de Bruxelles : un paiement le 1er janvier à 00 h 30 appartient à la nouvelle série.
+        $year = (int) now(Clock::ZONE)->format('Y');
         $row = DB::selectOne(
             'INSERT INTO document_sequences (type, year, last_number) VALUES (?, ?, 1)
              ON CONFLICT (type, year) DO UPDATE SET last_number = document_sequences.last_number + 1

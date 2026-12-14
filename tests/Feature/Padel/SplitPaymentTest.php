@@ -130,6 +130,19 @@ class SplitPaymentTest extends TestCase
         $this->assertSame(4, DB::table('access_passes')->whereIn('booking_player_id', $booking->players()->pluck('id'))->count());
     }
 
+    public function test_the_guarantee_is_not_retried_days_after_the_match(): void
+    {
+        [$booking] = $this->share(['nouveau@example.test']);
+        $paid = (int) DB::table('payments')->where('booking_id', $booking->id)->sum('amount_cents');
+
+        // Trois jours après le match, la part reste au gérant : plus aucune tentative sur la carte.
+        $this->travelTo(CarbonImmutable::parse('2026-10-26 12:00', Clock::ZONE));
+        $this->artisan('bookings:charge-unpaid-shares');
+
+        $this->assertSame($paid, (int) DB::table('payments')->where('booking_id', $booking->id)->sum('amount_cents'));
+        $this->assertSame('invited', $booking->players()->where('is_organizer', false)->value('status'));
+    }
+
     public function test_sharing_is_refused_less_than_24_hours_before_and_nothing_is_charged(): void
     {
         [$booking, $response] = $this->share(['ines.laurent@example.test'], day: '2026-10-20');
