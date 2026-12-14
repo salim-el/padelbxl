@@ -53,3 +53,13 @@ export const DISPUTE_LABELS: Record<string, string> = {
 };
 
 export const ROLES: Record<string, string> = { player: 'Joueur', manager: 'Gérant', admin: 'Administrateur' };
+
+// Niveau de jeu : l'échelle de 1 à 7 reste en base (rapport, dictionnaire de données), l'écran parle en catégories.
+export const LEVELS = [
+    { name: 'Débutant', games: 'moins de 15 parties jouées', min: 1, max: 2 },
+    { name: 'Expérimenté', games: 'de 15 à 50 parties jouées', min: 3, max: 5 },
+    { name: 'Expert', games: 'plus de 50 parties jouées', min: 6, max: 7 },
+];
+export const levelOf = (n: number) => LEVELS.findIndex((l) => n <= l.max);
+export const levelRange = (min: number, max: number, t: (s: string) => string) =>
+    levelOf(min) === levelOf(max) ? t(LEVELS[levelOf(min)].name) : `${t(LEVELS[levelOf(min)].name)} – ${t(LEVELS[levelOf(max)].name)}`;

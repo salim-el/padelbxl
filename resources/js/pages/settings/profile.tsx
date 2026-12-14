@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { useT } from '@/lib/i18n';
+import { LEVELS } from '@/lib/money';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -137,10 +138,15 @@ export default function Profile({
                                     className="h-9 rounded-md border border-[#DAD7CC] bg-white px-3 text-sm"
                                 >
                                     <option value="">{t('Choisir')}</option>
-                                    {[1, 2, 3, 4, 5, 6, 7].map((n) => (
-                                        <option key={n} value={n}>
-                                            {n}
-                                        </option>
+                                    {/* Un titre par catégorie au-dessus de ses chiffres : le joueur se situe d'après le nombre de parties jouées. */}
+                                    {LEVELS.map((l) => (
+                                        <optgroup key={l.name} label={`${t(l.name)} · ${t(l.games)}`}>
+                                            {Array.from({ length: l.max - l.min + 1 }, (_, i) => l.min + i).map((n) => (
+                                                <option key={n} value={n}>
+                                                    {n}
+                                                </option>
+                                            ))}
+                                        </optgroup>
                                     ))}
                                 </select>
                                 <InputError className="mt-2" message={errors.level} />

@@ -3,7 +3,7 @@ import TermsLink from '@/components/terms-link';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
-import { euros, ucfirst } from '@/lib/money';
+import { euros, levelRange, ucfirst } from '@/lib/money';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
@@ -13,7 +13,8 @@ type Match = {
     date: string;
     time: string;
     share_cents: number;
-    level: string | null;
+    level_min: number | null;
+    level_max: number | null;
     free: number;
     joined: boolean;
     waiting: boolean;
@@ -57,7 +58,11 @@ export default function OpenMatches({ matches, credit_cents }: { matches: Match[
                                     <ul className="mt-2 space-y-1 text-sm">
                                         <li className="flex items-center gap-2">{ucfirst(m.date)}</li>
                                         <li className="flex items-center gap-2">{m.time}</li>
-                                        {m.level && <li className="flex items-center gap-2">{t('Niveau :level', { level: m.level })}</li>}
+                                        {m.level_min !== null && m.level_max !== null && (
+                                            <li className="flex items-center gap-2">
+                                                {t('Niveau :level', { level: levelRange(m.level_min, m.level_max, t) })}
+                                            </li>
+                                        )}
                                         <li className="flex items-center gap-2">
                                             {m.free === 0 ? t('Complet') : m.free === 1 ? t('1 place libre') : t(':n places libres', { n: m.free })}
                                         </li>

@@ -4,7 +4,7 @@ import TermsLink from '@/components/terms-link';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
-import { SPORT_LABELS, euros, ucfirst } from '@/lib/money';
+import { LEVELS, SPORT_LABELS, euros, levelOf, ucfirst } from '@/lib/money';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import { ShieldAlert, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -55,8 +55,9 @@ export default function Checkout({
         // Une case par autre joueur du sport : 3 au padel, 9 au foot à 5.
         guests: Array<string>(max_guests).fill(''),
         open_spots: 0,
-        level_min: Math.max(1, (my_level ?? 4) - 1),
-        level_max: Math.min(7, (my_level ?? 4) + 1),
+        // Par défaut, la catégorie du joueur qui réserve.
+        level_min: LEVELS[levelOf(my_level ?? 4)].min,
+        level_max: LEVELS[levelOf(my_level ?? 4)].max,
         accept_guarantee: false,
     });
     const pageErrors = usePage<{ errors: Record<string, string> }>().props.errors;
@@ -251,13 +252,16 @@ export default function Checkout({
                                     <label className="flex items-center gap-1">
                                         {t('de')}
                                         <select
-                                            value={data.level_min}
-                                            onChange={(e) => setData('level_min', Number(e.target.value))}
+                                            value={levelOf(data.level_min)}
+                                            onChange={(e) => {
+                                                const i = Number(e.target.value);
+                                                setData((d) => ({ ...d, level_min: LEVELS[i].min, level_max: Math.max(d.level_max, LEVELS[i].max) }));
+                                            }}
                                             className="rounded-md border px-2 py-1"
                                         >
-                                            {[1, 2, 3, 4, 5, 6, 7].map((l) => (
-                                                <option key={l} value={l}>
-                                                    {l}
+                                            {LEVELS.map((l, i) => (
+                                                <option key={l.name} value={i}>
+                                                    {t(l.name)}
                                                 </option>
                                             ))}
                                         </select>
@@ -265,17 +269,15 @@ export default function Checkout({
                                     <label className="flex items-center gap-1">
                                         {t('à')}
                                         <select
-                                            value={data.level_max}
-                                            onChange={(e) => setData('level_max', Number(e.target.value))}
+                                            value={levelOf(data.level_max)}
+                                            onChange={(e) => setData('level_max', LEVELS[Number(e.target.value)].max)}
                                             className="rounded-md border px-2 py-1"
                                         >
-                                            {[1, 2, 3, 4, 5, 6, 7]
-                                                .filter((l) => l >= data.level_min)
-                                                .map((l) => (
-                                                    <option key={l} value={l}>
-                                                        {l}
-                                                    </option>
-                                                ))}
+                                            {LEVELS.map((l, i) => (
+                                                <option key={l.name} value={i} disabled={i < levelOf(data.level_min)}>
+                                                    {t(l.name)}
+                                                </option>
+                                            ))}
                                         </select>
                                     </label>
                                     <span className="text-muted-foreground w-full text-xs">

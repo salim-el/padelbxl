@@ -413,7 +413,14 @@ const en: Record<string, string> = {
     'Date de naissance': 'Date of birth',
     'Niveau estimé': 'Estimated level',
     Choisir: 'Choose',
-    'De 1 (débutant) à 7 (compétition). Il sert aux appels à joueurs.': 'From 1 (beginner) to 7 (competition). It is used for player calls.',
+    'De 1 à 7, rangé par nombre de parties jouées. Il sert aux appels à joueurs.':
+        'From 1 to 7, grouped by number of matches played. It is used for player calls.',
+    Débutant: 'Beginner',
+    Expérimenté: 'Experienced',
+    Expert: 'Expert',
+    'moins de 15 parties jouées': 'fewer than 15 matches played',
+    'de 15 à 50 parties jouées': '15 to 50 matches played',
+    'plus de 50 parties jouées': 'more than 50 matches played',
     'E-mail du parent': "Parent's email",
     'Moins de 13 ans : le compte est créé par un parent, qui accepte les conditions.':
         'Under 13: the account is created by a parent, who accepts the terms.',
