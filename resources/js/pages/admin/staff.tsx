@@ -83,13 +83,12 @@ export default function Staff({ staff }: { staff: Member[] }) {
                         {errors.staff ?? errors.email ?? errors.name}
                     </p>
                 )}
-                {/* Écran étroit : le tableau défile au lieu de couper le bouton de la dernière colonne. */}
+                {/* Très petit écran : le tableau défile plutôt que de couper le bouton de la dernière colonne. */}
                 <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm [&_td]:pr-4 [&_th]:pr-4">
                         <thead>
                             <tr className="border-b">
                                 <th className="py-2">{t('Nom')}</th>
-                                <th>{t('E-mail')}</th>
                                 <th>{t('Double authentification')}</th>
                                 <th>{t('Rôle')}</th>
                                 <th>
@@ -100,8 +99,11 @@ export default function Staff({ staff }: { staff: Member[] }) {
                         <tbody>
                             {staff.map((m) => (
                                 <tr key={m.id} className="border-b">
-                                    <td className="py-2">{m.name}</td>
-                                    <td className="break-all">{m.email}</td>
+                                    {/* L'e-mail sous le nom : une colonne de moins, le bouton tient sur un écran étroit. */}
+                                    <td className="py-2">
+                                        <span className="block font-semibold">{m.name}</span>
+                                        <span className="block text-xs break-all text-[#5F6B78]">{m.email}</span>
+                                    </td>
                                     <td className="whitespace-nowrap">{m.two_factor ? t('Activée') : t('Pas encore')}</td>
                                     <td>
                                         {m.is_me ? (
