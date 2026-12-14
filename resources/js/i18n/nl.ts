@@ -417,7 +417,14 @@ const nl: Record<string, string> = {
     'Date de naissance': 'Geboortedatum',
     'Niveau estimé': 'Geschat niveau',
     Choisir: 'Kiezen',
-    'De 1 (débutant) à 7 (compétition). Il sert aux appels à joueurs.': 'Van 1 (beginner) tot 7 (competitie). Het dient voor oproepen aan spelers.',
+    'De 1 à 7, rangé par nombre de parties jouées. Il sert aux appels à joueurs.':
+        'Van 1 tot 7, gerangschikt volgens het aantal gespeelde wedstrijden. Het dient voor oproepen aan spelers.',
+    Débutant: 'Beginner',
+    Expérimenté: 'Ervaren',
+    Expert: 'Expert',
+    'moins de 15 parties jouées': 'minder dan 15 gespeelde wedstrijden',
+    'de 15 à 50 parties jouées': '15 tot 50 gespeelde wedstrijden',
+    'plus de 50 parties jouées': 'meer dan 50 gespeelde wedstrijden',
     'E-mail du parent': 'E-mail van de ouder',
     'Moins de 13 ans : le compte est créé par un parent, qui accepte les conditions.':
         'Jonger dan 13: het account wordt aangemaakt door een ouder, die de voorwaarden aanvaardt.',

@@ -59,7 +59,7 @@ class MatchCallTest extends TestCase
         $this->assertSame([3, 5], [$booking->level_min, $booking->level_max]);
         Notification::assertSentTo([$sara, $tom], MatchCall::class);
         Notification::assertNotSentTo([$far, $unknown, $this->lucas], MatchCall::class);
-        $this->actingAs($sara)->get('/open-matches')->assertInertia(fn (AssertableInertia $page) => $page->where('matches.0.level', '3–5'));
+        $this->actingAs($sara)->get('/open-matches')->assertInertia(fn (AssertableInertia $page) => $page->where('matches.0.level_min', 3)->where('matches.0.level_max', 5));
     }
 
     public function test_players_busy_on_that_slot_staff_and_suspended_accounts_are_skipped(): void

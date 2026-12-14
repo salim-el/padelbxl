@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AuthBladeLayout from '@/layouts/auth/auth-blade-layout';
 import { useT } from '@/lib/i18n';
+import { LEVELS } from '@/lib/money';
 
 interface RegisterForm {
     account_type: 'individual' | 'company';
@@ -200,17 +201,22 @@ export default function Register() {
                                 className="h-9 rounded-md border border-[#DAD7CC] bg-white px-3 text-sm"
                             >
                                 <option value="">{t('Choisir')}</option>
-                                {[1, 2, 3, 4, 5, 6, 7].map((n) => (
-                                    <option key={n} value={n}>
-                                        {n}
-                                    </option>
+                                {/* Un titre par catégorie au-dessus de ses chiffres : le joueur se situe d'après le nombre de parties jouées. */}
+                                {LEVELS.map((l) => (
+                                    <optgroup key={l.name} label={`${t(l.name)} · ${t(l.games)}`}>
+                                        {Array.from({ length: l.max - l.min + 1 }, (_, i) => l.min + i).map((n) => (
+                                            <option key={n} value={n}>
+                                                {n}
+                                            </option>
+                                        ))}
+                                    </optgroup>
                                 ))}
                             </select>
                             <InputError message={errors.level} />
                         </div>
                     </div>
                     <p id="level_help" className="-mt-4 text-xs text-[#5F6B78]">
-                        {t('De 1 (débutant) à 7 (compétition). Il sert aux appels à joueurs.')}
+                        {t('De 1 à 7, rangé par nombre de parties jouées. Il sert aux appels à joueurs.')}
                     </p>
 
                     {under13 && (
