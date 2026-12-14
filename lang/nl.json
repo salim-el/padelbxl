@@ -301,5 +301,10 @@
     "Votre contestation est reçue. L’administrateur du club la réexamine.": "Uw bezwaar is ontvangen. De beheerder van de club bekijkt het opnieuw.",
     "Rappel : votre match approche": "Herinnering: je match komt eraan",
     "Votre partie du :date à :time sur le :court approche.": "Je match van :date om :time op :court komt eraan.",
-    "Vous pouvez encore annuler sans frais jusqu’à 24 h avant le match.": "Je kunt nog kosteloos annuleren tot 24 uur voor de match."
+    "Vous pouvez encore annuler sans frais jusqu’à 24 h avant le match.": "Je kunt nog kosteloos annuleren tot 24 uur voor de match.",
+    "Acceptée": "Aanvaard",
+    "Acceptée en partie": "Gedeeltelijk aanvaard",
+    "Acceptée en avoir": "Aanvaard als tegoed",
+    "Refusée": "Geweigerd",
+    ":amount remboursés": ":amount terugbetaald"
 }
