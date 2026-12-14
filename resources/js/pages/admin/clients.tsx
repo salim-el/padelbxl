@@ -145,7 +145,7 @@ export default function Clients({ users, search }: { users: Page<Account>; searc
                             </Button>
                         </form>
                     </div>
-                    <div className="bg-card relative hidden overflow-x-auto rounded-xl border md:block">
+                    <div className="bg-card relative hidden overflow-x-auto rounded-xl border lg:block">
                         <table className="w-full text-sm">
                             <thead>
                                 <tr className="text-muted-foreground border-b bg-[#F7F6F1] text-left text-xs font-semibold tracking-wide uppercase">
@@ -194,7 +194,7 @@ export default function Clients({ users, search }: { users: Page<Account>; searc
                         </table>
                     </div>
                     {/* Mobile : une carte par compte, la table de 7 colonnes ne tient pas sur un téléphone. */}
-                    <ul className="flex flex-col gap-2 md:hidden">
+                    <ul className="flex flex-col gap-2 lg:hidden">
                         {users.data.length === 0 && (
                             <li className="bg-card text-muted-foreground rounded-xl border p-3 text-center text-sm">
                                 {t('Aucun compte ne correspond à « :search ».', { search })}
