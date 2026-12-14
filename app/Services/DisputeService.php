@@ -125,7 +125,8 @@ class DisputeService
 
             return $dispute;
         });
-        $dispute->user->notify(new DisputeDecided($dispute));
+        // Un e-mail qui échoue ne doit pas faire croire au gérant que sa décision n'est pas passée.
+        BookingService::mailAfterCommit(fn () => $dispute->user->notify(new DisputeDecided($dispute)));
 
         return $dispute;
     }

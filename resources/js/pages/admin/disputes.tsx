@@ -1,7 +1,7 @@
 import { PageHeader } from '@/components/page-header';
 import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
-import { DISPUTE_LABELS } from '@/pages/disputes/index';
+import { DISPUTE_LABELS } from '@/lib/money';
 import { Head, Link } from '@inertiajs/react';
 
 type Dispute = { id: number; is_appeal: boolean; player: string; court: string; starts_at: string; status: string; created_at: string };

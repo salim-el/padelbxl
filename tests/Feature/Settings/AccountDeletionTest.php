@@ -194,6 +194,12 @@ class AccountDeletionTest extends TestCase
     public function test_the_log_purge_needs_no_confirmation_and_the_nightly_tasks_follow_brussels_time(): void
     {
         $this->artisan('schedule:list')->expectsOutputToContain('activitylog:clean --force')->assertSuccessful();
+        // Chaque tâche du club est planifiée : sans elles, les créneaux ne se libèrent plus et les parts ne s'encaissent plus.
+        foreach (['bookings:expire-holds', 'bookings:charge-unpaid-shares', 'bookings:remind-unpaid-shares', 'bookings:mark-missed',
+            'bookings:remind-matches', 'accounts:anonymize', 'accounts:prune-unverified', 'access-logs:prune',
+            'accounts:lift-suspensions', 'credits:remind-expiring'] as $command) {
+            $this->artisan('schedule:list')->expectsOutputToContain($command)->assertSuccessful();
+        }
         $this->assertSame('Europe/Brussels', config('app.schedule_timezone'));
     }
 }

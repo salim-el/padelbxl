@@ -1,6 +1,5 @@
 // Traductions de l’interface : la clé est le texte français écrit dans le code.
 const nl: Record<string, string> = {
-    'Padel indoor à Anderlecht': 'Indoor padel in Anderlecht',
     'Aller au contenu': 'Naar de inhoud',
     'Navigation principale': 'Hoofdnavigatie',
     'ArenaBxl, accueil': 'ArenaBxl, startpagina',
@@ -11,27 +10,11 @@ const nl: Record<string, string> = {
     Connexion: 'Inloggen',
     Inscription: 'Registreren',
     Réserver: 'Reserveren',
-    'Nouveau · Sur les 6 terrains': 'Nieuw · Op alle 6 terreinen',
     'Le padel,': 'Padel,',
     'Réserver un terrain': 'Een terrein reserveren',
     'Le club en chiffres': 'De club in cijfers',
     'terrains couverts': 'overdekte terreinen',
-    '9 h – 22 h 30': '9.00 – 22.30 uur',
     'tous les jours': 'elke dag',
-    'le créneau de 90 min, dès': 'het tijdslot van 90 min, vanaf',
-    'Votre match devient une partie': 'Je match wordt een spel',
-    '1. Choisissez un créneau': '1. Kies een tijdslot',
-    'Le planning montre les terrains libres en temps réel, sans compte. Un créneau dure 90 minutes.':
-        'De planning toont de vrije terreinen in real time, zonder account. Een tijdslot duurt 90 minuten.',
-    '2. Payez en ligne': '2. Betaal online',
-    'Le créneau est bloqué 10 minutes pour vous. Facture immédiate, annulation remboursée jusqu’à 24 h avant.':
-        'Het tijdslot wordt 10 minuten voor je vastgehouden. Onmiddellijke factuur, terugbetaling bij annulering tot 24 uur vooraf.',
-    '3. Entrez avec votre QR code': '3. Kom binnen met je QR-code',
-    'Votre QR code personnel ouvre le terrain 15 minutes avant le début. Pas de clé, pas d’attente à l’accueil.':
-        'Je persoonlijke QR-code opent het terrein 15 minuten voor de start. Geen sleutel, geen wachten aan het onthaal.',
-    'Prix par terrain et par créneau de 90 minutes, TVA de 6 % comprise. À partager entre les joueurs.':
-        'Prijs per terrein en per tijdslot van 90 minuten, inclusief 6 % btw. Te delen tussen de spelers.',
-    'Mode classique': 'Klassieke modus',
     'Heures creuses': 'Daluren',
     'Heures pleines': 'Piekuren',
     'Prêt à jouer ?': 'Klaar om te spelen?',
@@ -83,8 +66,6 @@ const nl: Record<string, string> = {
     'Heure pleine': 'Piekuur',
     'Heure creuse': 'Daluur',
     'Flash : −20 % à moins de 3 h du début': 'Flash: −20 % minder dan 3 uur voor de start',
-    'Prix TTC par créneau de 90 minutes, TVA de 6 % comprise. Annulation remboursée jusqu’à 24 h avant.':
-        'Prijs per tijdslot van 90 minuten, inclusief 6 % btw. Terugbetaling bij annulering tot 24 uur vooraf.',
     'Connectez-vous': 'Log in',
     'pour réserver.': 'om te reserveren.',
     'Aucune réservation pour l’instant.': 'Nog geen reservaties.',
@@ -133,7 +114,6 @@ const nl: Record<string, string> = {
     'Annulée sans remboursement': 'Geannuleerd zonder terugbetaling',
     Gelée: 'Bevroren',
     Classique: 'Klassiek',
-    'Un match de padel normal, sans supplément.': 'Een gewone padelmatch, zonder toeslag.',
     'Tableau de bord': 'Dashboard',
     'Borne d’accès': 'Toegangszuil',
     Paramètres: 'Instellingen',
@@ -211,8 +191,6 @@ const nl: Record<string, string> = {
     'Suivez le club': 'Volg de club',
     'Venir au club': 'Naar de club komen',
     'Carte du club': 'Kaart van de club',
-    'La carte est fournie par OpenStreetMap. Elle ne se charge que si vous le demandez.':
-        'De kaart komt van OpenStreetMap. Ze laadt pas als je erom vraagt.',
     'Afficher la carte': 'Kaart tonen',
     'les contributeurs d’OpenStreetMap': 'OpenStreetMap-bijdragers',
     'Les terrains couverts du club': 'De overdekte terreinen van de club',
@@ -244,12 +222,7 @@ const nl: Record<string, string> = {
     'Refuser l’invitation ? Votre part restera à la charge de l’organisateur.':
         'De uitnodiging weigeren? Je deel blijft ten laste van de organisator.',
     'Je ne peux pas venir': 'Ik kan niet komen',
-    'Padel indoor · Anderlecht': 'Indoor padel · Anderlecht',
     'sans attendre.': 'zonder wachten.',
-    'Six terrains couverts à Anderlecht. Réservez en ligne, partagez le prix entre joueurs et entrez avec votre QR code.':
-        'Zes overdekte terreinen in Anderlecht. Reserveer online, deel de prijs met je medespelers en kom binnen met je QR-code.',
-    'Six terrains de padel couverts à Anderlecht. Réservation en ligne, prix partagé entre joueurs, accès par QR code.':
-        'Zes overdekte padelterreinen in Anderlecht. Online reserveren, prijs gedeeld tussen spelers, toegang met QR-code.',
     'Voir les tarifs': 'De tarieven bekijken',
     '24 h': '24 u',
     'annulation gratuite avant le match': 'gratis annuleren voor de match',
@@ -559,7 +532,6 @@ const nl: Record<string, string> = {
     'Envoyer la contestation': 'Bezwaar versturen',
     Demandes: 'Aanvragen',
     'Demandes exceptionnelles': 'Uitzonderlijke aanvragen',
-    'Demandes exceptionnelles, les ouvertes d’abord': 'Uitzonderlijke aanvragen, de open aanvragen eerst',
     'Depuis le :date': 'Sinds :date',
     'Dernier jour de ce tarif (AAAA-MM-JJ) :': 'Laatste dag van dit tarief (JJJJ-MM-DD):',
     'Double authentification': 'Tweestapsverificatie',
@@ -626,7 +598,13 @@ const nl: Record<string, string> = {
     'Non confirmé': 'Niet bevestigd',
     'Nouveau tarif': 'Nieuw tarief',
     'Nouvelle réservation': 'Nieuwe reservering',
-    'Occupation des terrains': 'Bezetting van de terreinen',
+    'Occupation des terrains aujourd’hui': 'Bezetting van de terreinen vandaag',
+    'Voir le détail': 'Details bekijken',
+    'sur 7 jours': 'over 7 dagen',
+    'sur 30 jours': 'over 30 dagen',
+    'Le calendrier n’a pas pu se charger.': 'De kalender kon niet worden geladen.',
+    Réessayer: 'Opnieuw proberen',
+    'Prendre la place avec mon avoir': 'De plaats nemen met mijn tegoed',
     Ouverture: 'Openingsuur',
     Ouvrir: 'Openen',
     'Page :current sur :last': 'Pagina :current van :last',
@@ -758,7 +736,6 @@ const nl: Record<string, string> = {
     'Foot à 5': 'Minivoetbal',
     joueurs: 'spelers',
     '90 minutes': '90 minuten',
-    '1 heure': '1 uur',
     soit: 'of',
     'par joueur': 'per speler',
     'L’organisateur invite ses partenaires. Chacun paie sa part en ligne et reçoit sa facture et son QR code. À 24 h du match, l’organisateur règle les parts encore impayées.':

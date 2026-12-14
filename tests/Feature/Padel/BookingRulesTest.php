@@ -105,6 +105,15 @@ class BookingRulesTest extends TestCase
         $this->service->hold($this->lucas, $this->court(1), $this->slot('2026-10-23', '19:30'));
     }
 
+    public function test_the_numbering_year_is_the_brussels_year(): void
+    {
+        // Le 1er janvier à 00 h 30 à Bruxelles, il est encore le 31 décembre en UTC.
+        $this->travelTo(CarbonImmutable::parse('2027-01-01 00:30', Clock::ZONE));
+        $this->service->confirmPayment($this->service->hold($this->lucas, $this->court(1), $this->slot('2027-01-02', '09:00')), $this->lucas);
+
+        $this->assertStringStartsWith('F2027-', DB::table('invoices')->value('number'));
+    }
+
     public function test_payment_confirms_and_issues_continuous_invoice_numbers(): void
     {
         $a = $this->service->confirmPayment($this->service->hold($this->lucas, $this->court(1), $this->slot('2026-10-23', '09:00')), $this->lucas);

@@ -6,6 +6,7 @@ use App\Exceptions\BookingException;
 use App\Models\Booking;
 use App\Models\Chargeback;
 use App\Models\Court;
+use App\Models\CreditNote;
 use App\Models\FraudFlag;
 use App\Models\Payment;
 use App\Models\Refund;
@@ -144,6 +145,11 @@ class StripeWebhookTest extends TestCase
         $this->notify('charge.dispute.created', ['id' => 'dp_test_3', 'object' => 'dispute', 'payment_intent' => 'pi_test_9', 'amount' => 4800, 'reason' => 'general', 'status' => 'needs_response']);
         $this->notify('charge.dispute.closed', ['id' => 'dp_test_3', 'object' => 'dispute', 'payment_intent' => 'pi_test_9', 'amount' => 4800, 'reason' => 'general', 'status' => 'lost'])->assertOk();
         $this->assertSame('cancelled_refunded', $this->booking->fresh()->status);
+        // La banque a rendu l'argent : une note de crédit le constate pour la comptabilité, sans second remboursement chez Stripe.
+        $refund = Refund::sole();
+        $this->assertSame([4800, 'chargeback', null], [$refund->amount_cents, $refund->reason, $refund->stripe_refund_id]);
+        $this->assertSame(4800, CreditNote::sole()->total_cents);
+        $this->assertSame('refunded', Payment::sole()->status);
     }
 
     public function test_a_closing_that_arrives_before_the_opening_is_not_lost(): void

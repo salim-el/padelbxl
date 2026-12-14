@@ -54,6 +54,8 @@ class DatabaseSeeder extends Seeder
         // Matériel : TVA de 21 %, contrairement à l'accès au terrain.
         Product::create(['name' => 'Location de raquette', 'sport' => 'padel', 'kind' => 'rental', 'price_cents' => 400, 'vat_rate' => 21, 'stock' => 12]);
         Product::create(['name' => 'Tube de 3 balles neuves', 'sport' => 'padel', 'kind' => 'sale', 'price_cents' => 600, 'vat_rate' => 21, 'stock' => 40]);
+        // En ligne, le mot de passe du dépôt ouvrirait le compte administrateur à tout le monde.
+        abort_if(app()->isProduction() && blank(config('app.demo_password')), 1, 'DEMO_PASSWORD manquant : la démo ne se sème pas avec le mot de passe public.');
         $password = Hash::make(config('app.demo_password') ?: self::DEMO_PASSWORD);
         User::create(['name' => 'Lucas Martin', 'email' => 'lucas.martin@example.test', 'password' => $password, 'email_verified_at' => now(), 'role' => 'player']);
         foreach ([['Inès Laurent', 'ines.laurent@example.test', now(), 'active'],

@@ -220,6 +220,8 @@ class BookingController extends Controller
             // Le message de refus dépend du sport : seule une place de padel est proposée aux membres.
             'sport' => $booking->court->sport,
             'share_cents' => $player->share_cents,
+            // F15 : le paiement de la part utilise d'abord l'avoir, comme la réservation.
+            'credit_cents' => StoreCreditService::balance($request->user()),
             'share_status' => $player->status,
             'payable' => $player->status === 'invited' && $booking->status === 'confirmed' && $booking->starts_at->isFuture(),
             'declinable' => $player->status === 'invited' && $booking->status === 'confirmed' && now()->lte($booking->starts_at->subHours(BookingService::FREE_CANCELLATION_HOURS)),

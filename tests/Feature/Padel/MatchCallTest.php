@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Notifications\MatchCall;
 use App\Services\BookingService;
 use App\Services\Clock;
+use App\Services\MatchCallService;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -90,15 +91,14 @@ class MatchCallTest extends TestCase
         $this->assertNull($booking->refresh()->level_min);
     }
 
-    public function test_the_call_goes_to_every_free_player_of_the_level(): void
+    public function test_the_call_goes_to_the_twenty_closest_players_only(): void
     {
-        $players = array_map(fn (int $i) => $this->player("Joueur Niveau$i", 3), range(1, 21));
-        $players[] = $this->player('Joueur Centre', 4);
+        array_map(fn (int $i) => $this->player("Joueur Niveau$i", 3), range(1, 25));
+        $centre = $this->player('Joueur Centre', 4);
 
         $this->open();
 
-        foreach ($players as $player) {
-            Notification::assertSentTo($player, MatchCall::class);
-        }
+        Notification::assertSentTo($centre, MatchCall::class);
+        Notification::assertSentTimes(MatchCall::class, MatchCallService::MAX_RECIPIENTS);
     }
 }

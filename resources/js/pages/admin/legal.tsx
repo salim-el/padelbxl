@@ -2,6 +2,7 @@ import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
+import { brusselsToday } from '@/lib/utils';
 import { Head, useForm } from '@inertiajs/react';
 
 type Version = { type: 'terms' | 'privacy'; version: string; published_at: string; consents: number };
@@ -12,7 +13,7 @@ const field = 'bg-card mt-1 block w-full rounded-md border px-2 py-1.5';
 // F35 : l'administrateur publie une nouvelle version des documents légaux. Une version publiée ne change plus.
 export default function Legal({ versions }: { versions: Version[] }) {
     const t = useT();
-    const today = new Date().toISOString().slice(0, 10);
+    const today = brusselsToday();
     const form = useForm({ type: 'terms', version: '', published_at: today, content: { fr: '', nl: '', en: '' } });
     const errors = form.errors as Record<string, string>;
     const firstError = Object.values(errors)[0];

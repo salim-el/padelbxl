@@ -290,5 +290,8 @@
     "Acceptée en partie": "Partly accepted",
     "Acceptée en avoir": "Accepted as credit",
     "Refusée": "Rejected",
-    ":amount remboursés": ":amount refunded"
+    ":amount remboursés": ":amount refunded",
+    "Ce compte n’a pas encore confirmé son adresse e-mail.": "This account has not confirmed its email address yet.",
+    "Remboursement partiel de la facture :number": "Partial refund of invoice :number",
+    "Montant remboursé au client. Cette note de crédit rectifie en partie la facture :number.": "Amount refunded to the customer. This credit note partly corrects invoice :number."
 }

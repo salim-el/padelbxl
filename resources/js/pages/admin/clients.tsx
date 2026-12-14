@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
+import { ROLES } from '@/lib/money';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { MoreHorizontal, Search } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -21,7 +22,6 @@ function pageList(current: number, last: number): (number | '…')[] {
     }
     return out;
 }
-const ROLES: Record<string, string> = { player: 'Joueur', manager: 'Gérant', admin: 'Administrateur' };
 const ACCOUNT: Record<string, [string, string]> = {
     active: ['Actif', 'bg-[#EEF4D6] text-[#4E6600]'],
     suspended: ['Suspendu', 'bg-[#FCE6E8] text-[#9E2833]'],
@@ -90,9 +90,24 @@ export default function Clients({ users, search }: { users: Page<Account>; searc
         e.preventDefault();
         go(q);
     };
-    // Le menu d'actions, partagé par la table (desktop) et les cartes (mobile).
+    // Les actions possibles sur un joueur, selon l'état de son compte : une seule liste pour le menu (desktop) et les boutons (mobile).
+    const actionsOf = (u: Account): { label: string; run: () => void; danger?: boolean }[] =>
+        u.role !== 'player'
+            ? []
+            : [
+                  ...(u.status === 'suspended' ? [{ label: 'Réactiver', run: () => reactivate(u) }] : []),
+                  ...(u.status === 'active'
+                      ? [
+                            { label: 'Offrir un avoir', run: () => setTarget({ user: u, action: 'credits' }) },
+                            { label: 'Suspendre', run: () => setTarget({ user: u, action: 'suspend' }), danger: true },
+                        ]
+                      : []),
+                  ...(['active', 'suspended'].includes(u.status)
+                      ? [{ label: 'Révoquer', run: () => setTarget({ user: u, action: 'revoke' }), danger: true }]
+                      : []),
+              ];
     const rowActions = (u: Account) =>
-        u.role !== 'player' ? null : (
+        actionsOf(u).length === 0 ? null : (
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                     <Button variant="outline" size="sm" aria-label={t('Actions')}>
@@ -100,58 +115,30 @@ export default function Clients({ users, search }: { users: Page<Account>; searc
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                    {u.status === 'suspended' && <DropdownMenuItem onSelect={() => reactivate(u)}>{t('Réactiver')}</DropdownMenuItem>}
-                    {u.status === 'active' && (
-                        <DropdownMenuItem onSelect={() => setTarget({ user: u, action: 'credits' })}>{t('Offrir un avoir')}</DropdownMenuItem>
-                    )}
-                    {u.status === 'active' && (
-                        <DropdownMenuItem onSelect={() => setTarget({ user: u, action: 'suspend' })} className="text-[#CC3342] focus:text-[#CC3342]">
-                            {t('Suspendre')}
+                    {actionsOf(u).map((a) => (
+                        <DropdownMenuItem key={a.label} onSelect={a.run} className={a.danger ? 'text-[#CC3342] focus:text-[#CC3342]' : undefined}>
+                            {t(a.label)}
                         </DropdownMenuItem>
-                    )}
-                    {['active', 'suspended'].includes(u.status) && (
-                        <DropdownMenuItem onSelect={() => setTarget({ user: u, action: 'revoke' })} className="text-[#CC3342] focus:text-[#CC3342]">
-                            {t('Révoquer')}
-                        </DropdownMenuItem>
-                    )}
+                    ))}
                 </DropdownMenuContent>
             </DropdownMenu>
         );
 
     // Dans les cartes (mobile/tablette), les actions s'affichent en ligne plutôt que dans un menu.
     const rowActionsInline = (u: Account) =>
-        u.role !== 'player' ? null : (
+        actionsOf(u).length === 0 ? null : (
             <div className="flex gap-2 border-t pt-2">
-                {u.status === 'suspended' && (
-                    <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => reactivate(u)}>
-                        {t('Réactiver')}
-                    </Button>
-                )}
-                {u.status === 'active' && (
-                    <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => setTarget({ user: u, action: 'credits' })}>
-                        {t('Offrir un avoir')}
-                    </Button>
-                )}
-                {u.status === 'active' && (
+                {actionsOf(u).map((a) => (
                     <Button
+                        key={a.label}
                         variant="outline"
                         size="sm"
-                        className="flex-1 text-xs text-[#CC3342]"
-                        onClick={() => setTarget({ user: u, action: 'suspend' })}
+                        className={`flex-1 text-xs ${a.danger ? 'text-[#CC3342]' : ''}`}
+                        onClick={a.run}
                     >
-                        {t('Suspendre')}
+                        {t(a.label)}
                     </Button>
-                )}
-                {['active', 'suspended'].includes(u.status) && (
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        className="flex-1 text-xs text-[#CC3342]"
-                        onClick={() => setTarget({ user: u, action: 'revoke' })}
-                    >
-                        {t('Révoquer')}
-                    </Button>
-                )}
+                ))}
             </div>
         );
 

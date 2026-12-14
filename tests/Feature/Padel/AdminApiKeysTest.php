@@ -65,6 +65,22 @@ class AdminApiKeysTest extends TestCase
         $this->withToken($plain)->getJson("/api/v1/terminal/courts/{$court->id}/current")->assertUnauthorized();
     }
 
+    public function test_a_new_password_keeps_the_terminal_keys(): void
+    {
+        $this->actingAs($this->admin)->post('/admin/api-keys', ['name' => 'borne entrée']);
+        $plain = session('api_key');
+        $this->admin->createToken('ancien accès', ['bookings']);
+
+        $this->actingAs($this->admin)->put('/settings/password', [
+            'current_password' => DatabaseSeeder::DEMO_PASSWORD, 'password' => 'Nouveau-mot-de-passe-2026!', 'password_confirmation' => 'Nouveau-mot-de-passe-2026!',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(1, $this->admin->tokens()->count());
+        app('auth')->forgetGuards();
+        $court = Court::firstOrFail();
+        $this->withToken($plain)->getJson("/api/v1/terminal/courts/{$court->id}/current")->assertOk();
+    }
+
     public function test_a_player_token_is_not_managed_here(): void
     {
         $player = User::where('role', 'player')->firstOrFail();
