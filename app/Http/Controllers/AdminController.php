@@ -18,6 +18,7 @@ use App\Services\BookingService;
 use App\Services\Clock;
 use App\Services\StoreCreditService;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -155,6 +156,29 @@ class AdminController extends Controller
                     'created_at' => $u->created_at?->setTimezone(Clock::ZONE)->format('d/m/Y'),
                 ]),
         ]);
+    }
+
+    /** Autocomplétion de la recherche de comptes : noms et e-mails qui commencent par la saisie. */
+    public function clientSuggest(Request $request): JsonResponse
+    {
+        $this->ensureStaff($request);
+        $q = trim((string) ($request->validate(['q' => ['nullable', 'string', 'max:100']])['q'] ?? ''));
+        if ($q === '') {
+            return response()->json([]);
+        }
+        // Les jokers de la saisie sont échappés : « 50% » cherche ce texte, pas « n'importe quoi ».
+        $prefix = addcslashes($q, '%_\\') . '%';
+        $lower = mb_strtolower($q);
+
+        // On ne renvoie que le champ qui commence vraiment par la saisie (une ligne peut matcher par l'autre champ).
+        $suggestions = User::query()
+            ->where(fn ($w) => $w->whereLike('name', $prefix)->orWhereLike('email', $prefix))
+            ->orderBy('name')->limit(10)->get(['name', 'email'])
+            ->flatMap(fn (User $u) => [$u->name, $u->email])
+            ->filter(fn (string $s) => str_starts_with(mb_strtolower($s), $lower))
+            ->unique()->values();
+
+        return response()->json($suggestions);
     }
 
     /** Journal des actions sensibles (T16) : lecture seule, du plus récent au plus ancien. */

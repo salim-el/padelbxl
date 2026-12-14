@@ -131,6 +131,7 @@ Route::middleware(['auth', 'verified', 'consented'])->group(function () {
     Route::get('admin', [AdminController::class, 'index'])->name('admin');
     Route::get('admin/journal', [AdminController::class, 'journal'])->name('admin.journal');
     Route::get('admin/clients', [AdminController::class, 'clients'])->name('admin.clients');
+    Route::get('admin/clients/suggest', [AdminController::class, 'clientSuggest'])->middleware('throttle:60,1')->name('admin.clients.suggest');
     Route::get('admin/accounting-export', [AdminAccountingController::class, 'export'])->middleware('throttle:10,1')->name('admin.accounting.export');
     Route::get('admin/staff', [AdminStaffController::class, 'index'])->name('admin.staff.index');
     Route::post('admin/staff', [AdminStaffController::class, 'store'])->middleware('throttle:10,1')->name('admin.staff.store');
