@@ -74,6 +74,24 @@ class AdminTest extends TestCase
             ->where('latest.0.played', '25/10 18:00 – 19:30'));
     }
 
+    public function test_the_month_calendar_lists_the_bookings_of_the_requested_month_only(): void
+    {
+        $service = app(BookingService::class);
+        $court = Court::where('name', 'Terrain 1')->first();
+        $service->confirmPayment($service->hold($this->lucas, $court, Clock::slotStart('2026-10-25', '18:00')), $this->lucas);
+        $service->confirmPayment($service->hold($this->lucas, $court, Clock::slotStart('2026-11-02', '18:00')), $this->lucas);
+
+        // Vue Mois du tableau de bord : tous terrains, seulement le mois demandé.
+        $this->actingAs($this->marc)->getJson('/admin/bookings/month?month=2026-10')->assertOk()
+            ->assertJsonCount(1)
+            ->assertJsonPath('0.day', '2026-10-25')
+            ->assertJsonPath('0.time', '18:00')
+            ->assertJsonPath('0.court', 'Terrain 1')
+            ->assertJsonPath('0.player', 'Lucas Martin');
+        $this->actingAs($this->marc)->getJson('/admin/bookings/month?month=2026-13')->assertSessionHasErrors('month');
+        $this->actingAs($this->lucas)->getJson('/admin/bookings/month?month=2026-10')->assertForbidden();
+    }
+
     public function test_the_dashboard_shows_the_occupancy_of_each_court_and_hour_this_month(): void
     {
         $service = app(BookingService::class);

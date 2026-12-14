@@ -897,6 +897,22 @@ const nl: Record<string, string> = {
     'Rappels par e-mail': 'Herinneringen per e-mail',
     'Rappel de mon match, la veille': 'Herinnering aan mijn match, de dag ervoor',
     'Rappel quand ma part n’est pas encore payée': 'Herinnering wanneer mijn deel nog niet betaald is',
+    Liste: 'Lijst',
+    Calendrier: 'Kalender',
+    Affichage: 'Weergave',
+    'Mois précédent': 'Vorige maand',
+    'Mois suivant': 'Volgende maand',
+    Lun: 'Ma',
+    Mar: 'Di',
+    Mer: 'Wo',
+    Jeu: 'Do',
+    Ven: 'Vr',
+    Sam: 'Za',
+    Dim: 'Zo',
+    Jour: 'Dag',
+    'Réservations du mois': 'Reservaties deze maand',
+    'Chargement…': 'Laden…',
+    '+ :count autres': '+ :count meer',
 };
 
 export default nl;

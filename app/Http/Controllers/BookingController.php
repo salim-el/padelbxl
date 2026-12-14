@@ -477,6 +477,7 @@ class BookingController extends Controller
             'id' => $b->public_id,
             'court' => $b->court->name,
             'date' => $start->locale(app()->getLocale())->isoFormat(__('dddd D MMMM YYYY')),
+            'day' => $start->toDateString(),
             'time' => $start->format('H:i') . ' – ' . Clock::local($b->ends_at)->format('H:i'),
             'status' => $b->status,
             'price_cents' => $b->price_cents,

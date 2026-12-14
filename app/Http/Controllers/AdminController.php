@@ -183,6 +183,28 @@ class AdminController extends Controller
         return response()->json($suggestions);
     }
 
+    /** Réservations d'un mois, tous terrains : alimente la vue calendrier du tableau de bord (chargée à la demande). */
+    public function calendarMonth(Request $request): JsonResponse
+    {
+        $this->ensureStaff($request);
+        $month = CarbonImmutable::parse($request->validate(['month' => ['required', 'date_format:Y-m']])['month'] . '-01', Clock::ZONE)->startOfMonth();
+
+        return response()->json(
+            Booking::with('court', 'organizer')
+                ->where('starts_at', '>=', $month->utc())->where('starts_at', '<', $month->addMonth()->utc())
+                ->whereIn('status', ['pending_payment', 'confirmed', 'used', 'missed', 'cancelled_refunded', 'cancelled_unrefunded', 'frozen'])
+                ->orderBy('starts_at')->orderBy('court_id')->get()
+                ->map(fn (Booking $b) => [
+                    'id' => $b->public_id,
+                    'day' => Clock::local($b->starts_at)->format('Y-m-d'),
+                    'court' => $b->court->name,
+                    'time' => Clock::local($b->starts_at)->format('H:i'),
+                    'player' => $b->walk_in_name ? $b->walk_in_name . ' ' . __('(comptoir)') : $b->organizer->name,
+                    'status' => $b->status,
+                ])->all()
+        );
+    }
+
     /** Journal des actions sensibles (T16) : lecture seule, du plus récent au plus ancien. */
     public function journal(Request $request): Response
     {
