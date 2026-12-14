@@ -89,7 +89,7 @@
                     <td>{{ $line->label }}</td>
                     <td class="num">{{ $line->quantity }}</td>
                     <td class="num">{{ $eur($line->unit_price_cents) }}</td>
-                    <td class="num">{{ $rate($line->vat_rate) }}</td>
+                    <td class="num">{{ $line->vat_rate === null ? '—' : $rate($line->vat_rate) }}</td>
                     <td class="num">{{ $eur($line->net_cents) }}</td>
                     <td class="num">{{ $eur($line->vat_cents) }}</td>
                     <td class="num">{{ $eur($line->total_cents) }}</td>
@@ -120,7 +120,9 @@
     </table>
 
     <p class="muted">
-        @if ($note)
+        @if ($partial)
+            {{ __('Montant remboursé au client. Cette note de crédit rectifie en partie la facture :number.', ['number' => $invoice->number]) }}
+        @elseif ($note)
             {{ __('Montant remboursé au client. Cette note de crédit annule la facture :number.', ['number' => $invoice->number]) }}
         @else
             {{ __('Payée le :date par :method. Reste à payer : :rest.', ['date' => $date($payment->paid_at), 'method' => $paidByCredit ? __('avoir') : ($methods[$payment->method] ?? $payment->method), 'rest' => $eur(0)]) }}

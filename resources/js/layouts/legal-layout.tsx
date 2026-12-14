@@ -1,7 +1,8 @@
 import LanguageSwitcher from '@/components/language-switcher';
 import { useT } from '@/lib/i18n';
-import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft } from 'lucide-react';
+import { type SharedData } from '@/types';
+import { Head, Link, usePage } from '@inertiajs/react';
+import { ArrowLeft, LayoutDashboard } from 'lucide-react';
 import { type ReactNode } from 'react';
 
 /** Coordonnées du club, reprises du .env (CLUB_*). Une valeur absente vaut null. */
@@ -34,7 +35,10 @@ export default function LegalLayout({
     children?: ReactNode;
 }) {
     const t = useT();
+    const { auth } = usePage<SharedData>().props;
     const width = wide ? 'max-w-7xl' : 'max-w-3xl';
+    // L'espace du membre : le gérant revient à la gestion du club, le joueur au planning.
+    const space = ['manager', 'admin'].includes(String(auth.user?.role)) ? '/admin' : '/planning';
 
     return (
         <>
@@ -50,7 +54,15 @@ export default function LegalLayout({
                         <Link href={route('home')} aria-label={t('ArenaBxl, accueil')} className="-ml-1.5">
                             <img src="/images/logo-fond-sombre.webp" alt="ArenaBxl" width={1200} height={428} className="h-12 w-auto" />
                         </Link>
-                        <div className="flex items-center gap-4">
+                        <div className="flex flex-wrap items-center justify-end gap-2 md:gap-4">
+                            {auth.user && (
+                                <Link
+                                    href={space}
+                                    className="inline-flex items-center gap-2 rounded-full bg-[#c8e64a] px-4 py-1.5 text-sm font-semibold text-[#0E1B2C] transition hover:bg-[#b8d93a] focus-visible:ring-2 focus-visible:ring-[#c8e64a] focus-visible:outline-none"
+                                >
+                                    <LayoutDashboard className="size-4" aria-hidden /> {t('Retour à mon espace')}
+                                </Link>
+                            )}
                             <Link
                                 href={route('home')}
                                 className="group inline-flex items-center gap-2 rounded-full border border-[#F7F6F1]/40 px-4 py-1.5 text-sm font-semibold transition hover:border-[#c8e64a] hover:bg-[#c8e64a] hover:text-[#0E1B2C] focus-visible:ring-2 focus-visible:ring-[#c8e64a] focus-visible:outline-none"
@@ -78,7 +90,10 @@ export default function LegalLayout({
                     {children}
                 </main>
                 <footer className="bg-[#0E1B2C] py-8 text-sm text-[#F7F6F1]/70">
-                    <nav aria-label={t('Liens du pied de page')} className={`mx-auto flex w-full ${width} flex-wrap gap-4 px-4 md:px-10`}>
+                    <nav
+                        aria-label={t('Liens du pied de page')}
+                        className={`mx-auto flex w-full ${width} flex-wrap justify-center gap-x-5 gap-y-2 px-4 md:px-10`}
+                    >
                         <Link href={route('home')} className="hover:underline">
                             {t('Accueil')}
                         </Link>

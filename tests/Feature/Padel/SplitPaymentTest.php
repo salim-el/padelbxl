@@ -11,6 +11,7 @@ use App\Notifications\MatchReminder;
 use App\Notifications\ShareInvitation;
 use App\Notifications\ShareReminder;
 use App\Services\BookingService;
+use App\Services\ChargebackService;
 use App\Services\Clock;
 use App\Services\StripePayments;
 use Carbon\CarbonImmutable;
@@ -128,6 +129,37 @@ class SplitPaymentTest extends TestCase
         $this->assertSame(3600, (int) DB::table('payments')->where('booking_id', $booking->id)->where('payer_id', $this->lucas->id)->sum('amount_cents'));
         $this->assertSame(['paid', 'paid', 'covered', 'covered'], $booking->players()->orderBy('id')->pluck('status')->all());
         $this->assertSame(4, DB::table('access_passes')->whereIn('booking_player_id', $booking->players()->pluck('id'))->count());
+    }
+
+    public function test_a_partner_who_loses_a_bank_dispute_only_loses_his_place(): void
+    {
+        [$booking] = $this->share(['ines.laurent@example.test']);
+        $this->actingAs($this->ines)->post("/bookings/{$booking->public_id}/share", ['accept_terms' => '1']);
+        $payment = Payment::where('payer_id', $this->ines->id)->sole();
+        $payment->update(['provider_reference' => 'pi_part_ines']);
+
+        $chargebacks = app(ChargebackService::class);
+        $chargebacks->opened('dp_ines', 'pi_part_ines', 1200, 'fraudulent');
+        $chargebacks->closed('dp_ines', 'lost', 'pi_part_ines', 1200);
+
+        // La partie continue pour l'organisateur ; seule la place d'Inès tombe, et la note de crédit constate l'argent rendu par la banque.
+        $this->assertSame('confirmed', $booking->fresh()->status);
+        $this->assertSame(['paid', 'withdrawn'], $booking->players()->orderBy('id')->pluck('status')->all());
+        $this->assertSame(1, DB::table('access_passes')->whereIn('booking_player_id', $booking->players()->pluck('id'))->whereNull('revoked_at')->count());
+        $this->assertSame([1200, 'chargeback'], [(int) DB::table('refunds')->sum('amount_cents'), DB::table('refunds')->value('reason')]);
+    }
+
+    public function test_the_guarantee_is_not_retried_days_after_the_match(): void
+    {
+        [$booking] = $this->share(['nouveau@example.test']);
+        $paid = (int) DB::table('payments')->where('booking_id', $booking->id)->sum('amount_cents');
+
+        // Trois jours après le match, la part reste au gérant : plus aucune tentative sur la carte.
+        $this->travelTo(CarbonImmutable::parse('2026-10-26 12:00', Clock::ZONE));
+        $this->artisan('bookings:charge-unpaid-shares');
+
+        $this->assertSame($paid, (int) DB::table('payments')->where('booking_id', $booking->id)->sum('amount_cents'));
+        $this->assertSame('invited', $booking->players()->where('is_organizer', false)->value('status'));
     }
 
     public function test_sharing_is_refused_less_than_24_hours_before_and_nothing_is_charged(): void

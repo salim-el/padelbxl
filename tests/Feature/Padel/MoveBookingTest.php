@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Notifications\MatchMoved;
 use App\Services\BookingService;
 use App\Services\Clock;
+use App\Services\InvoicePdf;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -94,6 +95,12 @@ class MoveBookingTest extends TestCase
         // Seul le terrain baisse de 14,40 € : la note porte la TVA du terrain, pas un mélange des deux taux.
         $note = CreditNote::sole();
         $this->assertSame([1440, 1358, 82], [$note->total_cents, $note->net_cents, $note->vat_cents]);
+
+        // Le PDF montre ce qui est rendu, pas les lignes ni la TVA de toute la facture, et il n'annule pas la facture.
+        $html = app(InvoicePdf::class)->html($note->invoice()->firstOrFail(), $note);
+        $this->assertStringContainsString('TVA 6 % sur 13,58 €', $html);
+        $this->assertStringNotContainsString('21 %', $html);
+        $this->assertStringContainsString('rectifie en partie', $html);
     }
 
     public function test_a_dearer_slot_charges_the_difference_on_a_new_invoice(): void

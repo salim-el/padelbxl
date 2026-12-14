@@ -40,13 +40,19 @@ class StripeCheckout
     }
 
     /**
-     * F10 : pour partager le prix, l'organisateur enregistre d'abord sa carte de garantie. Sa part se paie ensuite,
-     * par carte ou Bancontact, sauf si son avoir la couvre.
+     * F10 : pour partager le prix, l'organisateur paie sa part par carte sur une seule page, et cette carte reste
+     * enregistrée en garantie. Si son avoir paie toute la part, la page de Stripe enregistre seulement la carte.
      *
      * @param  array<string, mixed>  $order
      */
     public function startGuarantee(Booking $booking, User $user, int $cents, string $label, string $cancelUrl, array $order): Session
     {
+        if ($cents > 0) {
+            $session = $this->stripe->checkout($booking, $user, $cents, $label, 'booking', $cancelUrl, keepCard: true);
+            Cache::put('checkout:' . $session->id, ['purpose' => 'booking', 'user' => $user->id, 'keep_card' => true] + $order, now()->addDay());
+
+            return $session;
+        }
         $session = $this->stripe->setupCard($booking, $user, $cancelUrl);
         Cache::put('checkout:' . $session->id, ['purpose' => 'guarantee', 'user' => $user->id, 'cents' => $cents, 'label' => $label, 'cancel' => $cancelUrl] + $order, now()->addDay());
 
@@ -81,7 +87,7 @@ class StripeCheckout
             $user = User::findOrFail($order['user']);
             $paid = $intent->amount_received;
             match ($order['purpose']) {
-                // F10 : la carte de garantie vient de la page d'enregistrement qui a précédé ce paiement.
+                // F10 : la carte de garantie est celle qui vient de payer la part (keep_card).
                 'booking' => $this->bookings->confirmPayment(
                     $booking,
                     $user,
@@ -90,7 +96,7 @@ class StripeCheckout
                     $order['guests'],
                     $order['open'],
                     $intent->id,
-                    $order['guarantee'] ?? null,
+                    $order['guarantee'] ?? (($order['keep_card'] ?? false) ? $this->paymentMethod($intent) : null),
                     received: $paid
                 ),
                 'share' => $this->bookings->payShare($booking, $user, $intent->id, $paid),
@@ -127,6 +133,14 @@ class StripeCheckout
         }
 
         return $order;
+    }
+
+    /** Carte qui a payé la part, gardée en garantie ; Stripe la donne par son identifiant ou en objet développé. */
+    private function paymentMethod(PaymentIntent $intent): ?string
+    {
+        $method = $intent->payment_method;
+
+        return is_string($method) ? $method : $method?->id;
     }
 
     /**

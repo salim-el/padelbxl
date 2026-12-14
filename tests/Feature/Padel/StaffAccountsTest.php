@@ -63,6 +63,16 @@ class StaffAccountsTest extends TestCase
         Notification::assertSentTo($lucas, StaffInvitation::class, fn (StaffInvitation $n) => str_ends_with($n->toMail($lucas)->actionUrl, '/admin'));
     }
 
+    public function test_an_account_that_never_confirmed_its_address_is_not_promoted(): void
+    {
+        // Quelqu'un s'est inscrit avant l'invitation avec l'adresse du futur gérant, sans pouvoir la confirmer.
+        $squatter = User::create(['name' => 'Inconnu', 'email' => 'nouveau.gerant@example.test', 'password' => 'Mot-de-passe-1234']);
+
+        $this->actingAs($this->admin)->post('/admin/staff', ['name' => 'N', 'email' => 'nouveau.gerant@example.test', 'role' => 'manager'])
+            ->assertSessionHasErrors('staff');
+        $this->assertSame('player', $squatter->refresh()->role);
+    }
+
     public function test_revoked_addresses_and_current_staff_are_refused(): void
     {
         BlockedIdentity::create(['email_hash' => BlockedIdentity::hashEmail('fraude@example.test'), 'reason' => 'Fraude à la carte']);

@@ -41,3 +41,15 @@ const MONTHS: Record<string, string> = {
 };
 // En néerlandais et en anglais, les trois premières lettres du mois suffisent (okt, Oct).
 export const shortMonth = (m: string | undefined) => (m ? (MONTHS[m] ?? m.slice(0, 3)) : '');
+
+// Demandes exceptionnelles : état vu par le joueur et par le gérant.
+export const DISPUTE_LABELS: Record<string, string> = {
+    received: 'Reçue',
+    in_review: 'En examen',
+    accepted_full: 'Acceptée',
+    accepted_partial: 'Acceptée en partie',
+    accepted_credit: 'Acceptée en avoir',
+    rejected: 'Refusée',
+};
+
+export const ROLES: Record<string, string> = { player: 'Joueur', manager: 'Gérant', admin: 'Administrateur' };

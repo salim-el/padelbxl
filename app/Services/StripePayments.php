@@ -33,13 +33,14 @@ class StripePayments
      *
      * @param  string  $purpose  booking (organisateur), share (invité), join (partie ouverte), move (supplément d'un déplacement)
      *                           ou cover (part que l'organisateur reprend après le refus de sa carte de garantie)
+     * @param  bool  $keepCard  F10 : prix partagé, la carte qui paie la part reste enregistrée en garantie (une seule page)
      */
-    public function checkout(Booking $booking, User $user, int $amountCents, string $label, string $purpose = 'booking', ?string $cancelUrl = null): Session
+    public function checkout(Booking $booking, User $user, int $amountCents, string $label, string $purpose = 'booking', ?string $cancelUrl = null, bool $keepCard = false): Session
     {
         $params = [
             'mode' => 'payment',
             // Les deux moyens annoncés au joueur, fixés ici plutôt que dans le tableau de bord de Stripe.
-            'payment_method_types' => ['card', 'bancontact'],
+            'allowed_payment_method_types' => ['card', 'bancontact'],
             'line_items' => [['quantity' => 1, 'price_data' => [
                 'currency' => config('services.stripe.currency'), 'unit_amount' => $amountCents, 'product_data' => ['name' => $label],
             ]]],
@@ -52,6 +53,13 @@ class StripePayments
             'locale' => app()->getLocale(),
             'customer_email' => $user->email,
         ];
+        if ($keepCard) {
+            // Bancontact ne sert pas de garantie (mandat SEPA, encaissement de plusieurs jours) : la carte seule.
+            $params['allowed_payment_method_types'] = ['card'];
+            $params['payment_intent_data'] = ['setup_future_usage' => 'off_session'];
+            unset($params['customer_email']);
+            $params['customer'] = $this->customer($user);
+        }
 
         return $this->call(fn () => $this->client()->checkout->sessions->create($params));
     }
@@ -64,7 +72,7 @@ class StripePayments
     {
         return $this->call(fn () => $this->client()->checkout->sessions->create([
             'mode' => 'setup',
-            'payment_method_types' => ['card'],
+            'allowed_payment_method_types' => ['card'],
             'customer' => $this->customer($user),
             'success_url' => route('bookings.paid', $booking) . '?session_id={CHECKOUT_SESSION_ID}',
             'cancel_url' => $cancelUrl,
@@ -94,10 +102,19 @@ class StripePayments
     /** Rembourse sur la carte d'origine. La clé d'idempotence empêche un double remboursement si l'appel est rejoué. */
     public function refund(string $paymentIntent, int $amountCents, string $idempotencyKey): Refund
     {
-        return $this->call(fn () => $this->client()->refunds->create(
-            ['payment_intent' => $paymentIntent, 'amount' => $amountCents],
-            ['idempotency_key' => $idempotencyKey],
-        ), __('Le remboursement n’a pas abouti. Réessayez dans un instant.'));
+        return $this->call(function () use ($paymentIntent, $amountCents, $idempotencyKey) {
+            // Stripe oublie une clé d'idempotence après 24 h : un essai plus tardif retrouve le remboursement déjà fait par sa clé.
+            foreach ($this->client()->refunds->all(['payment_intent' => $paymentIntent, 'limit' => 100])->data as $refund) {
+                if (($refund->metadata['key'] ?? null) === $idempotencyKey) {
+                    return $refund;
+                }
+            }
+
+            return $this->client()->refunds->create(
+                ['payment_intent' => $paymentIntent, 'amount' => $amountCents, 'metadata' => ['key' => $idempotencyKey]],
+                ['idempotency_key' => $idempotencyKey],
+            );
+        }, __('Le remboursement n’a pas abouti. Réessayez dans un instant.'));
     }
 
     /** Débite la carte de garantie sans l'organisateur (hors session). Une carte refusée lève une BookingException. */

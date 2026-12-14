@@ -39,7 +39,7 @@ class AccountStatusService
         });
         activity('staff')->performedOn($user)->causedBy($staff)->event('account-suspended')
             ->withProperties(['until' => $until?->toIso8601String()])->log('Compte suspendu');
-        $user->notify(new AccountSuspended($history));
+        BookingService::mailAfterCommit(fn () => $user->notify(new AccountSuspended($history)));
 
         return $history;
     }
@@ -68,7 +68,7 @@ class AccountStatusService
             return $history;
         });
         activity('staff')->performedOn($user)->causedBy($staff)->event('account-revoked')->log('Compte révoqué');
-        $user->notify(new AccountRevoked($reason));
+        BookingService::mailAfterCommit(fn () => $user->notify(new AccountRevoked($reason)));
 
         return $history;
     }
@@ -130,7 +130,7 @@ class AccountStatusService
         });
         activity('staff')->performedOn($appeal->user)->causedBy($staff)->event('suspension-appeal-decided')
             ->withProperties(['accepted' => $accepted])->log('Décision sur une contestation de suspension');
-        $appeal->user->notify(new SuspensionAppealDecided($appeal));
+        BookingService::mailAfterCommit(fn () => $appeal->user->notify(new SuspensionAppealDecided($appeal)));
 
         return $appeal;
     }

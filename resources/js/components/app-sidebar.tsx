@@ -20,6 +20,7 @@ import {
     Store,
     Ticket,
     UserCog,
+    UserRound,
     Users,
 } from 'lucide-react';
 import AppLogo from './app-logo';
@@ -36,6 +37,7 @@ const staffNavItems: NavItem[] = [
     { title: 'Comptoir', url: '/admin/counter', icon: Store },
     { title: 'Demandes', url: '/admin/disputes', icon: Inbox },
     { title: 'Contestations', url: '/admin/appeals', icon: Gavel },
+    { title: 'Clients', url: '/admin/clients', icon: Users },
     { title: 'Journal', url: '/admin/journal', icon: ScrollText },
     { title: 'Borne d’accès', url: '/kiosk', icon: QrCode },
 ];
@@ -57,17 +59,19 @@ const footerNavItems: NavItem[] = [
 
 export function AppSidebar() {
     const { auth } = usePage<SharedData>().props;
+    const { url } = usePage();
     const isStaff = ['manager', 'admin'].includes(String(auth.user?.role));
-    const items = [...mainNavItems, ...(isStaff ? staffNavItems : []), ...(auth.user?.role === 'admin' ? adminNavItems : [])];
+    // Le personnel voit soit la gestion du club, soit son espace de joueur, jamais les deux mélangés.
+    const managing = isStaff && /^\/(admin|kiosk)(\/|#|\?|$)/.test(url);
 
     return (
         <Sidebar collapsible="offcanvas" variant="inset">
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" asChild>
+                        <SidebarMenuButton size="lg" asChild className="h-auto justify-center py-2">
                             <Link href="/planning" prefetch>
-                                <AppLogo />
+                                <AppLogo className="h-16" />
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -75,7 +79,18 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={items} />
+                {managing ? (
+                    <>
+                        <NavMain label="Gestion du club" items={staffNavItems} />
+                        {auth.user?.role === 'admin' && <NavMain label="Administration" items={adminNavItems} />}
+                        <NavMain label="Compte personnel" items={[{ title: 'Mon espace', url: '/bookings', icon: UserRound }]} />
+                    </>
+                ) : (
+                    <>
+                        <NavMain items={mainNavItems} />
+                        {isStaff && <NavMain label="Espace gérant" items={[{ title: 'Gestion du club', url: '/admin', icon: LayoutDashboard }]} />}
+                    </>
+                )}
             </SidebarContent>
 
             <SidebarFooter>

@@ -2,7 +2,7 @@ import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
-import { DISPUTE_LABELS } from '@/pages/disputes/index';
+import { DISPUTE_LABELS, euros } from '@/lib/money';
 import { Head, useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 
@@ -24,7 +24,6 @@ type Dispute = {
     created_at: string;
 };
 
-const euros = (cents: number) => (cents / 100).toLocaleString('fr-BE', { style: 'currency', currency: 'EUR' });
 const DECISIONS: [string, string][] = [
     ['accepted_full', 'Accepter et rembourser tout'],
     ['accepted_partial', 'Accepter et rembourser une partie'],

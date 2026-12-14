@@ -2,6 +2,7 @@ import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
+import { DISPUTE_LABELS, euros } from '@/lib/money';
 import { Head, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
@@ -16,17 +17,6 @@ type Dispute = {
     refunded_cents: number | null;
     created_at: string;
 };
-
-export const DISPUTE_LABELS: Record<string, string> = {
-    received: 'Reçue',
-    in_review: 'En examen',
-    accepted_full: 'Acceptée',
-    accepted_partial: 'Acceptée en partie',
-    accepted_credit: 'Acceptée en avoir',
-    rejected: 'Refusée',
-};
-
-const euros = (cents: number) => (cents / 100).toLocaleString('fr-BE', { style: 'currency', currency: 'EUR' });
 
 // Une décision prise se conteste une seule fois. Le formulaire reste replié pour ne pas pousser à contester.
 function AppealForm({ id }: { id: number }) {

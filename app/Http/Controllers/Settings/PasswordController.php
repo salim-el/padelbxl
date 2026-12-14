@@ -32,7 +32,8 @@ class PasswordController extends Controller
             'password' => Hash::make($validated['password']),
         ]);
         // Un nouveau mot de passe ferme aussi les accès API ouverts avec l'ancien.
-        $request->user()->tokens()->delete();
+        // Les clés des bornes restent : elles servent le club, pas la personne.
+        $request->user()->tokens()->whereJsonDoesntContain('abilities', 'terminal')->delete();
 
         return back();
     }

@@ -98,7 +98,7 @@ export default function Checkout({
                 <BackButton href="/planning">{t('Planning')}</BackButton>
                 <PageHeader eyebrow={t('Dernière étape')} title={t('Paiement')}>
                     <span
-                        aria-live="polite"
+                        role="timer"
                         className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-bold ${urgent ? 'bg-[#CC3342] text-white' : 'bg-[#17304A] text-[#F7F6F1]'}`}
                     >
                         {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
@@ -309,7 +309,7 @@ export default function Checkout({
                                             {t('Ma carte sert de garantie : les parts encore impayées 24 h avant le match me seront débitées.')}{' '}
                                             {stripe &&
                                                 t(
-                                                    'Je l’enregistre d’abord sur une page de Stripe, puis je paie ma part par carte ou Bancontact.',
+                                                    'Je paie ma part par carte sur une seule page de Stripe : cette carte reste enregistrée en garantie.',
                                                 )}{' '}
                                             {t(
                                                 'Si j’annule à moins de 24 h, je paie tout le terrain : les parts déjà réglées par mes partenaires leur sont rendues et me sont débitées.',

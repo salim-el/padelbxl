@@ -52,7 +52,44 @@ class AdminTest extends TestCase
             ->where('stats.revenue_today_cents', 4800)
             ->has('today', 1)
             ->where('today.0.player', 'Lucas Martin')
-            ->has('users.data', 6));
+            ->missing('users'));
+        // La page Clients ne liste que les joueurs ; le personnel a sa propre page.
+        $this->actingAs($this->marc)->get('/admin/clients')->assertInertia(fn (Assert $page) => $page
+            ->component('admin/clients')
+            ->has('users.data', 4));
+        $this->actingAs($this->lucas)->get('/admin/clients')->assertForbidden();
+    }
+
+    public function test_a_booking_for_another_day_appears_in_the_latest_bookings(): void
+    {
+        $service = app(BookingService::class);
+        $service->confirmPayment($service->hold($this->lucas, Court::where('name', 'Terrain 1')->first(), Clock::slotStart('2026-10-25', '18:00')), $this->lucas);
+
+        // Jouée dans deux jours : absente des réservations du jour, en tête des dernières réservations.
+        $this->actingAs($this->marc)->get('/admin')->assertInertia(fn (Assert $page) => $page
+            ->has('today', 0)
+            ->has('latest', 1)
+            ->where('latest.0.player', 'Lucas Martin')
+            ->where('latest.0.day', '2026-10-25')
+            ->where('latest.0.played', '25/10 18:00 – 19:30'));
+    }
+
+    public function test_the_month_calendar_lists_the_bookings_of_the_requested_month_only(): void
+    {
+        $service = app(BookingService::class);
+        $court = Court::where('name', 'Terrain 1')->first();
+        $service->confirmPayment($service->hold($this->lucas, $court, Clock::slotStart('2026-10-25', '18:00')), $this->lucas);
+        $service->confirmPayment($service->hold($this->lucas, $court, Clock::slotStart('2026-11-02', '18:00')), $this->lucas);
+
+        // Vue Mois du tableau de bord : tous terrains, seulement le mois demandé.
+        $this->actingAs($this->marc)->getJson('/admin/bookings/month?month=2026-10')->assertOk()
+            ->assertJsonCount(1)
+            ->assertJsonPath('0.day', '2026-10-25')
+            ->assertJsonPath('0.time', '18:00')
+            ->assertJsonPath('0.court', 'Terrain 1')
+            ->assertJsonPath('0.player', 'Lucas Martin');
+        $this->actingAs($this->marc)->getJson('/admin/bookings/month?month=2026-13')->assertSessionHasErrors('month');
+        $this->actingAs($this->lucas)->getJson('/admin/bookings/month?month=2026-10')->assertForbidden();
     }
 
     public function test_the_dashboard_shows_the_occupancy_of_each_court_and_hour_this_month(): void
@@ -73,6 +110,9 @@ class AdminTest extends TestCase
         $rate = fn (array $grid, string $court, string $time) => collect(collect($grid)->firstWhere('court', $court)['slots'])->firstWhere('time', $time)['rate'];
         $this->actingAs($this->marc)->get('/admin')->assertInertia(fn (Assert $page) => $page
             ->where('stats.cancellations_month', 1)
+            // Trois parties jouées sur 7 et 30 jours de 110 créneaux (6 × 9 au padel, 4 × 14 au foot).
+            ->where('stats.occupancy_7d', 0.4)
+            ->where('stats.occupancy_30d', 0.1)
             ->where('occupancy_grid', fn ($grid) => $rate($grid->all(), 'Terrain 1', '18:00') === 100
                 && $rate($grid->all(), 'Terrain 2', '18:00') === 50
                 && $rate($grid->all(), 'Terrain 1', '19:30') === 0));
@@ -144,10 +184,20 @@ class AdminTest extends TestCase
 
     public function test_accounts_can_be_searched_by_name_or_email(): void
     {
-        $this->actingAs($this->marc)->get('/admin?q=peeters')->assertInertia(fn (Assert $page) => $page
+        $this->actingAs($this->marc)->get('/admin/clients?q=peeters')->assertInertia(fn (Assert $page) => $page
             ->where('search', 'peeters')
             ->has('users.data', 1)
             ->where('users.data.0.email', 'thomas.peeters@example.test'));
+    }
+
+    public function test_account_search_suggests_matching_names_and_emails(): void
+    {
+        $this->actingAs($this->marc)->getJson('/admin/clients/suggest?q=thomas')
+            ->assertOk()
+            ->assertJsonFragment(['Thomas Peeters'])
+            ->assertJsonFragment(['thomas.peeters@example.test']);
+        $this->actingAs($this->marc)->getJson('/admin/clients/suggest?q=')->assertOk()->assertExactJson([]);
+        $this->actingAs($this->lucas)->getJson('/admin/clients/suggest?q=thomas')->assertForbidden();
     }
 
     public function test_a_suspended_player_can_be_reactivated(): void

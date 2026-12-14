@@ -14,7 +14,6 @@ use App\Notifications\GuaranteeDeclined;
 use App\Services\BookingService;
 use App\Services\Clock;
 use App\Services\StoreCreditService;
-use App\Services\StripeCheckout;
 use App\Services\StripePayments;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
@@ -239,25 +238,20 @@ class StripePaymentTest extends TestCase
         $this->assertSame(0, Payment::count());
     }
 
-    public function test_a_shared_price_registers_the_card_first_and_the_guarantee_pays_the_unpaid_share_on_stripe(): void
+    public function test_a_shared_price_is_paid_by_card_on_one_page_and_that_card_pays_the_unpaid_share(): void
     {
         $this->stripe(function (MockInterface $mock) {
-            // Lucas et Inès : 24 € chacun. Lucas enregistre d'abord sa carte, puis paie sa part par carte ou Bancontact.
-            $mock->shouldReceive('setupCard')->once()->andReturn($this->setupSession());
-            $mock->shouldReceive('session')->with('cs_test_setup')->andReturn($this->setupSession());
-            $mock->shouldReceive('checkout')->once()->withArgs(fn ($b, $u, $amount) => $amount === 2400)->andReturn($this->stripeSession(2400));
+            // Lucas et Inès : 24 € chacun. Une seule page : la carte de Lucas paie sa part et reste en garantie.
+            $mock->shouldNotReceive('setupCard');
+            $mock->shouldReceive('checkout')->once()->withArgs(fn ($b, $u, $amount, $label, $purpose, $cancel, $keepCard) => $amount === 2400 && $keepCard === true)->andReturn($this->stripeSession(2400));
             $mock->shouldReceive('session')->with('cs_test_1')->andReturn($this->stripeSession(2400));
-            $mock->shouldReceive('chargeGuarantee')->once()->withArgs(fn ($organizer, $method, $amount) => $organizer->is($this->lucas) && $method === 'pm_card_setup' && $amount === 2400)->andReturn('pi_guarantee_1');
+            $mock->shouldReceive('chargeGuarantee')->once()->withArgs(fn ($organizer, $method, $amount) => $organizer->is($this->lucas) && $method === 'pm_card_visa' && $amount === 2400)->andReturn('pi_guarantee_1');
         });
 
-        $this->pay(['guests' => ['ines.laurent@example.test'], 'accept_guarantee' => '1'])->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_setup');
-        // La notification de Stripe arrive avant le retour : elle n'ouvre pas la page de paiement, le retour s'en charge.
-        $this->assertNull(app(StripeCheckout::class)->complete($this->setupSession()));
-        $this->actingAs($this->lucas)->get("/bookings/{$this->booking->public_id}/paid?session_id=cs_test_setup")->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_1');
+        $this->pay(['guests' => ['ines.laurent@example.test'], 'accept_guarantee' => '1'])->assertRedirect('https://checkout.stripe.com/c/pay/cs_test_1');
         $this->actingAs($this->lucas)->get("/bookings/{$this->booking->public_id}/paid?session_id=cs_test_1");
         $booking = $this->booking->fresh();
-        // La garantie est la carte enregistrée, pas le moyen qui a payé la part.
-        $this->assertSame(['confirmed', 'pm_card_setup'], [$booking->status, $booking->guarantee_payment_method_id]);
+        $this->assertSame(['confirmed', 'pm_card_visa'], [$booking->status, $booking->guarantee_payment_method_id]);
         $this->assertNotNull($booking->guarantee_accepted_at);
 
         // À moins de 24 h, Inès n'a pas payé : la carte de garantie paie sa part chez Stripe.

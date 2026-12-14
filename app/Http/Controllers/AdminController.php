@@ -18,6 +18,8 @@ use App\Services\BookingService;
 use App\Services\Clock;
 use App\Services\StoreCreditService;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,11 +32,13 @@ class AdminController extends Controller
 {
     private const ROLE_LABELS = ['player' => 'Joueur', 'manager' => 'Gérant', 'admin' => 'Administrateur'];
 
+    // Mêmes libellés que la page « Mes demandes » du joueur.
+    private const DECISION_LABELS = ['accepted_full' => 'Acceptée', 'accepted_partial' => 'Acceptée en partie', 'accepted_credit' => 'Acceptée en avoir', 'rejected' => 'Refusée'];
+
     public function index(Request $request): Response
     {
         $this->ensureStaff($request);
-        $input = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'day' => ['nullable', 'date_format:Y-m-d']]);
-        $search = trim((string) ($input['q'] ?? ''));
+        $input = $request->validate(['day' => ['nullable', 'date_format:Y-m-d']]);
         $day = CarbonImmutable::now(Clock::ZONE)->startOfDay();
         // Le gérant choisit le jour de la liste : c'est là qu'il annule une réservation, par exemple avant de fermer un terrain.
         $listed = isset($input['day']) ? CarbonImmutable::parse($input['day'], Clock::ZONE)->startOfDay() : $day;
@@ -50,6 +54,10 @@ class AdminController extends Controller
         // Chaque terrain compte ses propres créneaux : 9 de 90 minutes au padel, 14 d'une heure au foot à 5.
         $courts = Court::where('is_active', true)->orderBy('id')->get();
         $slots = $courts->sum(fn (Court $c) => count(Clock::slots($c->sport)));
+        // Même mesure sur les N derniers jours, aujourd'hui compris : la tendance que le jour seul ne montre pas.
+        $occupancyOver = fn (int $days) => $slots > 0 ? round(100 * Booking::whereIn('status', ['confirmed', 'used', 'missed'])
+            ->where('starts_at', '>=', $day->subDays($days - 1)->utc())->where('starts_at', '<', $day->addDay()->utc())
+            ->count() / ($slots * $days), 1) : 0;
         // F34 : pour chaque terrain et chaque heure, la part des jours du mois, aujourd'hui compris, où le créneau est pris.
         $taken = Booking::whereIn('status', ['confirmed', 'used', 'missed'])
             ->where('starts_at', '>=', $month->utc())->where('starts_at', '<', $day->addDay()->utc())
@@ -60,6 +68,8 @@ class AdminController extends Controller
             'stats' => [
                 'bookings_today' => $played,
                 'occupancy' => $slots > 0 ? (int) round(100 * $played / $slots) : 0,
+                'occupancy_7d' => $occupancyOver(7),
+                'occupancy_30d' => $occupancyOver(30),
                 'revenue_today_cents' => $this->revenue($day, $day->addDay()),
                 'revenue_month_cents' => $this->revenue($month, $month->addMonth()),
                 // Toutes les annulations passent par BookingService::close(), qui date cancelled_at.
@@ -68,6 +78,7 @@ class AdminController extends Controller
             // shortcut: un jour de fermeture du terrain compte comme un créneau libre ; à retirer du calcul si le gérant le demande.
             'occupancy_grid' => $courts->map(fn (Court $c) => [
                 'court' => $c->name,
+                'sport' => $c->sport,
                 'slots' => array_map(fn (string $time) => ['time' => $time, 'rate' => (int) round(100 * ($taken["{$c->id} {$time}"] ?? 0) / $day->day)], Clock::slots($c->sport)),
             ])->all(),
             'day' => $listed->format('Y-m-d'),
@@ -82,7 +93,17 @@ class AdminController extends Controller
                 // F19 : borne en panne, le gérant donne un code de secours jusqu'à la fin du créneau.
                 'emergency' => in_array($b->status, ['confirmed', 'used'], true) && $b->ends_at->isFuture(),
             ])->all(),
-            'search' => $search,
+            // Dernières réservations payées, quel que soit le jour joué : le gérant voit ce qui vient d'arriver.
+            'latest' => Booking::with('court', 'organizer')->whereIn('status', ['confirmed', 'used', 'missed'])
+                ->latest('created_at')->latest('id')->limit(10)->get()->map(fn (Booking $b) => [
+                    'id' => $b->public_id,
+                    'day' => Clock::local($b->starts_at)->format('Y-m-d'),
+                    'played' => Clock::local($b->starts_at)->format('d/m H:i') . ' – ' . Clock::local($b->ends_at)->format('H:i'),
+                    'court' => $b->court->name,
+                    'player' => $b->walk_in_name ? $b->walk_in_name . ' ' . __('(comptoir)') : $b->organizer->name,
+                    'booked_at' => Clock::local($b->created_at->toImmutable())->format('d/m H:i'),
+                    'status' => $b->status,
+                ])->all(),
             // F30 et F18 : signalements à examiner. Le système signale, une personne décide (RGPD, art. 22).
             'flags' => FraudFlag::with('user')->where('status', 'open')->latest('id')->limit(20)->get()->map(fn (FraudFlag $f) => [
                 'id' => $f->id, 'type' => $f->type, 'details' => $f->details,
@@ -115,9 +136,21 @@ class AdminController extends Controller
                 'id' => $c->id, 'court' => $c->court->name, 'reason' => $c->reason,
                 'from' => Clock::local($c->starts_at)->format('d/m/Y H:i'), 'to' => Clock::local($c->ends_at)->format('d/m/Y H:i'),
             ])->all(),
+        ]);
+    }
+
+    /** Liste des comptes, avec recherche par nom ou e-mail : sortie du tableau de bord pour qu'il reste lisible. */
+    public function clients(Request $request): Response
+    {
+        $this->ensureStaff($request);
+        $search = trim((string) ($request->validate(['q' => ['nullable', 'string', 'max:100']])['q'] ?? ''));
+
+        return Inertia::render('admin/clients', [
+            'search' => $search,
             'users' => User::query()
+                ->where('role', 'player')
                 ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q->whereLike('name', "%{$search}%")->orWhereLike('email', "%{$search}%")))
-                ->orderBy('role')->orderBy('name')
+                ->orderBy('name')
                 ->paginate(15)->withQueryString()->through(fn (User $u) => [
                     'id' => $u->id,
                     'name' => $u->name,
@@ -130,6 +163,60 @@ class AdminController extends Controller
         ]);
     }
 
+    /** Autocomplétion de la recherche de comptes : noms et e-mails qui commencent par la saisie. */
+    public function clientSuggest(Request $request): JsonResponse
+    {
+        $this->ensureStaff($request);
+        $q = trim((string) ($request->validate(['q' => ['nullable', 'string', 'max:100']])['q'] ?? ''));
+        if ($q === '') {
+            return response()->json([]);
+        }
+        // Les jokers de la saisie sont échappés : « 50% » cherche ce texte, pas « n'importe quoi ».
+        $prefix = addcslashes($q, '%_\\') . '%';
+        $lower = mb_strtolower($q);
+
+        // On ne renvoie que le champ qui commence vraiment par la saisie (une ligne peut matcher par l'autre champ).
+        $suggestions = User::query()
+            ->where('role', 'player')
+            ->where(fn ($w) => $w->whereLike('name', $prefix)->orWhereLike('email', $prefix))
+            ->orderBy('name')->limit(10)->get(['name', 'email'])
+            ->flatMap(fn (User $u) => [$u->name, $u->email])
+            ->filter(fn (string $s) => str_starts_with(mb_strtolower($s), $lower))
+            ->unique()->values();
+
+        return response()->json($suggestions);
+    }
+
+    /** Réservations d'un mois, tous terrains : alimente la vue calendrier du tableau de bord (chargée à la demande). */
+    public function calendarMonth(Request $request): JsonResponse
+    {
+        $this->ensureStaff($request);
+        $month = CarbonImmutable::parse($request->validate(['month' => ['required', 'date_format:Y-m']])['month'] . '-01', Clock::ZONE)->startOfMonth();
+
+        // Une seule requête jointe, sans modèles : un mois chargé compte plusieurs centaines de parties.
+        return response()->json(
+            Booking::query()->toBase()
+                ->join('courts', 'courts.id', '=', 'bookings.court_id')
+                ->join('users', 'users.id', '=', 'bookings.organizer_id')
+                ->where('bookings.starts_at', '>=', $month->utc())->where('bookings.starts_at', '<', $month->addMonth()->utc())
+                ->whereIn('bookings.status', ['pending_payment', 'confirmed', 'used', 'missed', 'cancelled_refunded', 'cancelled_unrefunded', 'frozen'])
+                ->orderBy('bookings.starts_at')->orderBy('bookings.court_id')
+                ->get(['bookings.public_id', 'bookings.starts_at', 'bookings.status', 'bookings.walk_in_name', 'courts.name as court', 'users.name as organizer'])
+                ->map(function (object $b) {
+                    $start = Clock::local(CarbonImmutable::parse($b->starts_at));
+
+                    return [
+                        'id' => $b->public_id,
+                        'day' => $start->format('Y-m-d'),
+                        'court' => $b->court,
+                        'time' => $start->format('H:i'),
+                        'player' => $b->walk_in_name ? $b->walk_in_name . ' ' . __('(comptoir)') : $b->organizer,
+                        'status' => $b->status,
+                    ];
+                })->all()
+        );
+    }
+
     /** Journal des actions sensibles (T16) : lecture seule, du plus récent au plus ancien. */
     public function journal(Request $request): Response
     {
@@ -138,7 +225,7 @@ class AdminController extends Controller
 
         return Inertia::render('admin/journal', [
             'log' => $log,
-            'entries' => Activity::with('causer', 'subject')
+            'entries' => Activity::with(['causer', 'subject' => fn (MorphTo $m) => $m->morphWith([Dispute::class => ['user', 'booking.court']])])
                 ->when($log, fn ($q) => $q->where('log_name', $log))
                 ->latest('id')
                 ->paginate(25)->withQueryString()->through(fn (Activity $a) => [
@@ -161,6 +248,7 @@ class AdminController extends Controller
             $a->subject instanceof User, $a->subject instanceof PricingRule => $a->subject->name,
             $a->subject instanceof CourtClosure => $a->subject->court?->name,
             $a->subject instanceof Booking => $a->subject->walk_in_name ?? $a->subject->court?->name,
+            $a->subject instanceof Dispute => $a->subject->user?->name . ' · ' . $a->subject->booking?->court?->name . ', ' . $a->subject->booking?->starts_at?->setTimezone(Clock::ZONE)->format('d/m/Y H:i'),
             $a->subject !== null => $a->subject->name ?? null,
             $a->event === 'closure-deleted' => Court::find($a->properties['court_id'] ?? null)?->name,
             default => null,
@@ -176,6 +264,9 @@ class AdminController extends Controller
             'closure-deleted' => Clock::local(CarbonImmutable::parse($p['from']))->format('d/m/Y H:i') . ' → ' . Clock::local(CarbonImmutable::parse($p['to']))->format('d/m/Y H:i'),
             'staff-invited', 'staff-role-changed' => isset($p['old']) ? __(self::ROLE_LABELS[$p['old']]) . ' → ' . __(self::ROLE_LABELS[$p['role']]) : __(self::ROLE_LABELS[$p['role']]),
             'booking-cancelled-by-club' => $p['reason'] ?? null,
+            'dispute-decided' => __(self::DECISION_LABELS[$p['decision']] ?? $p['decision'])
+                . (empty($p['refunded_cents']) ? '' : ' · ' . __(':amount remboursés', ['amount' => number_format($p['refunded_cents'] / 100, 2, ',', ' ') . ' €'])),
+            'suspension-appeal-decided' => __($p['accepted'] ? 'Acceptée' : 'Refusée'),
             default => null,
         };
     }

@@ -35,6 +35,9 @@ class DemoSeeder extends Seeder
     /** @var array<string, User> */
     protected array $users = [];
 
+    /** @var array<string, true> Créneaux que la démo réserve, « terrain|jour|heure » : VolumeSeeder ne les prend pas. */
+    protected array $planned = [];
+
     /** @var array<string, Booking> */
     protected array $bookingsByKey = [];
 
@@ -296,6 +299,7 @@ class DemoSeeder extends Seeder
      */
     private function book(string $key, string $who, int|string $court, int $day, string $time, array $at, array $items = [], array $guests = [], int $open = 0): void
     {
+        $this->planned["$court|$day|$time"] = true;
         $this->at($at[0], $at[1], function () use ($key, $who, $court, $day, $time, $items, $guests, $open) {
             $user = $this->users[$who];
             $products = ['raquette' => 'Location de raquette', 'balles' => 'Tube de 3 balles neuves'];
@@ -312,6 +316,7 @@ class DemoSeeder extends Seeder
     /** @param array{0: int, 1: string} $at */
     private function counter(string $key, int $court, int $day, string $time, array $at, string $name, string $contact, string $method): void
     {
+        $this->planned["$court|$day|$time"] = true;
         $this->at($at[0], $at[1], function () use ($key, $court, $day, $time, $name, $contact, $method) {
             $booking = $this->bookings->counter($this->users['marc'], $this->court($court), $this->moment($day, $time), $name, $contact, $method);
             activity('staff')->causedBy($this->users['marc'])->performedOn($booking)->event('counter-booking-created')
