@@ -53,10 +53,10 @@ class AdminTest extends TestCase
             ->has('today', 1)
             ->where('today.0.player', 'Lucas Martin')
             ->missing('users'));
-        // Les comptes ont leur page : le personnel seulement.
+        // La page Clients ne liste que les joueurs ; le personnel a sa propre page.
         $this->actingAs($this->marc)->get('/admin/clients')->assertInertia(fn (Assert $page) => $page
             ->component('admin/clients')
-            ->has('users.data', 6));
+            ->has('users.data', 4));
         $this->actingAs($this->lucas)->get('/admin/clients')->assertForbidden();
     }
 
