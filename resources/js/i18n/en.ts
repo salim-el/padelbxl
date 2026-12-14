@@ -43,6 +43,7 @@ const en: Record<string, string> = {
     'ArenaBxl, retour à l’accueil': 'ArenaBxl, back to home',
     'Arena Padel Club · Anderlecht': 'Arena Padel Club · Anderlecht',
     'Retour à l’accueil': 'Back to home',
+    'Retour à mon espace': 'Back to my space',
     'Connexion à votre compte': 'Log in to your account',
     'Entrez votre adresse e-mail et votre mot de passe': 'Enter your email address and password',
     'Adresse e-mail': 'Email address',

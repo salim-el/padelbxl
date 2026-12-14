@@ -1,11 +1,26 @@
 import { PageHeader } from '@/components/page-header';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
 import { SPORT_LABELS, euros } from '@/lib/money';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { CalendarCheck, ChevronDown, CircleX, Euro, Gauge, QrCode, ShieldAlert, Store, Users, Wallet, Wrench, type LucideIcon } from 'lucide-react';
+import {
+    CalendarCheck,
+    ChevronDown,
+    CircleX,
+    Euro,
+    Gauge,
+    MoreHorizontal,
+    QrCode,
+    ShieldAlert,
+    Store,
+    Users,
+    Wallet,
+    Wrench,
+    type LucideIcon,
+} from 'lucide-react';
 import { useState } from 'react';
 
 type Stats = {
@@ -371,6 +386,15 @@ export default function Dashboard({
         );
         if (reason) router.post(`/admin/bookings/${b.id}/cancel`, { reason }, { preserveScroll: true });
     };
+    // Borne en panne : code de secours donné au joueur du créneau.
+    const emergencyCode = (b: Row) => {
+        if (
+            confirm(
+                t('Borne en panne : donner un code de secours pour :player (:court, :time) ?', { player: b.player, court: b.court, time: b.time }),
+            )
+        )
+            router.post(`/admin/bookings/${b.id}/emergency-code`, {}, { preserveScroll: true });
+    };
 
     return (
         <AppLayout breadcrumbs={[{ title: t('Tableau de bord'), href: '/admin' }]}>
@@ -445,57 +469,49 @@ export default function Dashboard({
                                 <div className="bg-card relative overflow-x-auto rounded-xl border">
                                     <table className="w-full text-sm">
                                         <thead>
-                                            <tr className="border-b text-left">
-                                                <th className="p-2">{t('Heure')}</th>
-                                                <th className="p-2">{t('Terrain')}</th>
-                                                <th className="p-2">{t('Joueur')}</th>
-                                                <th className="p-2">{t('État')}</th>
-                                                <th className="p-2">
+                                            <tr className="text-muted-foreground border-b bg-[#F7F6F1] text-left text-xs font-semibold tracking-wide uppercase">
+                                                <th className="p-3">{t('Heure')}</th>
+                                                <th className="p-3">{t('Terrain')}</th>
+                                                <th className="p-3">{t('Joueur')}</th>
+                                                <th className="p-3">{t('État')}</th>
+                                                <th className="p-3">
                                                     <span className="sr-only">{t('Action')}</span>
                                                 </th>
                                             </tr>
                                         </thead>
                                         <tbody>
                                             {today.map((b) => (
-                                                <tr key={b.id} className="border-b last:border-0">
-                                                    <td className="p-2 whitespace-nowrap">{b.time}</td>
-                                                    <td className="p-2">{b.court}</td>
-                                                    <td className="p-2">{b.player}</td>
-                                                    <td className="p-2">
+                                                <tr key={b.id} className="border-b transition-colors last:border-0 hover:bg-[#F7F6F1]">
+                                                    <td className="p-3 whitespace-nowrap">{b.time}</td>
+                                                    <td className="p-3">{b.court}</td>
+                                                    <td className="p-3">{b.player}</td>
+                                                    <td className="p-3">
                                                         <StatusBadge status={b.status} />
                                                     </td>
-                                                    <td className="space-x-2 p-2 text-right whitespace-nowrap">
-                                                        {b.emergency && (
-                                                            <Button
-                                                                variant="outline"
-                                                                size="sm"
-                                                                onClick={() => {
-                                                                    if (
-                                                                        confirm(
-                                                                            t(
-                                                                                'Borne en panne : donner un code de secours pour :player (:court, :time) ?',
-                                                                                {
-                                                                                    player: b.player,
-                                                                                    court: b.court,
-                                                                                    time: b.time,
-                                                                                },
-                                                                            ),
-                                                                        )
-                                                                    )
-                                                                        router.post(
-                                                                            `/admin/bookings/${b.id}/emergency-code`,
-                                                                            {},
-                                                                            { preserveScroll: true },
-                                                                        );
-                                                                }}
-                                                            >
-                                                                {t('Code de secours')}
-                                                            </Button>
-                                                        )}
-                                                        {b.cancellable && (
-                                                            <Button variant="destructive" size="sm" onClick={() => cancelBooking(b)}>
-                                                                {t('Annuler et rembourser')}
-                                                            </Button>
+                                                    <td className="p-3 text-right">
+                                                        {(b.emergency || b.cancellable) && (
+                                                            <DropdownMenu>
+                                                                <DropdownMenuTrigger asChild>
+                                                                    <Button variant="outline" size="sm" aria-label={t('Actions')}>
+                                                                        <MoreHorizontal className="size-4" aria-hidden />
+                                                                    </Button>
+                                                                </DropdownMenuTrigger>
+                                                                <DropdownMenuContent align="end">
+                                                                    {b.emergency && (
+                                                                        <DropdownMenuItem onSelect={() => emergencyCode(b)}>
+                                                                            {t('Code de secours')}
+                                                                        </DropdownMenuItem>
+                                                                    )}
+                                                                    {b.cancellable && (
+                                                                        <DropdownMenuItem
+                                                                            onSelect={() => cancelBooking(b)}
+                                                                            className="text-[#CC3342] focus:text-[#CC3342]"
+                                                                        >
+                                                                            {t('Annuler et rembourser')}
+                                                                        </DropdownMenuItem>
+                                                                    )}
+                                                                </DropdownMenuContent>
+                                                            </DropdownMenu>
                                                         )}
                                                     </td>
                                                 </tr>
@@ -514,26 +530,26 @@ export default function Dashboard({
                                 <div className="bg-card relative overflow-x-auto rounded-xl border">
                                     <table className="w-full text-sm">
                                         <thead>
-                                            <tr className="border-b text-left">
-                                                <th className="p-2">{t('Réservée le')}</th>
-                                                <th className="p-2">{t('Jour joué')}</th>
-                                                <th className="p-2">{t('Terrain')}</th>
-                                                <th className="p-2">{t('Joueur')}</th>
-                                                <th className="p-2">{t('État')}</th>
+                                            <tr className="text-muted-foreground border-b bg-[#F7F6F1] text-left text-xs font-semibold tracking-wide uppercase">
+                                                <th className="p-3">{t('Réservée le')}</th>
+                                                <th className="p-3">{t('Jour joué')}</th>
+                                                <th className="p-3">{t('Terrain')}</th>
+                                                <th className="p-3">{t('Joueur')}</th>
+                                                <th className="p-3">{t('État')}</th>
                                             </tr>
                                         </thead>
                                         <tbody>
                                             {latest.map((b) => (
-                                                <tr key={b.id} className="border-b last:border-0">
-                                                    <td className="p-2 whitespace-nowrap">{b.booked_at}</td>
-                                                    <td className="p-2 whitespace-nowrap">
+                                                <tr key={b.id} className="border-b transition-colors last:border-0 hover:bg-[#F7F6F1]">
+                                                    <td className="p-3 whitespace-nowrap">{b.booked_at}</td>
+                                                    <td className="p-3 whitespace-nowrap">
                                                         <button type="button" className="underline underline-offset-2" onClick={() => showDay(b.day)}>
                                                             {b.played}
                                                         </button>
                                                     </td>
-                                                    <td className="p-2">{b.court}</td>
-                                                    <td className="p-2">{b.player}</td>
-                                                    <td className="p-2">
+                                                    <td className="p-3">{b.court}</td>
+                                                    <td className="p-3">{b.player}</td>
+                                                    <td className="p-3">
                                                         <StatusBadge status={b.status} />
                                                     </td>
                                                 </tr>
@@ -626,18 +642,15 @@ export default function Dashboard({
                                         </p>
                                         <ul className="flex flex-col gap-2">
                                             {flags.map((f) => (
-                                                <li
-                                                    key={f.id}
-                                                    className="bg-card flex flex-wrap items-start justify-between gap-3 rounded-xl border p-3 text-sm"
-                                                >
-                                                    <div className="min-w-0 flex-1">
+                                                <li key={f.id} className="bg-card flex flex-col gap-2 rounded-xl border p-3 text-sm">
+                                                    <div className="min-w-0">
                                                         <p className="font-semibold">
                                                             {t(FLAG_LABELS[f.type] ?? f.type)} · {f.user.name} ({f.user.email})
                                                         </p>
                                                         {f.details && <p className="text-[#5F6B78]">{f.details}</p>}
                                                         <p className="text-xs text-[#5F6B78]">{f.created_at}</p>
                                                     </div>
-                                                    <div className="flex gap-3">
+                                                    <div className="flex gap-4 border-t pt-2">
                                                         <button
                                                             type="button"
                                                             onClick={() =>
