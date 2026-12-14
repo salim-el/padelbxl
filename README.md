@@ -18,6 +18,7 @@ En ligne : https://arenabxl.onrender.com. Le paiement passe par Stripe en mode t
 | `v1.1.0` | 2 décembre 2026 | Foot à 5, e-mails de confirmation et de rappel, corrections après la remise. 360 tests |
 | `v1.2.0` | 12 décembre 2026 | Fonctions prévues pour la v1.1 du rapport, Playwright, WCAG 2.1 AA, Larastan. 400 tests |
 | `v1.3.0-beta` | 13 décembre 2026 | Inertia 3, Vite 8, lucide-react 1, base de démonstration à 100 utilisateurs. 401 tests |
+| `v1.3.1-beta` | 14 décembre 2026 | Tableau de bord et écrans du gérant revus, corrections d'un audit complet du code. 409 tests |
 
 Chaque version est fusionnée dans `main` et porte son étiquette.
 Le détail, branche par branche, est dans [ROADMAP.md](ROADMAP.md).

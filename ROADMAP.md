@@ -6,7 +6,7 @@
 
 | Branche | Rôle |
 |---|---|
-| `main` | Versions livrées uniquement, chacune marquée d'une étiquette (`v0.1.0-alpha`, `v1.0.0`, `v1.1.0`, `v1.2.0`, `v1.3.0-beta`) |
+| `main` | Versions livrées uniquement, chacune marquée d'une étiquette (`v0.1.0-alpha`, `v1.0.0`, `v1.1.0`, `v1.2.0`, `v1.3.0-beta`, `v1.3.1-beta`) |
 | `develop` | Intégration des fonctionnalités terminées |
 | `feature/<sujet>` | Une fonctionnalité, créée depuis `develop`, fusionnée dans `develop` |
 | `fix/<sujet>`, `bugfix/<sujet>` | Correction d'une anomalie trouvée sur `develop` |
@@ -167,6 +167,24 @@ Inertia 3 vérifie toujours que chaque page existe, mais ne compte plus cette v�
 | 13/12 | Dependabot, lucide-react 1.89 | Les logos de marque n'existent plus : ceux de la page de contact sont recréés avec les mêmes tracés |
 | 13/12 | Dependabot, Vite 8.4 | laravel-vite-plugin 3 et @vitejs/plugin-react 6 ; l'option esbuild disparaît |
 | 13/12 | `chore/inertia-3` | Inertia 3 côté React et Laravel : résolution typée des pages, `<title data-inertia>`, configuration republiée |
+
+## Bêta corrigée — v1.3.1-beta (14 décembre 2026)
+
+Les écrans du gérant revus pour la défense, puis les corrections d'un audit complet du code.
+La suite compte 409 tests et 2902 vérifications, plus 7 parcours Playwright.
+
+| Fusion | Branche | Contenu |
+|---|---|---|
+| 13/12 | `chore/dependabot-restants` | actions checkout 7 et setup-node 7, globals 17, eslint-plugin-react-hooks 7 |
+| 13/12 | `fix/stripe-moyens-paiement`, `feature/garantie-une-etape` | Moyens de paiement des sessions Stripe Checkout ; prix partagé payé et garanti sur une seule page Stripe |
+| 13/12 | `feature/volume-100` | 100 lignes par table métier dans la base du dump T14 ; jetons d'API de volume réservés aux comptes de démonstration |
+| 13/12 | `feature/dernieres-reservations`, `feature/planning-mobile` | Dernières réservations au tableau de bord ; créneaux à venir en liste sur mobile |
+| 13/12 | `fix/pages-legales-cache-routes`, `feature/langues-en-liste` | CGV et confidentialité compatibles avec le cache des routes ; choix de la langue centré |
+| 13-14/12 | `feature/tableau-de-bord-*`, `feature/occupation-7-30-jours` | Tableau de bord du jour : réservations d'abord, boutons harmonisés, occupation sur 7 et 30 jours |
+| 14/12 | `feature/clients-*`, `fix/clients-*`, `feature/admin-redesign`, `feature/admin-display-fixes` | Page des clients (recherche, actions, mobile) et écrans d'administration revus |
+| 14/12 | `feat/calendriers-dashboard`, `fix/calendrier-chargement` | Calendriers du jour et du mois au tableau de bord, chargement plus rapide |
+| 14/12 | `fix/journal-decisions` | Le journal montre la décision et le joueur concerné |
+| 14/12 | `fix/audit-corrections` | Audit complet : invitation du personnel, clés des bornes, tâches planifiées, contestation perdue, remboursements Stripe, notes de crédit partielles, avoir déduit au paiement, accessibilité, code inutilisé retiré |
 
 ## Ce qui suit
 
