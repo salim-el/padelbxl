@@ -144,8 +144,9 @@ class AdminController extends Controller
         return Inertia::render('admin/clients', [
             'search' => $search,
             'users' => User::query()
+                ->where('role', 'player')
                 ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q->whereLike('name', "%{$search}%")->orWhereLike('email', "%{$search}%")))
-                ->orderBy('role')->orderBy('name')
+                ->orderBy('name')
                 ->paginate(15)->withQueryString()->through(fn (User $u) => [
                     'id' => $u->id,
                     'name' => $u->name,
@@ -172,6 +173,7 @@ class AdminController extends Controller
 
         // On ne renvoie que le champ qui commence vraiment par la saisie (une ligne peut matcher par l'autre champ).
         $suggestions = User::query()
+            ->where('role', 'player')
             ->where(fn ($w) => $w->whereLike('name', $prefix)->orWhereLike('email', $prefix))
             ->orderBy('name')->limit(10)->get(['name', 'email'])
             ->flatMap(fn (User $u) => [$u->name, $u->email])
