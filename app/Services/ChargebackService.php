@@ -62,7 +62,7 @@ class ChargebackService
             $this->opened($disputeId, $paymentIntent, $amountCents, $reason);
         }
 
-        return DB::transaction(function () use ($disputeId, $stripeStatus) {
+        return DB::transaction(function () use ($disputeId, $stripeStatus, $amountCents) {
             $chargeback = Chargeback::where('stripe_dispute_id', $disputeId)->lockForUpdate()->first();
             if ($chargeback === null || $chargeback->status !== 'open') {
                 return $chargeback;
@@ -71,7 +71,7 @@ class ChargebackService
             $won = $stripeStatus !== 'lost';
             $chargeback->update(['status' => $won ? 'won' : 'lost', 'closed_at' => now()]);
             $booking = Booking::whereKey($chargeback->payment->booking_id)->lockForUpdate()->firstOrFail();
-            $this->bookings->thaw($booking, $won, $won ? 'Contestation bancaire gagnée.' : 'Contestation bancaire perdue : la banque a rendu le paiement.');
+            $this->bookings->thaw($booking, $won, $won ? 'Contestation bancaire gagnée.' : 'Contestation bancaire perdue : la banque a rendu le paiement.', $chargeback->payment, $amountCents);
             activity('stripe')->performedOn($chargeback)->event($won ? 'chargeback-won' : 'chargeback-lost')->log('Contestation bancaire close');
 
             return $chargeback;

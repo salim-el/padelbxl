@@ -307,5 +307,7 @@
     "Acceptée en avoir": "Aanvaard als tegoed",
     "Refusée": "Geweigerd",
     ":amount remboursés": ":amount terugbetaald",
-    "Ce compte n’a pas encore confirmé son adresse e-mail.": "Dit account heeft zijn e-mailadres nog niet bevestigd."
+    "Ce compte n’a pas encore confirmé son adresse e-mail.": "Dit account heeft zijn e-mailadres nog niet bevestigd.",
+    "Remboursement partiel de la facture :number": "Gedeeltelijke terugbetaling van factuur :number",
+    "Montant remboursé au client. Cette note de crédit rectifie en partie la facture :number.": "Bedrag terugbetaald aan de klant. Deze creditnota corrigeert factuur :number gedeeltelijk."
 }

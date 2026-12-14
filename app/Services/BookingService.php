@@ -770,8 +770,11 @@ class BookingService
      *
      * @param  bool  $asCredit  tout rendre en avoir (demande exceptionnelle acceptée en avoir)
      */
-    /** @param  float|null  $vatRate  taux de ce qui est rendu, s'il est connu (une baisse du terrain seul) */
-    public function refund(Payment $payment, int $amount, string $note, string $code, bool $asCredit = false, ?float $vatRate = null): CreditNote
+    /**
+     * @param  float|null  $vatRate  taux de ce qui est rendu, s'il est connu (une baisse du terrain seul)
+     * @param  bool  $external  la banque a déjà rendu l'argent (contestation perdue) : la note de crédit le constate, sans appel à Stripe
+     */
+    public function refund(Payment $payment, int $amount, string $note, string $code, bool $asCredit = false, ?float $vatRate = null, bool $external = false): CreditNote
     {
         // Verrou sur le paiement : deux remboursements simultanés ne peuvent pas dépasser le montant payé.
         $payment = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
@@ -780,6 +783,16 @@ class BookingService
             throw new BookingException(__('Ce montant dépasse ce qui reste remboursable sur ce paiement.'));
         }
         $invoice = Invoice::where('payment_id', $payment->id)->firstOrFail();
+        // F15 : ce qu'un avoir a payé revient en avoir, le reste retourne au moyen de paiement d'origine.
+        $toCredit = $external ? 0 : ($asCredit ? $amount : min($amount, StoreCreditService::creditPart($payment)));
+        // F9 : un paiement encaissé par Stripe est remboursé chez Stripe, avant de prendre un numéro de note de crédit :
+        // le compteur des numéros reste ainsi verrouillé le moins longtemps possible. Si Stripe refuse, la transaction
+        // est annulée et rien n'est noté ; la clé d'idempotence évite un second remboursement si on rejoue.
+        // Clé stable d'un essai à l'autre : l'identifiant de la note de crédit change à chaque essai (une séquence ne recule pas).
+        $card = $amount - $toCredit;
+        $stripeRefund = $card > 0 && ! $external && $this->stripe->enabled() && str_starts_with((string) $payment->provider_reference, 'pi_')
+            ? $this->stripe->refund($payment->provider_reference, $card, 'refund-' . $payment->id . '-' . ($payment->amount_cents - $refundable) . '-' . $card)
+            : null;
         // Le remboursement qui solde le paiement prend ce qui reste hors TVA : la somme des notes de crédit
         // retombe ainsi au centime près sur la facture, même après plusieurs remboursements partiels.
         // Une note ne compte que pour ce qu'elle a vraiment rendu : la part échouée chez Stripe est retirée.
@@ -802,22 +815,15 @@ class BookingService
             'total_cents' => $amount,
             'reason' => $note,
         ]);
-        // F15 : ce qu'un avoir a payé revient en avoir, le reste retourne au moyen de paiement d'origine.
         // Une seule note de crédit couvre les deux remboursements.
-        $toCredit = $asCredit ? $amount : min($amount, StoreCreditService::creditPart($payment));
-        foreach (['store_credit' => $toCredit, 'original_payment' => $amount - $toCredit] as $method => $part) {
+        foreach (['store_credit' => $toCredit, 'original_payment' => $card] as $method => $part) {
             if ($part === 0) {
                 continue;
             }
-            // F9 : un paiement encaissé par Stripe est remboursé chez Stripe. Si Stripe refuse, la transaction
-            // est annulée et rien n'est noté ; la clé d'idempotence évite un second remboursement si on rejoue.
-            // Clé stable d'un essai à l'autre : l'identifiant de la note de crédit change à chaque essai (une séquence ne recule pas).
-            $stripeRefund = $method === 'original_payment' && $this->stripe->enabled() && str_starts_with((string) $payment->provider_reference, 'pi_')
-                ? $this->stripe->refund($payment->provider_reference, $part, 'refund-' . $payment->id . '-' . ($payment->amount_cents - $refundable) . '-' . $part)
-                : null;
+            $stripe = $method === 'original_payment' ? $stripeRefund : null;
             $refund = Refund::create([
                 'payment_id' => $payment->id, 'amount_cents' => $part, 'reason' => $code, 'method' => $method,
-                'status' => self::refundStatus($stripeRefund?->status), 'credit_note_id' => $creditNote->id, 'stripe_refund_id' => $stripeRefund?->id,
+                'status' => self::refundStatus($stripe?->status), 'credit_note_id' => $creditNote->id, 'stripe_refund_id' => $stripe?->id,
             ]);
             if ($method === 'store_credit') {
                 $this->credits->grant(User::findOrFail($payment->payer_id), $part, $asCredit ? 'dispute' : 'refund', $refund);
@@ -1253,15 +1259,37 @@ class BookingService
     }
 
     /**
-     * F30 : contestation close. Gagnée, la réservation redevient confirmée ; perdue, la banque a rendu l'argent au joueur :
-     * la réservation est remboursée et ses QR codes révoqués. À appeler dans une transaction.
+     * F30 : contestation close. Gagnée, la réservation redevient confirmée. Perdue, la banque a rendu ce paiement au joueur :
+     * une note de crédit le constate, sans second remboursement chez Stripe, même si le match a déjà eu lieu.
+     * Pour un match à venir, la part de l'organisateur emporte la partie (les partenaires sont remboursés) ;
+     * celle d'un partenaire ne retire que sa place. À appeler dans une transaction.
      */
-    public function thaw(Booking $booking, bool $won, string $reason): void
+    public function thaw(Booking $booking, bool $won, string $reason, ?Payment $disputed = null, int $amount = 0): void
     {
+        if (! $won && $disputed !== null) {
+            $back = min($amount > 0 ? $amount : PHP_INT_MAX, self::refundable($disputed));
+            if ($back > 0) {
+                $this->refund($disputed, $back, $reason, 'chargeback', external: true);
+            }
+        }
         if ($booking->status !== 'frozen') {
             return;
         }
-        $won ? $this->transition($booking, 'confirmed', $reason) : $this->close($booking, 'cancelled_refunded', $reason, null);
+        if ($won) {
+            $this->transition($booking, 'confirmed', $reason);
+
+            return;
+        }
+        $player = $disputed?->booking_player_id ? BookingPlayer::find($disputed->booking_player_id) : null;
+        if ($player === null || $disputed->payer_id === $booking->organizer_id) {
+            $this->refundRest($this->openPayments($booking), 'Partie annulée : contestation bancaire de l’organisateur.', 'chargeback');
+            $this->close($booking, 'cancelled_refunded', $reason, null);
+
+            return;
+        }
+        AccessPass::where('booking_player_id', $player->id)->whereNull('revoked_at')->update(['revoked_at' => now()]);
+        $player->update(['status' => 'withdrawn']);
+        $this->transition($booking, 'confirmed', $reason . ' La partie continue sans ce joueur.');
     }
 
     /** Ferme une réservation annulée : plus aucun QR code ne passe, et le changement d'état est tracé. */
