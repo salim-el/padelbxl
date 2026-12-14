@@ -1,8 +1,10 @@
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import AppLayout from '@/layouts/app-layout';
 import { useT } from '@/lib/i18n';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { MoreHorizontal } from 'lucide-react';
 import { useState } from 'react';
 
 type Account = { id: number; name: string; email: string; verified: boolean; role: string; status: string; created_at: string | null };
@@ -128,37 +130,42 @@ export default function Clients({ users, search }: { users: Page<Account>; searc
                                                 <span className={`${pill} ${style}`}>{t(label)}</span>
                                             </td>
                                             <td className="p-2 whitespace-nowrap">{u.created_at}</td>
-                                            <td className="p-2">
-                                                <div className="flex flex-wrap justify-end gap-1">
-                                                    {u.role === 'player' && u.status === 'suspended' && (
-                                                        <Button variant="outline" size="sm" onClick={() => reactivate(u)}>
-                                                            {t('Réactiver')}
-                                                        </Button>
-                                                    )}
-                                                    {u.role === 'player' && u.status === 'active' && (
-                                                        <Button variant="outline" size="sm" onClick={() => setTarget({ user: u, action: 'credits' })}>
-                                                            {t('Offrir un avoir')}
-                                                        </Button>
-                                                    )}
-                                                    {u.role === 'player' && u.status === 'active' && (
-                                                        <Button
-                                                            variant="destructive"
-                                                            size="sm"
-                                                            onClick={() => setTarget({ user: u, action: 'suspend' })}
-                                                        >
-                                                            {t('Suspendre')}
-                                                        </Button>
-                                                    )}
-                                                    {u.role === 'player' && ['active', 'suspended'].includes(u.status) && (
-                                                        <Button
-                                                            variant="destructive"
-                                                            size="sm"
-                                                            onClick={() => setTarget({ user: u, action: 'revoke' })}
-                                                        >
-                                                            {t('Révoquer')}
-                                                        </Button>
-                                                    )}
-                                                </div>
+                                            <td className="p-2 text-right">
+                                                {u.role === 'player' && (
+                                                    <DropdownMenu>
+                                                        <DropdownMenuTrigger asChild>
+                                                            <Button variant="outline" size="sm" aria-label={t('Actions')}>
+                                                                <MoreHorizontal className="size-4" aria-hidden />
+                                                            </Button>
+                                                        </DropdownMenuTrigger>
+                                                        <DropdownMenuContent align="end">
+                                                            {u.status === 'suspended' && (
+                                                                <DropdownMenuItem onSelect={() => reactivate(u)}>{t('Réactiver')}</DropdownMenuItem>
+                                                            )}
+                                                            {u.status === 'active' && (
+                                                                <DropdownMenuItem onSelect={() => setTarget({ user: u, action: 'credits' })}>
+                                                                    {t('Offrir un avoir')}
+                                                                </DropdownMenuItem>
+                                                            )}
+                                                            {u.status === 'active' && (
+                                                                <DropdownMenuItem
+                                                                    onSelect={() => setTarget({ user: u, action: 'suspend' })}
+                                                                    className="text-[#CC3342] focus:text-[#CC3342]"
+                                                                >
+                                                                    {t('Suspendre')}
+                                                                </DropdownMenuItem>
+                                                            )}
+                                                            {['active', 'suspended'].includes(u.status) && (
+                                                                <DropdownMenuItem
+                                                                    onSelect={() => setTarget({ user: u, action: 'revoke' })}
+                                                                    className="text-[#CC3342] focus:text-[#CC3342]"
+                                                                >
+                                                                    {t('Révoquer')}
+                                                                </DropdownMenuItem>
+                                                            )}
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenu>
+                                                )}
                                             </td>
                                         </tr>
                                     );
