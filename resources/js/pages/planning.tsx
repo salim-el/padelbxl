@@ -221,10 +221,12 @@ export default function Planning({ date, today, max, courts, rows, moving, sport
                                                     type="button"
                                                     disabled={busy}
                                                     onClick={() => book(cell, row)}
-                                                    aria-label={`${courtName[cell.court_id]}, ${row.time}, ${euros(cell.price_cents)}`}
                                                     className={`flex min-h-12 flex-col items-start justify-center rounded-lg border px-3 py-2 text-left text-sm font-semibold transition focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none ${slotClass(cell)}`}
                                                 >
-                                                    <span>{courtName[cell.court_id]}</span>
+                                                    <span>
+                                                        {courtName[cell.court_id]}
+                                                        <span className="sr-only">, {row.time}</span>
+                                                    </span>
                                                     <span className="font-normal">
                                                         {euros(cell.price_cents)}
                                                         {cell.flash ? ` · ${t('flash −20 %')}` : cell.off_peak ? ` · ${t('heure creuse')}` : ''}
@@ -271,9 +273,11 @@ export default function Planning({ date, today, max, courts, rows, moving, sport
                                                         type="button"
                                                         disabled={busy}
                                                         onClick={() => book(cell, row)}
-                                                        aria-label={`${courtName[cell.court_id]}, ${row.time}, ${euros(cell.price_cents)}`}
                                                         className={`flex h-14 w-full flex-col items-center justify-center rounded-lg border px-2 text-center font-semibold transition focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none ${slotClass(cell)}`}
                                                     >
+                                                        <span className="sr-only">
+                                                            {courtName[cell.court_id]}, {row.time},{' '}
+                                                        </span>
                                                         {euros(cell.price_cents)}
                                                         {cell.flash ? (
                                                             <span className="flex items-center gap-0.5 text-[11px] font-bold">
