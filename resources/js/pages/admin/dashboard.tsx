@@ -374,28 +374,43 @@ export default function Dashboard({
     const closure = useForm({ court_id: courts[0]?.id ?? 0, from: '', to: '', reason: '' });
 
     type CalBooking = { id: string; day: string; court: string; time: string; player: string; status: string };
-    // Calendrier mois (tous terrains), chargé à la demande quand on passe en vue Mois.
+    // Calendrier mois (tous terrains) : le mois courant se charge dès l'ouverture du tableau de bord,
+    // les mois voisins dès qu'on est en vue Mois, et chaque mois reste en mémoire jusqu'au prochain rechargement des données.
     const [dayView, setDayView] = useState<'jour' | 'mois'>('jour');
-    const [monthData, setMonthData] = useState<CalBooking[] | null>(null);
+    const [months, setMonths] = useState<Record<string, CalBooking[]>>({});
+    const requested = useRef(new Set<string>());
     const now = new Date();
     const [cursor, setCursor] = useState({ y: now.getFullYear(), m: now.getMonth() });
-    const monthKey = `${cursor.y}-${String(cursor.m + 1).padStart(2, '0')}`;
+    const keyOf = (y: number, m: number) => {
+        const d = new Date(y, m, 1);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    };
+    const monthKey = keyOf(cursor.y, cursor.m);
+    const monthData = months[monthKey] ?? null;
     const shiftMonth = (delta: number) => {
         const d = new Date(cursor.y, cursor.m + delta, 1);
         setCursor({ y: d.getFullYear(), m: d.getMonth() });
     };
+    // Une action du gérant recharge les réservations du jour : le cache des mois repart de zéro.
     useEffect(() => {
-        if (dayView !== 'mois') return;
-        let alive = true;
-        setMonthData(null);
-        fetch(`/admin/bookings/month?month=${monthKey}`, { headers: { Accept: 'application/json' } })
-            .then((r) => (r.ok ? r.json() : []))
-            .then((list: unknown) => alive && setMonthData(Array.isArray(list) ? (list as CalBooking[]) : []))
-            .catch(() => alive && setMonthData([]));
-        return () => {
-            alive = false;
+        requested.current.clear();
+        setMonths({});
+    }, [today]);
+    useEffect(() => {
+        const load = (key: string) => {
+            if (requested.current.has(key)) return;
+            requested.current.add(key);
+            fetch(`/admin/bookings/month?month=${key}`, { headers: { Accept: 'application/json' } })
+                .then((r) => (r.ok ? r.json() : []))
+                .catch(() => [])
+                .then((list: unknown) => setMonths((all) => ({ ...all, [key]: Array.isArray(list) ? (list as CalBooking[]) : [] })));
         };
-    }, [dayView, monthKey]);
+        load(monthKey);
+        if (dayView === 'mois') {
+            load(keyOf(cursor.y, cursor.m - 1));
+            load(keyOf(cursor.y, cursor.m + 1));
+        }
+    }, [dayView, monthKey, cursor.y, cursor.m, today]);
 
     // La colonne « En attente de décision » s'arrête au bas du tableau du jour et défile à l'intérieur (desktop seul).
     const dayRef = useRef<HTMLDivElement>(null);
@@ -408,7 +423,8 @@ export default function Dashboard({
                 return;
             }
             const h = dayRef.current.getBoundingClientRect().bottom - listRef.current.getBoundingClientRect().top;
-            setListMax(h > 120 ? h : undefined);
+            // Plancher de 240 px : un bloc de gauche encore court ne déroule pas toute la liste.
+            setListMax(Math.max(h, 240));
         };
         compute();
         const ro = new ResizeObserver(compute);

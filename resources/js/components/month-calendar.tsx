@@ -85,64 +85,63 @@ export function MonthCalendar({
                     </span>
                 ))}
             </div>
-            {loading ? (
-                <p className="py-10 text-center text-sm text-[#5F6B78]">{t('Chargement…')}</p>
-            ) : (
-                <div className="grid grid-cols-7 gap-px bg-[#ECEAE3]">
-                    {monthCells(year, month).map((cell, i) => {
-                        // Samedi et dimanche légèrement teintés : les journées les plus chargées du club.
-                        const weekend = i % 7 >= 5;
-                        if (cell === null) return <div key={`vide-${i}`} className="bg-[#F7F6F1]" />;
-                        const list = byDay[cell.key] ?? [];
-                        const shown = list.slice(0, maxPerDay);
-                        const rest = list.length - shown.length;
-                        const isToday = cell.key === todayKey;
-                        return (
-                            <div
-                                key={cell.key}
-                                className={`flex min-h-16 min-w-0 flex-col gap-0.5 p-1 sm:min-h-24 sm:p-1.5 ${weekend ? 'bg-[#F7F6F1]' : 'bg-card'}`}
+            {/* Pendant le chargement, la grille garde sa taille : rien ne saute autour. */}
+            <div className="grid grid-cols-7 gap-px bg-[#ECEAE3]" aria-busy={loading}>
+                {monthCells(year, month).map((cell, i) => {
+                    // Samedi et dimanche légèrement teintés : les journées les plus chargées du club.
+                    const weekend = i % 7 >= 5;
+                    if (cell === null) return <div key={`vide-${i}`} className="bg-[#F7F6F1]" />;
+                    const list = byDay[cell.key] ?? [];
+                    const shown = list.slice(0, maxPerDay);
+                    const rest = list.length - shown.length;
+                    const isToday = cell.key === todayKey;
+                    return (
+                        <div
+                            key={cell.key}
+                            className={`flex min-h-16 min-w-0 flex-col gap-0.5 p-1 sm:min-h-24 sm:p-1.5 ${weekend ? 'bg-[#F7F6F1]' : 'bg-card'}`}
+                        >
+                            <span
+                                aria-current={isToday ? 'date' : undefined}
+                                className={`mb-0.5 inline-flex size-6 items-center justify-center self-end rounded-full text-xs font-semibold ${isToday ? 'bg-[#C8E64A] text-[#0E1B2C]' : 'text-[#5F6B78]'}`}
                             >
-                                <span
-                                    aria-current={isToday ? 'date' : undefined}
-                                    className={`mb-0.5 inline-flex size-6 items-center justify-center self-end rounded-full text-xs font-semibold ${isToday ? 'bg-[#C8E64A] text-[#0E1B2C]' : 'text-[#5F6B78]'}`}
-                                >
-                                    {cell.day}
-                                </span>
-                                {shown.map((it) => {
-                                    const cls = `flex w-full min-w-0 items-center gap-1 rounded-md border-l-2 px-1 py-0.5 text-left text-[11px] leading-tight transition hover:brightness-95 focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none ${STATUS_STYLES[it.status] ?? 'bg-[#ECEAE3] text-[#5F6B78]'} ${ACCENT[it.status] ?? 'border-[#5F6B78]'}`;
-                                    const body = (
-                                        <>
-                                            <span className="font-bold">{it.time}</span>
-                                            <span className="hidden truncate sm:inline">{it.label}</span>
-                                        </>
-                                    );
-                                    return it.href ? (
-                                        <Link key={it.id} href={it.href} title={it.title} className={cls}>
-                                            {body}
-                                        </Link>
-                                    ) : (
-                                        <button key={it.id} type="button" onClick={it.onClick} title={it.title} className={cls}>
-                                            {body}
-                                        </button>
-                                    );
-                                })}
-                                {rest > 0 &&
-                                    (onMore ? (
-                                        <button
-                                            type="button"
-                                            onClick={() => onMore(cell.key)}
-                                            className="text-left text-[11px] font-semibold text-[#1D5C7A] hover:underline"
-                                        >
-                                            {t('+ :count autres', { count: rest })}
-                                        </button>
-                                    ) : (
-                                        <span className="text-[11px] font-semibold text-[#5F6B78]">{t('+ :count autres', { count: rest })}</span>
-                                    ))}
-                            </div>
-                        );
-                    })}
-                </div>
-            )}
+                                {cell.day}
+                            </span>
+                            {loading && [0, 1, 2].map((n) => <span key={n} className="h-4 animate-pulse rounded-md bg-[#ECEAE3]" aria-hidden />)}
+                            {shown.map((it) => {
+                                const cls = `flex w-full min-w-0 items-center gap-1 rounded-md border-l-2 px-1 py-0.5 text-left text-[11px] leading-tight transition hover:brightness-95 focus-visible:ring-2 focus-visible:ring-[#1D5C7A] focus-visible:outline-none ${STATUS_STYLES[it.status] ?? 'bg-[#ECEAE3] text-[#5F6B78]'} ${ACCENT[it.status] ?? 'border-[#5F6B78]'}`;
+                                const body = (
+                                    <>
+                                        <span className="font-bold">{it.time}</span>
+                                        <span className="hidden truncate sm:inline">{it.label}</span>
+                                    </>
+                                );
+                                return it.href ? (
+                                    <Link key={it.id} href={it.href} title={it.title} className={cls}>
+                                        {body}
+                                    </Link>
+                                ) : (
+                                    <button key={it.id} type="button" onClick={it.onClick} title={it.title} className={cls}>
+                                        {body}
+                                    </button>
+                                );
+                            })}
+                            {rest > 0 &&
+                                (onMore ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => onMore(cell.key)}
+                                        className="text-left text-[11px] font-semibold text-[#1D5C7A] hover:underline"
+                                    >
+                                        {t('+ :count autres', { count: rest })}
+                                    </button>
+                                ) : (
+                                    <span className="text-[11px] font-semibold text-[#5F6B78]">{t('+ :count autres', { count: rest })}</span>
+                                ))}
+                        </div>
+                    );
+                })}
+            </div>
+            {loading && <span className="sr-only">{t('Chargement…')}</span>}
             <div className="flex flex-wrap items-center gap-2 border-t px-3 py-2">
                 {['confirmed', 'pending_payment', 'used', 'missed'].map((s) => (
                     <StatusBadge key={s} status={s} />
