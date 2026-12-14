@@ -33,8 +33,7 @@ class AdminController extends Controller
     public function index(Request $request): Response
     {
         $this->ensureStaff($request);
-        $input = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'day' => ['nullable', 'date_format:Y-m-d']]);
-        $search = trim((string) ($input['q'] ?? ''));
+        $input = $request->validate(['day' => ['nullable', 'date_format:Y-m-d']]);
         $day = CarbonImmutable::now(Clock::ZONE)->startOfDay();
         // Le gérant choisit le jour de la liste : c'est là qu'il annule une réservation, par exemple avant de fermer un terrain.
         $listed = isset($input['day']) ? CarbonImmutable::parse($input['day'], Clock::ZONE)->startOfDay() : $day;
@@ -50,6 +49,10 @@ class AdminController extends Controller
         // Chaque terrain compte ses propres créneaux : 9 de 90 minutes au padel, 14 d'une heure au foot à 5.
         $courts = Court::where('is_active', true)->orderBy('id')->get();
         $slots = $courts->sum(fn (Court $c) => count(Clock::slots($c->sport)));
+        // Même mesure sur les N derniers jours, aujourd'hui compris : la tendance que le jour seul ne montre pas.
+        $occupancyOver = fn (int $days) => $slots > 0 ? round(100 * Booking::whereIn('status', ['confirmed', 'used', 'missed'])
+            ->where('starts_at', '>=', $day->subDays($days - 1)->utc())->where('starts_at', '<', $day->addDay()->utc())
+            ->count() / ($slots * $days), 1) : 0;
         // F34 : pour chaque terrain et chaque heure, la part des jours du mois, aujourd'hui compris, où le créneau est pris.
         $taken = Booking::whereIn('status', ['confirmed', 'used', 'missed'])
             ->where('starts_at', '>=', $month->utc())->where('starts_at', '<', $day->addDay()->utc())
@@ -60,6 +63,8 @@ class AdminController extends Controller
             'stats' => [
                 'bookings_today' => $played,
                 'occupancy' => $slots > 0 ? (int) round(100 * $played / $slots) : 0,
+                'occupancy_7d' => $occupancyOver(7),
+                'occupancy_30d' => $occupancyOver(30),
                 'revenue_today_cents' => $this->revenue($day, $day->addDay()),
                 'revenue_month_cents' => $this->revenue($month, $month->addMonth()),
                 // Toutes les annulations passent par BookingService::close(), qui date cancelled_at.
@@ -94,7 +99,6 @@ class AdminController extends Controller
                     'booked_at' => Clock::local($b->created_at->toImmutable())->format('d/m H:i'),
                     'status' => $b->status,
                 ])->all(),
-            'search' => $search,
             // F30 et F18 : signalements à examiner. Le système signale, une personne décide (RGPD, art. 22).
             'flags' => FraudFlag::with('user')->where('status', 'open')->latest('id')->limit(20)->get()->map(fn (FraudFlag $f) => [
                 'id' => $f->id, 'type' => $f->type, 'details' => $f->details,
@@ -127,6 +131,17 @@ class AdminController extends Controller
                 'id' => $c->id, 'court' => $c->court->name, 'reason' => $c->reason,
                 'from' => Clock::local($c->starts_at)->format('d/m/Y H:i'), 'to' => Clock::local($c->ends_at)->format('d/m/Y H:i'),
             ])->all(),
+        ]);
+    }
+
+    /** Liste des comptes, avec recherche par nom ou e-mail : sortie du tableau de bord pour qu'il reste lisible. */
+    public function clients(Request $request): Response
+    {
+        $this->ensureStaff($request);
+        $search = trim((string) ($request->validate(['q' => ['nullable', 'string', 'max:100']])['q'] ?? ''));
+
+        return Inertia::render('admin/clients', [
+            'search' => $search,
             'users' => User::query()
                 ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q->whereLike('name', "%{$search}%")->orWhereLike('email', "%{$search}%")))
                 ->orderBy('role')->orderBy('name')

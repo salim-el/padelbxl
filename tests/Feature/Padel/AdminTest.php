@@ -52,7 +52,12 @@ class AdminTest extends TestCase
             ->where('stats.revenue_today_cents', 4800)
             ->has('today', 1)
             ->where('today.0.player', 'Lucas Martin')
+            ->missing('users'));
+        // Les comptes ont leur page : le personnel seulement.
+        $this->actingAs($this->marc)->get('/admin/clients')->assertInertia(fn (Assert $page) => $page
+            ->component('admin/clients')
             ->has('users.data', 6));
+        $this->actingAs($this->lucas)->get('/admin/clients')->assertForbidden();
     }
 
     public function test_a_booking_for_another_day_appears_in_the_latest_bookings(): void
@@ -87,6 +92,9 @@ class AdminTest extends TestCase
         $rate = fn (array $grid, string $court, string $time) => collect(collect($grid)->firstWhere('court', $court)['slots'])->firstWhere('time', $time)['rate'];
         $this->actingAs($this->marc)->get('/admin')->assertInertia(fn (Assert $page) => $page
             ->where('stats.cancellations_month', 1)
+            // Trois parties jouées sur 7 et 30 jours de 110 créneaux (6 × 9 au padel, 4 × 14 au foot).
+            ->where('stats.occupancy_7d', 0.4)
+            ->where('stats.occupancy_30d', 0.1)
             ->where('occupancy_grid', fn ($grid) => $rate($grid->all(), 'Terrain 1', '18:00') === 100
                 && $rate($grid->all(), 'Terrain 2', '18:00') === 50
                 && $rate($grid->all(), 'Terrain 1', '19:30') === 0));
@@ -158,7 +166,7 @@ class AdminTest extends TestCase
 
     public function test_accounts_can_be_searched_by_name_or_email(): void
     {
-        $this->actingAs($this->marc)->get('/admin?q=peeters')->assertInertia(fn (Assert $page) => $page
+        $this->actingAs($this->marc)->get('/admin/clients?q=peeters')->assertInertia(fn (Assert $page) => $page
             ->where('search', 'peeters')
             ->has('users.data', 1)
             ->where('users.data.0.email', 'thomas.peeters@example.test'));

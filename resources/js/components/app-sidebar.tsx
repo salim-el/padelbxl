@@ -37,7 +37,7 @@ const staffNavItems: NavItem[] = [
     { title: 'Comptoir', url: '/admin/counter', icon: Store },
     { title: 'Demandes', url: '/admin/disputes', icon: Inbox },
     { title: 'Contestations', url: '/admin/appeals', icon: Gavel },
-    { title: 'Clients', url: '/admin#comptes', icon: Users },
+    { title: 'Clients', url: '/admin/clients', icon: Users },
     { title: 'Journal', url: '/admin/journal', icon: ScrollText },
     { title: 'Borne d’accès', url: '/kiosk', icon: QrCode },
 ];
